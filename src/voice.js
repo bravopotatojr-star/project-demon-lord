@@ -82,10 +82,10 @@ function drawSubtitle() {
   ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center';
   ctx.font = 'bold 19px ' + FONT; const w = Math.max(ctx.measureText(s.ko).width, ctx.measureText(s.en || '').width * 0.75, 200) + 40;
   ctx.fillStyle = 'rgba(0,0,0,0.62)'; ctx.fillRect(640 - w / 2, 560, w, 50);
-  ctx.fillStyle = s.who === 'lord' ? '#ffb0a0' : s.who === 'doctor' ? '#c8f0d8' : s.who === 'ronin' ? '#d0e4ff' : '#f4f0e6';
+  I18N.free = true; ctx.fillStyle = s.who === 'lord' ? '#ffb0a0' : s.who === 'doctor' ? '#c8f0d8' : s.who === 'ronin' ? '#d0e4ff' : '#f4f0e6';
   ctx.fillText(s.ko, 640, 583);
   ctx.font = 'italic 13px Georgia, serif'; ctx.fillStyle = 'rgba(230,225,210,0.75)'; if (!(typeof I18N !== 'undefined' && I18N.lang === 'en')) ctx.fillText(s.en, 640, 602);   // 영어 화면에선 같은 줄 두 번 안 씀
-  ctx.restore();
+  I18N.free = false; ctx.restore();
 }
 // 나레이션: 흑백 무성영화 자막 카드 (하늘 쪽, 장식 테두리, 필름 떨림)
 function drawCard() {
@@ -99,15 +99,16 @@ function drawCard() {
   ctx.lineWidth = 1; ctx.strokeRect(x + 11, y + 11, w - 22, h - 22);
   for (const [cx, cy] of [[x + 6, y + 6], [x + w - 6, y + 6], [x + 6, y + h - 6], [x + w - 6, y + h - 6]]) { ctx.beginPath(); ctx.arc(cx, cy, 5, 0, 7); ctx.fillStyle = 'rgba(235,230,215,0.85)'; ctx.fill(); }
   // 글자가 한 자씩 나타남 (나레이션 속도에 맞춤)
-  const n = Math.floor(c.ko.length * Math.min(1, c.t / Math.max(0.5, c.dur - 1.2)));
-  ctx.textAlign = 'center'; ctx.fillStyle = '#efeadc'; ctx.font = 'bold 18px "Batang","Nanum Myeongjo",serif';
-  wrapText(c.ko.slice(0, n), 640, y + 42, w - 60, 22);
-  ctx.font = 'italic 12px Georgia, serif'; ctx.fillStyle = 'rgba(220,215,200,0.7)'; ctx.fillText(c.en, 640, y + h - 16, w - 50);
+  const full = typeof tr === 'function' ? tr(c.ko) : c.ko, chars = Array.from(full);   // i18n-c1 #1: 번역을 먼저 하고 자른다
+  const n = Math.floor(chars.length * Math.min(1, c.t / Math.max(0.5, c.dur - 1.2)));
+  ctx.textAlign = 'center'; ctx.fillStyle = '#efeadc'; ctx.font = 'bold 18px "Batang","Nanum Myeongjo",' + FONT;
+  freeText(() => wrapText(chars.slice(0, n).join(''), 640, y + 42, w - 60, 22));
+  if (!(typeof I18N !== 'undefined' && I18N.lang === 'en')) { ctx.font = 'italic 12px Georgia, serif'; ctx.fillStyle = 'rgba(220,215,200,0.7)'; ctx.fillText(c.en, 640, y + h - 16, w - 50); }
   ctx.restore();
 }
 function wrapText(t, x, y, maxW, lh) {
-  const words = t.split(' '); let line = '', yy = y;
-  for (const wd of words) { const test = line ? line + ' ' + wd : wd; if (ctx.measureText(test).width > maxW && line) { ctx.fillText(line, x, yy); line = wd; yy += lh; } else line = test; }
+  const cjk = /[\u3040-\u30ff\u4e00-\u9fff]/.test(t), words = cjk ? Array.from(t) : t.split(' '), sp = cjk ? '' : ' '; let line = '', yy = y;
+  for (const wd of words) { const test = line ? line + sp + wd : wd; if (ctx.measureText(test).width > maxW && line) { ctx.fillText(line, x, yy); line = wd; yy += lh; } else line = test; }
   if (line) ctx.fillText(line, x, yy);
 }
 

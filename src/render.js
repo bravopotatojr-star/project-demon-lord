@@ -350,10 +350,12 @@ function drawHeroes() {
 }
 function speech(x, y, text) {
   ctx.font = '14px ' + FONT; const w = ctx.measureText(text).width + 16;
-  x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, x));
+  const m = ctx.getTransform(), k = m.a || 1, L = (0 - m.e) / k, R = (W - m.e) / k, T = (0 - m.f) / k;   // i18n-c1 #6: 줌·흔들림 뒤 화면 기준으로 맞춘다
+  x = Math.max(L + w / 2 + 4, Math.min(R - w / 2 - 4, x)); y = Math.max(T + 28, y);
+  I18N.free = true;
   ctx.fillStyle = 'rgba(245,240,230,0.92)'; roundRect(x - w / 2, y - 22, w, 24, 8); ctx.fill();
   ctx.beginPath(); ctx.moveTo(x - 5, y + 2); ctx.lineTo(x + 5, y + 2); ctx.lineTo(x, y + 8); ctx.fill();
-  ctx.fillStyle = '#1a1420'; ctx.textAlign = 'center'; ctx.fillText(text, x, y - 5);
+  ctx.fillStyle = '#1a1420'; ctx.textAlign = 'center'; ctx.fillText(text, x, y - 5); I18N.free = false;
 }
 function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function drawLord() {
@@ -391,7 +393,7 @@ function drawHud() {
   if (G.legacyNote && G.legacyNote.t > 0 && G.screen === 'play' && G.phase === 'night') { G.legacyNote.t -= 1 / 60; const a = Math.min(1, G.legacyNote.t);
     ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(10,6,16,0.78)'; roundRect(390, 126, 500, 30 + 20 * G.legacyOn.length, 10); ctx.fill();
     ctx.font = 'bold 15px ' + FONT; ctx.fillStyle = '#c9a0ff'; ctx.fillText('마왕의 유산 — 이번 판에 적용됨', 640, 148);
-    ctx.font = '14px ' + FONT; ctx.fillStyle = '#eee'; G.legacyOn.forEach((n, i) => ctx.fillText('· ' + n, 640, 170 + i * 20)); ctx.restore(); }
+    ctx.font = '14px ' + FONT; ctx.fillStyle = '#eee'; freeText(() => G.legacyOn.forEach((n, i) => ctx.fillText('· ' + n, 640, 170 + i * 20, 480)));   /* i18n-c1 #10: 줄마다 크기 같게 */ ctx.restore(); }
   // 위 막대
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, W, 40);
   ctx.font = 'bold 20px ' + FONT; ctx.textAlign = 'left'; ctx.fillStyle = '#f2e6ff';
@@ -405,7 +407,7 @@ function drawHud() {
   if (typeof canHurry === 'function' && canHurry()) { const B = HURRY_BTN, pul = 0.5 + 0.5 * Math.sin(G.time * 3);
     ctx.save(); ctx.fillStyle = 'rgba(10,6,18,0.8)'; roundRect(B.x, B.y, B.w, B.h, 8); ctx.fill(); ctx.strokeStyle = 'rgba(255,180,90,' + (0.4 + 0.4 * pul) + ')'; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.fillStyle = '#ffd08a'; ctx.textAlign = 'center'; ctx.font = 'bold 14px ' + FONT; ctx.fillText('⏩ 몰아오기 +15%' + (G.touch ? '' : ' [H]'), B.x + B.w / 2, B.y + 18); ctx.restore(); }
-  if (G.phase === 'day' && G.bellWarn && !G.bellRung) {   // QA7v: 새벽 종 카운트다운 (깜빡임)
+  if (G.phase === 'day' && G.bellWarn && !G.bellRung && G.screen === 'play') {   // QA7v: 새벽 종 카운트다운 (깜빡임)
     const left = Math.max(0, Math.ceil(bellAt() - G.dayClock)), on = Math.sin(G.time * 10) > -0.2;
     ctx.save(); ctx.textAlign = 'center'; ctx.font = 'bold 26px ' + FONT; ctx.fillStyle = 'rgba(10,6,18,0.85)'; roundRect(640 - 92, 50, 184, 40, 10); ctx.fill();
     ctx.strokeStyle = on ? '#ffcf70' : '#7a5a30'; ctx.lineWidth = 2; ctx.stroke();
@@ -415,7 +417,7 @@ function drawHud() {
   ctx.textAlign = 'right'; ctx.fillStyle = '#ff8080'; ctx.fillText('마왕 HP', 1090, 27);
   const LM = G.up ? G.up.lordMax : DATA.lordHp; bar(1180, 17, 160, G.lordHp / LM, '#ff4848');
   ctx.font = '14px ' + FONT; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(G.lordHp + ' / ' + LM, 1180, 36);
-  if (G.phase === 'day') { ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(8,5,16,0.7)'; roundRect(332, 10, 210, 24, 8); ctx.fill(); ctx.fillStyle = '#f0e6d0'; ctx.fillText('×' + G.speed + (G.paused ? '  ⏸ 일시정지' : '') + '   남은 용사 ' + (G.spawnList.length + G.heroes.length), 340, 27); }
+  if (G.phase === 'day') { ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(8,5,16,0.7)'; roundRect(332, 10, 210, 24, 8); ctx.fill(); ctx.fillStyle = '#f0e6d0'; ctx.fillText('×' + G.speed + (G.paused ? '  ⏸ 일시정지' : '') + '   남은 용사 ' + (G.spawnList.length + G.heroes.length), 340, 27, 196); }   /* i18n-c1 #11 */
 
   { const B = UI.goreBtn, on = DATA.gore.on; ctx.fillStyle = on ? 'rgba(120,10,16,0.75)' : 'rgba(60,60,60,0.6)'; roundRect(B.x, B.y, B.w, B.h, 6); ctx.fill();
     ctx.strokeStyle = on ? '#ff6a6a' : '#999'; ctx.lineWidth = 1; ctx.stroke();
@@ -483,22 +485,22 @@ function drawHud() {
   // 밤: 내일의 용사 미리보기
   if (night && G.screen === 'play') {
     const PL = dayPlan(G.day, G.week), list = PL.list.slice(); if (G.day >= DATA.days) list.push('champion'); const cnt = {}; list.forEach(t => cnt[t] = (cnt[t] || 0) + 1);
-    const types = Object.keys(cnt); const pw = 24 + types.length * 210;
+    const types = Object.keys(cnt), cw = Math.min(210, Math.floor(876 / Math.max(1, types.length))); const pw = 24 + types.length * cw;   // i18n-c1 #8: 5종이면 칸을 좁힌다
     ctx.fillStyle = 'rgba(8,6,14,0.6)'; roundRect(12, 46, Math.min(pw, 900), 66, 8); ctx.fill();
     ctx.textAlign = 'left'; ctx.font = 'bold 13px ' + FONT; ctx.fillStyle = '#ffcf9a'; ctx.fillText('내일 올 용사 — ' + PL.theme.name + (list.length > 1 ? '  (' + list.length + '명)' : ''), 22, 63);
     types.forEach((t, i) => {
-      const x = 24 + i * 210, d = DATA.heroes[t];
+      const x = 24 + i * cw, d = DATA.heroes[t];
       ctx.fillStyle = 'rgba(220,210,240,0.35)'; ctx.beginPath(); ctx.arc(x + 14, 90, 15, 0, 7); ctx.fill();
       drawSprite(t, x + 14, 104, 30, false, { eye: '#e0f0ff' });
-      ctx.fillStyle = '#eee'; ctx.font = 'bold 14px ' + FONT; ctx.fillText(d.name + ' ×' + cnt[t], x + 34, 86);
-      ctx.fillStyle = '#a8c8ff'; ctx.font = '12px ' + FONT; ctx.fillText(d.trait || '', x + 34, 103);
+      ctx.fillStyle = '#eee'; ctx.font = 'bold 14px ' + FONT; ctx.fillText(d.name + ' ×' + cnt[t], x + 34, 86, cw - 40);
+      ctx.fillStyle = '#a8c8ff'; ctx.font = '12px ' + FONT; ctx.fillText(d.trait || '', x + 34, 103, cw - 40);
     });
   }
 
   if (G.toast && !(typeof VO !== 'undefined' && VO.card && !(G.bellWarn && !G.bellRung && G.phase === 'day'))) {   // AAA-c1 #6: 해설 카드가 떠 있으면 알림은 기다렸다가
     ctx.globalAlpha = Math.min(1, G.toast.t * 2); ctx.font = 'bold 22px ' + FONT; const w = ctx.measureText(G.toast.msg).width + 40;
     ctx.fillStyle = 'rgba(10,6,18,0.85)'; roundRect(640 - w / 2, 148, w, 40, 10); ctx.fill();
-    ctx.fillStyle = '#ffe9c0'; ctx.textAlign = 'center'; ctx.fillText(G.toast.msg, 640, 176); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#ffe9c0'; ctx.textAlign = 'center'; freeText(() => ctx.fillText(G.toast.msg, 640, 176, W - 40)); ctx.globalAlpha = 1;
   }
 }
 function btn(b, label, on, hint) {
@@ -599,12 +601,15 @@ function render() {
 
 
 // QA: 정보 패널 글이 칸을 넘지 않게 두 줄로
-function fillWrap(t, x, y, w, lh, maxLines) {   // D-54: 번역을 먼저 하고 줄바꿈. 일본어·중국어는 띄어쓰기가 없어서 글자 단위로
-  t = typeof tr === 'function' ? tr(String(t)) : String(t); const ML = maxLines || 2;
-  const cjk = !/ /.test(t) || /[\u3040-\u30ff\u4e00-\u9fff]/.test(t), parts = cjk ? Array.from(t) : t.split(' '), sep = cjk ? '' : ' ';
+function fillWrap(t, x, y, w, lh, maxLines) {   // D-54: 번역 먼저, 일본어·중국어는 글자 단위 + 금칙(숫자 덩어리, 닫는 부호는 앞줄)
+  t = typeof tr === 'function' ? tr(String(t)) : String(t); const ML = maxLines || 3;
+  if (typeof TOUCH !== 'undefined' && TOUCH.on) lh = Math.round(lh * 1.4);   // i18n-c1 #7: 큰 글씨에서 줄이 겹치던 것
+  const cjk = /[\u3040-\u30ff\u4e00-\u9fff]/.test(t) || !/ /.test(t);
+  const parts = cjk ? (t.match(/[+\-−]?[0-9][0-9.,%×/]*|[A-Za-z]+|./gu) || []) : t.split(' '), sep = cjk ? '' : ' ';
+  const closeP = /^[。、，．,.!?！？）」』%]/;
   let line = '', n = 0;
   for (let i = 0; i < parts.length; i++) { const tryL = line ? line + sep + parts[i] : parts[i];
-    if (ctx.measureText(tryL).width > w && line) { if (n === ML - 1) { line = line + sep + parts.slice(i).join(sep); break; } ctx.fillText(line, x, y + lh * n++); line = parts[i]; } else line = tryL; }
+    if (ctx.measureText(tryL).width > w && line && !(cjk && closeP.test(parts[i]))) { if (n === ML - 1) { line = line + sep + parts.slice(i).join(sep); break; } ctx.fillText(line, x, y + lh * n++, w); line = parts[i]; } else line = tryL; }
   ctx.fillText(line, x, y + lh * n, w); }
 
 function headH(h, d) { return Math.min(d.boss ? 138 : 132, d.h * RIG_SCALE * (d.boss ? 1.06 : 1) * (h.vs || 1)); }   // QA: 리그 키와 같은 머리 높이

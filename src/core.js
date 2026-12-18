@@ -148,7 +148,8 @@ function makeSlots() {
 // ---------- 상태 ----------
 let G;
 function newGame() {
-  G = {
+  const wasTouch = !!(G && G.touch);
+  G = { touch: wasTouch,
     screen: 'title', phase: 'night', day: 1, gold: DATA.startGold, lordHp: DATA.lordHp,
     slots: makeSlots(), heroes: [], shots: [], parts: [], texts: [], spawnList: [], spawnT: 0,
     shopSel: 0, cursor: 0, speed: 1, paused: false, time: 0, shake: 0,

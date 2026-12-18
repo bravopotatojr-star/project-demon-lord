@@ -28,7 +28,8 @@ function heroStrike(h, d, slot) {
 }
 function heroReachThrone(h, d) {
   h.dead = true; h.reached = true; G.leaks = G.leaks || {}; G.leaks[h.type] = (G.leaks[h.type] || 0) + 1;
-  if (d.boss) G.bossReached = true;
+  if (d.boss && (G.week || 1) >= 2) G.bossReached = true;   // AAA-c1v: 1주차 보스는 즉사 대신 HP −8 (탱커 조합 3판 모두 1주차에 졌다)
+  if (d.boss && (G.week || 1) < 2) { G.lordHp -= 8; G.lordHit = 0.8; fxTrauma(0.8, true); sfx('impact_low'); floatText(1160, 410, '-8', '#ff4040'); G.lordBubble = { text: '크윽… 이번만 봐주마!', t: 3 }; return; }
   if (d.steal && G.gold > 0) { const st = Math.min(G.gold, d.steal); G.gold -= st; floatText(1080, 400, '도둑맞았다! -' + st + 'G', '#ffd36b'); }
   const dmg = h.rush ? ((G.bellDmg || 0) < 3 ? 1 : 0) : d.power; if (h.rush) G.bellDmg = (G.bellDmg || 0) + dmg;   // AAA-c1 #1: 종 피해는 하루 최대 3 (7일째 절벽 없애기)
   G.lordHp -= dmg; G.lordHit = dmg ? 0.5 : 0.15;   // QA7: 종 뒤 달려든 용사는 1씩 (7일째 20→3 사고 막기) fxGlobal(4); fxTrauma(0.45, true); sfx('impact_low');

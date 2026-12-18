@@ -191,7 +191,7 @@ function update(dt) {
   if (G.spawnList.length) {
     G.spawnT -= dt;
     const crowd = G.hurry ? 0 : G.heroes.filter(h => !h.dead && !h.gone && h.floor === 0).length;   // AAA-c1 #2·#3: 입구 층에 9명 넘으면 잠깐 기다린다 (한 덩어리 정체 줄이기)
-    if (G.spawnT <= 0 && crowd >= 9 && !G.bellRung) G.spawnT = 0.4;
+    if (G.spawnT <= 0 && crowd >= 9 && !G.bellRung && !DATA.heroes[G.spawnList[0]].boss) G.spawnT = 0.4;   // 보스는 기다리지 않는다 (29초 묶였다가 종과 함께 달려 즉사하던 것)
     if (G.spawnT <= 0) { spawnHero(G.spawnList.shift()); G.spawnT = G.hurry ? 0.45 : G.day <= 3 ? DATA.spawnGapEarly : DATA.spawnGap; }
   }
 

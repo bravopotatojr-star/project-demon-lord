@@ -2,12 +2,12 @@
 // 코드 안의 한국어 문장이 열쇠다. 캔버스에 글자를 쓸 때(fillText·measureText) 고른 언어로 바꿔 쓴다.
 // 이어 붙인 문장(예: 3 + '일째 낮 — …')은 조각마다 바꾼다. 번역표: src/i18n_data.js (tools/i18n/build.js가 만든다)
 const LANGS = [['ko', '한국어'], ['en', 'English'], ['ja', '日本語'], ['zh', '简体中文'], ['es', 'Español']];
-const I18N = { lang: 'ko', dict: {}, keys: [], cache: new Map() };
+const I18N = { lang: 'ko', dict: {}, keys: [], one: [], cache: new Map() };
 function setLang(l) {
   const data = typeof I18N_DATA !== 'undefined' ? I18N_DATA : {};
   if (l !== 'ko' && !data[l]) l = 'ko';
   I18N.lang = l; I18N.dict = data[l] || {}; I18N.cache.clear();
-  I18N.keys = Object.keys(I18N.dict).filter(k => k.trim().length > 0).sort((a, b) => b.length - a.length);
+  I18N.one = Object.keys(I18N.dict).filter(k => k.trim().length === 1 && /[\uac00-\ud7a3]/.test(k)); I18N.keys = Object.keys(I18N.dict).filter(k => k.trim().length >= 2)   /* i18n-c1 #2: 한 글자 열쇠(벽·밤)가 「새벽」을 깨뜨리던 것 */.sort((a, b) => b.length - a.length);
   try { localStorage.setItem('pdl_lang', l); } catch (e) {}
   try { document.documentElement.lang = l; } catch (e) {}
 }
@@ -15,17 +15,19 @@ function tr(s) {
   if (I18N.lang === 'ko' || typeof s !== 'string' || !/[\uac00-\ud7a3]/.test(s)) return s;
   let r = I18N.cache.get(s); if (r !== undefined) return r;
   r = I18N.dict[s];
-  if (r == null) { r = s; for (const k of I18N.keys) if (r.includes(k)) r = r.split(k).join(I18N.dict[k]); }
+  if (r == null) { r = s; for (const k of I18N.keys) if (r.includes(k)) r = r.split(k).join(I18N.dict[k]);
+    for (const k of I18N.one) if (r.includes(k)) r = r.replace(new RegExp('(?<![\uac00-\ud7a3])' + k + '(?![\uac00-\ud7a3])', 'g'), I18N.dict[k]); }   // 한 글자 열쇠(낮·밤)는 홀로 있을 때만
   if (I18N.cache.size > 4000) I18N.cache.clear();
   I18N.cache.set(s, r); return r;
 }
+function freeText(fn) { const f = I18N.free; I18N.free = true; try { fn(); } finally { I18N.free = f; } }   // 글 길이로 상자를 재는 곳(말풍선·알림·자막·카드)은 줄이지 않는다
 function cycleLang(d) { const i = LANGS.findIndex(x => x[0] === I18N.lang); setLang(LANGS[(i + (d || 1) + LANGS.length) % LANGS.length][0]); if (typeof sfx === 'function') sfx('click'); }
 (function () {   // 캔버스 글자 쓰기를 번역 거치게
   const P = CanvasRenderingContext2D.prototype, fT = P.fillText, sT = P.strokeText, mT = P.measureText;
   const fd = Object.getOwnPropertyDescriptor(P, 'font');
   ctx.fillText = function (t, x, y, w) {
     const t2 = tr(t);
-    if (t2 !== t && w === undefined) {   // 넘침 방지: 번역이 원래 한국어보다 넓으면, 한국어 자리 안에 들어가게 글자를 줄인다 (최소 72%, 그래도 넘치면 살짝 좁힘)
+    if (t2 !== t && w === undefined && !I18N.free) {   // 넘침 방지: 번역이 원래 한국어보다 넓으면, 한국어 자리 안에 들어가게 글자를 줄인다 (최소 72%, 그래도 넘치면 살짝 좁힘)
       const wK = mT.call(this, t).width, wT = mT.call(this, t2).width;
       if (wK > 16 && wT > wK * 1.08) {
         const f0 = fd.get.call(this), k = Math.max(0.72, wK * 1.08 / wT);

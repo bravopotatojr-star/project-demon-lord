@@ -31,7 +31,7 @@ function confirmAction() {
 function stomp(floor) {
   if (G.screen !== 'play' || G.phase !== 'day') return;
   if (!G.stompReady) { toast('발구르기 충전 중 — 용사 ' + (12 - (G.stompK || 0)) + '명 더'); return; }
-  G.stompCh = Math.max(0, (G.stompCh || 0) - 1); G.stompReady = G.stompCh > 0;   // FUN-c1 #4: 충전식, HP 비용 없음 G.stompArmed = false; G.toast = null;
+  G.stompCh = Math.max(0, (G.stompCh || 0) - 1); G.stompReady = G.stompCh > 0; G.stompArmed = false; G.toast = null;   /* FUN-c1 #4: 충전식, HP 비용 없음 */
   G.stompWind = { floor, t: 0.2 }; G.lordStomp = 0.45;   // 12프레임 예비동작(마왕이 발을 든다) → 쾅
 }
 function stompImpact(floor) {
