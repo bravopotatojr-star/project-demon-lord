@@ -1,0 +1,74 @@
+{
+ "w": 460,
+ "h": 740,
+ "joints": {
+  "neck": [
+   210,
+   178
+  ],
+  "sh_b": [
+   196,
+   210
+  ],
+  "el_b": [
+   184,
+   330
+  ],
+  "sh_f": [
+   226,
+   212
+  ],
+  "el_f": [
+   246,
+   326
+  ],
+  "cape": [
+   200,
+   200
+  ],
+  "pelvis": [
+   212,
+   430
+  ],
+  "hip_b": [
+   198,
+   440
+  ],
+  "knee_b": [
+   186,
+   580
+  ],
+  "foot_b": [
+   176,
+   722
+  ],
+  "hip_f": [
+   226,
+   440
+  ],
+  "knee_f": [
+   238,
+   580
+  ],
+  "foot_f": [
+   250,
+   722
+  ]
+ },
+ "weapon": "sword",
+ "order": [
+  "arm_b_up",
+  "arm_b_lo",
+  "thigh_b",
+  "shin_b",
+  "cape",
+  "torso",
+  "head",
+  "thigh_f",
+  "shin_f",
+  "skirt",
+  "arm_f_up",
+  "arm_f_lo"
+ ],
+ "notes": "Los Ronin (user original): wide kasa, kimono with drape sleeves, wide hakama (skirt front / cape back), scabbard on torso, drawn katana held low; icy blue glints"
+}

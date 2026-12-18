@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Project Demon Lord</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="마왕이 되어 밤에는 던전을 꾸미고, 낮에는 몰려오는 용사들을 막는 던전 디펜스. 7일씩 끝없이 돌아오는 주, 점수와 유산.">
+<meta name="theme-color" content="#05050a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Gamjas">
+<meta property="og:title" content="Project Demon Lord">
+<meta property="og:description" content="마왕이 되어 밤에는 던전을 꾸미고, 낮에는 몰려오는 용사들을 막아라. Production: Genius 숯">
+<meta property="og:url" content="https://bravopotatojr-star.github.io/project-demon-lord/">
+<meta property="og:image" content="https://bravopotatojr-star.github.io/project-demon-lord/og.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  body{display:flex;align-items:center;justify-content:center}
+  canvas{display:block;image-rendering:auto;background:#05050a;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="game" width="1280" height="720"></canvas>
+<script src="src/data.js"></script>
+<script src="src/core.js"></script>
+<script src="src/combat.js"></script>
+<script src="src/heroes.js"></script>
+<script src="src/horror.js"></script>
+<script src="src/cameo.js"></script>
+<script src="src/gore.js"></script>
+<script src="src/voice.js"></script>
+<script src="src/input.js"></script>
+<script src="src/rig.js"></script>
+<script src="src/weeks.js"></script>
+<script src="src/render.js"></script>
+<script src="src/main.js"></script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});</script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+{
+ "w": 560,
+ "h": 760,
+ "joints": {
+  "neck": [
+   246,
+   252
+  ],
+  "sh_b": [
+   236,
+   286
+  ],
+  "el_b": [
+   252,
+   392
+  ],
+  "sh_f": [
+   262,
+   290
+  ],
+  "el_f": [
+   330,
+   334
+  ],
+  "cape": [
+   240,
+   262
+  ],
+  "pelvis": [
+   272,
+   470
+  ],
+  "hip_b": [
+   268,
+   474
+  ],
+  "knee_b": [
+   392,
+   470
+  ],
+  "foot_b": [
+   372,
+   744
+  ],
+  "hip_f": [
+   280,
+   466
+  ],
+  "knee_f": [
+   402,
+   452
+  ],
+  "foot_f": [
+   446,
+   640
+  ]
+ },
+ "weapon": "none",
+ "order": [
+  "throne",
+  "cape",
+  "arm_b_up",
+  "arm_b_lo",
+  "legs",
+  "torso",
+  "head",
+  "arm_f_up",
+  "arm_f_lo"
+ ],
+ "notes": "SEATED rig: throne and legs are static (no hip/knee animation); animate torso (pivot pelvis), head (neck), arms, cape (spring). Faces right like all sprites; code flips to face the heroes. Red eyes only colour.",
+ "seated": true,
+ "static": [
+  "throne",
+  "legs"
+ ]
+}

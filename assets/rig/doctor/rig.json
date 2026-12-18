@@ -1,0 +1,74 @@
+{
+ "w": 380,
+ "h": 740,
+ "joints": {
+  "neck": [
+   176,
+   176
+  ],
+  "sh_b": [
+   164,
+   204
+  ],
+  "el_b": [
+   156,
+   330
+  ],
+  "sh_f": [
+   188,
+   206
+  ],
+  "el_f": [
+   200,
+   330
+  ],
+  "cape": [
+   168,
+   196
+  ],
+  "pelvis": [
+   176,
+   430
+  ],
+  "hip_b": [
+   166,
+   440
+  ],
+  "knee_b": [
+   160,
+   586
+  ],
+  "foot_b": [
+   152,
+   722
+  ],
+  "hip_f": [
+   188,
+   440
+  ],
+  "knee_f": [
+   196,
+   586
+  ],
+  "foot_f": [
+   206,
+   722
+  ]
+ },
+ "weapon": "scalpel",
+ "order": [
+  "arm_b_up",
+  "arm_b_lo",
+  "thigh_b",
+  "shin_b",
+  "cape",
+  "torso",
+  "head",
+  "thigh_f",
+  "shin_f",
+  "skirt",
+  "arm_f_up",
+  "arm_f_lo"
+ ],
+ "notes": "Doctor Niebla (user original): top hat, curved plague beak, capelet + long coat tails (cape, lags), coat front = skirt; eyes/scalpel pale green"
+}

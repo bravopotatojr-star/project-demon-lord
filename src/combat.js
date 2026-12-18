@@ -1,0 +1,270 @@
+// combat: 낮/밤 전환·용사 생성·타격감(fx)·피해·갱신(update)
+'use strict';
+// ---------- 낮/밤 ----------
+function endGame(kind, reason) {
+  G.lordHp = Math.max(0, G.lordHp);
+  G.screen = kind; G.endReason = reason; G.endT = 0; G.endLock = 1.6;
+  playVoice(kind === 'victory' ? 'nar_victory' : 'nar_defeat', { force: true });
+  G.heroes.forEach(h => { h.moving = false; h.cheer = Math.random() * 6; });
+  G.lordBubble = kind === 'victory' ? { text: '후하하! 일곱 번의 아침을 이겼다!', t: 6 } : { text: '내… 왕좌가…', t: 6 };
+  sfx(kind); saveBest(); legacyEarn();
+}
+function startDay() {
+  if (G.phase !== 'night' || G.screen !== 'play') return;
+  G.leaks = {}; G.orgN = 0; G.dayClock = 0; G.bellRung = false; G.phase = 'day'; G.phaseT = 0; G.stompReady = true; G.stompArmed = false; G.paused = false;
+  const wk = G.week || 1, P = dayPlan(G.day, wk), wd = P.wd, ws = P.ws;
+  G.spawnList = P.list.slice(); for (let i = 0; i < (G.extraHeroes || 0); i++) G.spawnList.push(G.spawnList[i % G.spawnList.length]); G.extraHeroes = 0;
+  if (wk === 1 && G.day <= 3) for (let i = 0; i < 0; i++) G.spawnList.push(G.spawnList[i % G.spawnList.length]);   // (보류) QA2: 1주차가 너무 쉬웠다 (마왕 HP 20/20)
+  if (G.day >= DATA.days) G.spawnList.splice(Math.min(3, G.spawnList.length), 0, 'champion');   // QA2: 보스가 줄 끝 통로에 묻히지 않게 앞쪽(4번째)으로
+  G.spawnT = 0.5; G.elitesLeft = eliteCount();
+  const th = DATA.waveTheme(wd, ws); if (th.id !== 'mixed') G.texts.push({ x: 640, y: 200, msg: '「' + th.name + '」', color: '#ffcf9a', t: 2.2 });
+  G.cameos = []; G.camDone = {}; G.fog = null; G.filmT = 1.2; sfx('reel_flicker');
+  playVoice(((G.week || 1) % 2 === 0 ? 'narb_day' : 'nar_day') + G.day, { force: true });   // QA2: 짝수 주는 다른 나레이션 (같은 말 반복 방지)
+  sfx('day_start');
+  toast('☀ ' + G.day + '일째 낮 — 용사들이 쳐들어온다!', 2.5);
+  G.lordBubble = { text: G.day === 7 ? '마지막 아침이다… 버텨라, 내 던전!' : '온다… 다들 제자리로!', t: 3 };
+}
+function startNight() {
+  G.day++;
+  G.phase = 'night'; G.phaseT = 0; G.stompArmed = false; G.risen = []; if (G.goreS) Object.assign(G.goreS, { blood: [], stains: [], slices: [], swallows: [], blades: [] }); G.cameos = []; G.fog = null; G.filmT = 1.2; sfx('reel_flicker');
+  const ransom = DATA.prison.ransom * G.prisoners.length;
+  const inc = Math.round((DATA.nightIncome(G.day - 1) * (1 + 0.35 * ((G.week || 1) - 1)) + ransom) * (G.up ? G.up.income : 1));   // QA: 주차마다 수입 +35% (용사 HP 곡선에 맞춤)
+  if (G.up && G.up.regen) G.lordHp = Math.min(G.up.lordMax, G.lordHp + G.up.regen);
+  const interest = Math.min(30, Math.floor(G.gold * 0.1));   // V2R1: 아끼면 이자 (10%, 최대 30G)
+  G.gold += inc + interest; if (interest > 0) G.texts.push({ x: 640, y: 120, msg: '이자 +' + interest + 'G', color: '#ffd36b', t: 2 });
+  G.nightT = 0; G.eyesNightAt = G.day >= 4 ? 8 + Math.random() * 6 : null;
+  buildCreep();
+  if (DATA.horror.on && [3, 5, 7].includes(G.day)) G.glimpseT = -4.5;   /* QA4: 흑백·토스트와 겹치지 않게 늦게 */
+  G.slots.forEach(s => { const u = s.unit; if (u && u.maxHp) { u.hp = u.maxHp; u.dead = false; u.revived = false; } });
+  G.crossAt = 0.35;   // 밤이 열리고 잠깐 뒤에 갈림길
+  G.shots = [];
+  sfx('night_start');
+  toast('🌙 ' + (G.day - 1) + '일째 버팀! 밤의 수입 +' + inc + 'G' + (ransom ? ' (몸값 +' + ransom + 'G)' : ''), 3);
+  G.lordBubble = { text: pick(DATA.lines.lordNight), t: 4 };
+  if (G.prisoners.length) { G.lordBubble = { text: pick(DATA.lines.lordLecture), t: 4 }; G.lectureT = 4; }
+  if (DATA.horror.on && G.day === 5) G.lordBubble = { text: DATA.lines.lordSpiral, t: 4 };
+}
+function spawnHero(type) {
+  const d = DATA.heroes[type]; const m = DATA.hpMult(G.day);
+  const hp = Math.round((d.boss ? d.hp : d.hp * m) * (G.hm ? G.hm.hp : 1) * (G.fearT === G.day && !d.boss ? 0.85 : 1));
+  const h = { type, s: 0, hp, maxHp: hp, slowT: 0, slow: 0, atkCd: 0.5, healCd: 1, moving: true, dir: 1, bob: Math.random() * 6, sv: d.boss ? 1 : 0.93 + Math.random() * 0.14, vs: d.boss ? 1 : 0.94 + Math.random() * 0.12, dead: false, bubble: null, hurt: 0 };
+  if (Math.random() < (d.boss ? 1 : 0.45)) h.bubble = { text: pick(DATA.lines[type]), t: 2.5 };
+  G.heroes.push(h); if (!d.boss) maybeElite(h);
+  if (d.boss) { fxTrauma(0.6, true); fxZoom(1.12, 240, 300, 0.9); G.bossIntro = { t: 2.2, h, wait: true }; G.freeze = 1.0; toast('⚔ 「새벽의 용사」 등장!', 3); G.lordBubble = { text: '…저건 좀 크잖아. 아, 아니, 기다리고 있었다!', t: 3.5 }; }
+}
+
+// ---------- 갱신 ----------
+function heroesOnFloor(f) { return G.heroes.filter(h => !h.dead && h.floor === f); }
+function allSlots() { return G.risen && G.risen.length ? G.slots.concat(G.risen) : G.slots; }
+function monstersOnFloor(f) { return allSlots().filter(s => s.floor === f && s.unit && s.unit.maxHp && !s.unit.dead && !(s.unit.rise > 0)); }
+
+function showImmune(h, src) {
+  h.imm = h.imm || {}; if (h.imm[src]) return; h.imm[src] = true;
+  floatText(h.x, h.y - DATA.heroes[h.type].h - 30, '면역!', '#a8c8ff');
+}
+// 국소 정지(hs, 화면 프레임) · 넉백(kb) · 화면 흔들림(trauma) · 전역 정지(gFreeze)
+function fxHit(o, frames, kx = 0, ky = 0, kf = 6) {
+  if (!o) return;
+  if (G.speed === 4) frames = Math.max(2, Math.round(frames / 2));
+  const now = performance.now() / 1000;
+  if ((o.hsWin == null) || now - o.hsWin > 1) { o.hsWin = now; o.hsUsed = 0; }
+  if (frames > 0 && o.hsUsed < 12 && frames > (o.hs || 0)) { o.hsUsed += frames; o.hs = frames; o.hsSim = frames / 60; o.holdX = o.x; o.holdY = o.y; }
+  if (kx || ky) { o.kbx = kx; o.kby = ky; o.kbF = kf; o.kbT = kf; }
+}
+// 짧은 확대 (손맛 감독 V2R1 4순위): k배로 확 다가갔다가 dur초에 걸쳐 풀린다
+function fxZoom(k, x, y, dur) { G.zoomFx = { k, x, y, t: 0, dur }; }
+function fxTrauma(v, big) { const cap = big ? 1 : 0.45, cur = G.trauma || 0; if (cur >= cap) return; G.trauma = Math.min(cap, cur + v * (G.speed === 4 ? 0.6 : 1)); }
+function fxGlobal(frames) {
+  if (G.speed === 4 && frames < 18) frames = Math.max(2, Math.round(frames / 2));
+  if ((G.gfUsed || 0) + frames > 20) return;
+  G.gfUsed = (G.gfUsed || 0) + frames; G.gFreeze = Math.max(G.gFreeze || 0, frames);
+}
+// 매 화면 프레임 한 번 (배속과 무관)
+function fxTick(real) {
+  const dec = o => { if (o.hs > 0) o.hs--; if (o.kbT > 0) o.kbT--; if (o.rise > 0) o.rise = Math.max(0, o.rise - real); };
+  G.heroes.forEach(dec); G.corpses.forEach(dec); allSlots().forEach(sl => sl.unit && dec(sl.unit));
+  G.trauma = Math.max(0, (G.trauma || 0) - 1.6 * real);
+  if (G.whiteF > 0) G.whiteF--;
+  if (G.filmT > 0) G.filmT = Math.max(0, G.filmT - real);
+  G.gfClock = (G.gfClock || 0) + real; if (G.gfClock >= 1) { G.gfClock = 0; G.gfUsed = 0; }
+}
+const kbOff = o => (o.kbT > 0 ? { x: o.kbx * (o.kbT / o.kbF) ** 2, y: o.kby * (o.kbT / o.kbF) ** 2 } : { x: 0, y: 0 });
+function resistOf(h, src) { const r = DATA.heroes[h.type].resist; return r && r[src] != null ? r[src] : 1; }
+function damageHero(h, dmg, src, fx) {
+  if (h.dead) return;
+  const isBoss = DATA.heroes[h.type].boss;
+  if (src) { const r = resistOf(h, src); if (r === 0) return; dmg *= r; if (r < 1 && (h.resT || 0) <= 0) { h.resT = 1.2; floatText(h.x, h.y - DATA.heroes[h.type].h - 30, '갑옷!', '#a8c8ff'); } }
+  if (G.hm) dmg *= G.hm.armor;
+  h.hp -= dmg;
+  const flashGap = src === 'fire' ? 0.5 : isBoss ? 0.5 : 0.4;
+  if ((h.flashCd || 0) <= 0) { h.hurt = 0.12; h.flashCd = flashGap; }
+  if (fx && h.hp > 0) goreOnHit(h, fx);
+  if (fx && h.hp > 0) {
+    if (!isBoss || (h.bossFxT || 0) <= G.time) { fxHit(h, isBoss ? Math.min(4, fx.hs || 0) : (fx.hs || 0), isBoss ? (fx.kx || 0) * 0.25 : fx.kx, isBoss ? 0 : fx.ky, fx.kf); if (fx.tr) fxTrauma(isBoss ? 0.08 : fx.tr); if (isBoss) h.bossFxT = G.time + 0.5; }
+    if (fx.attacker) fxHit(fx.attacker, fx.ahs != null ? fx.ahs : (fx.hs || 0));
+  }
+  if (h.hp <= 0) {
+    h.dead = true;
+    const d = DATA.heroes[h.type];
+    const P = DATA.prison;
+    const byMonster = fx && fx.attacker && fx.attacker.maxHp;
+    if (byMonster && !d.boss && G.prisoners.length + G.captures.length < P.max && Math.random() < P.chance) {
+      G.captures.push({ type: h.type, x: h.x, y: h.y, dir: h.dir, h: d.h, t: 0, seat: G.prisoners.length + G.captures.length });
+      G.gold += d.reward * (h.elite ? 3 : 1); G.kills++; addScore(d.boss ? 300 : h.elite ? 40 : 10); sfx('hit'); sfx('coin');
+      if (d.reward) floatText(h.x, h.y - 70, '+' + d.reward + 'G', '#ffd36b');
+      return;
+    }
+    const away = fx && fx.kx ? Math.sign(fx.kx) : -h.dir;
+    const corpse = { type: h.type, x: h.x, y: h.y, dir: h.dir, h: d.h, t: 0, floor: h.floor, vs: h.vs };
+    fxHit(corpse, 8, away * 20, 0, 10); corpse.holdX = h.x; corpse.holdY = h.y;
+    if (!goreOnKill(h, fx, d)) G.corpses.push(corpse);
+    if (fx && fx.attacker) fxHit(fx.attacker, 8);
+    if (d.boss) G.bossFallAt = performance.now(); else { sfx('kill_sting'); sfx('kill_crack', { x: h.x }); } setTimeout(() => sfx('coin'), 100);
+    if (!G.firstKillSaid) { G.firstKillSaid = true; playVoice('nar_firstkill'); }
+    if (d.boss) { fxGlobal(18); G.slowF = 30; fxTrauma(0.8, true); G.whiteF = 3; G.bossKillAt = { x: h.x, y: h.y - 50 }; fxZoom(1.15, h.x, h.y - 50, 1.1); sfx('boss_fall'); } else fxTrauma(0.25);
+    G.gold += d.reward * (h.elite ? 3 : 1); G.kills++; addScore(d.boss ? 300 : h.elite ? 40 : 10);
+    sfx('hero_die'); burst(h.x, h.y - 30, '#ffe9a8', 16, 150);
+    if (Math.random() < 0.3) playVoice('die_' + (1 + Math.floor(Math.random() * 3)));
+    if (d.reward) floatText(h.x, h.y - 70, '+' + d.reward + 'G', '#ffd36b');
+    if (Math.random() < 0.5 || d.boss) G.texts.push({ x: h.x, y: h.y - 95, msg: d.boss ? '이럴 수가… 새벽이…!' : pick(DATA.lines.die), color: '#e8e8ff', t: 1.8, bubble: true });
+    sfx('coin');
+  }
+}
+
+function update(dt) {
+  updateGore(dt);
+  G.time += dt;
+  if (G.toast) { G.toast.t -= dt; if (G.toast.t <= 0) G.toast = null; }
+  if (G.lordBubble) { G.lordBubble.t -= dt; if (G.lordBubble.t <= 0) G.lordBubble = null; }
+  G.lordHit = Math.max(0, G.lordHit - dt);
+  if (G.zoomFx) { G.zoomFx.t += (G.realDt || dt); if (G.zoomFx.t >= G.zoomFx.dur) G.zoomFx = null; }
+  if (G.stompWind) { G.stompWind.t -= dt; if (G.stompWind.t <= 0) { const f = G.stompWind.floor; G.stompWind = null; stompImpact(f); } }
+  if (G.lordStomp > 0) G.lordStomp -= dt;
+  if (G.stompFx) { G.stompFx.t -= dt; if (G.stompFx.t <= 0) G.stompFx = null; }
+  for (const p of G.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; }
+  G.parts = G.parts.filter(p => p.t > 0);
+  for (const t of G.texts) { t.t -= dt; t.y -= (t.bubble ? 8 : 30) * dt; }
+  G.texts = G.texts.filter(t => t.t > 0);
+  G.slots.forEach(s => { const u = s.unit; if (u) { u.anim += dt; u.pop = Math.max(0, u.pop - dt); u.strike = Math.max(0, (u.strike || 0) - dt); u.recoil = Math.max(0, (u.recoil || 0) - dt); u.flare = Math.max(0, (u.flare || 0) - dt); } });
+  G.phaseT = Math.min(1, G.phaseT + dt / 0.8);
+  G.endT += dt;
+  if (G.phase === 'night') G.nightT += dt;
+  G.lectureT = Math.max(0, G.lectureT - dt);
+  G.creepFade = Math.min(1, G.creepFade + dt / 2.5);
+  updatePrison(dt); updateHorror(dt);
+  for (const c of G.corpses) c.t += dt;
+  G.corpses = G.corpses.filter(c => c.t < 2.6);
+  for (const sl of allSlots()) if (sl.unit && sl.unit.dead) {
+    const u = sl.unit; u.deadT = (u.deadT || 0) + dt;
+    const R = DATA.monsterRules.skeletonRevive;
+    if (u.type === 'skeleton' && !u.revived && G.phase === 'day' && u.deadT >= R.t) {
+      u.revived = true; u.dead = false; u.hp = u.maxHp * R.hp; u.deadT = 0; u.rise = 0.5;
+      burst(sl.x, sl.y - 20, '#d8d8d8', 14, 120); floatText(sl.x, sl.y - 90, '뼈가 다시 맞춰졌다!', '#e8e8e8'); sfx('mon_die');
+    }
+  }
+  G.endLock = Math.max(0, G.endLock - dt);
+  if (G.crossAt != null && G.phase === 'night' && G.screen === 'play') { G.crossAt -= dt; if (G.crossAt <= 0) { G.crossAt = null; maybeCrossroads(); } }
+  if (G.screen !== 'play' || G.phase !== 'day') return;
+  if (G.freeze > 0) { G.freeze -= dt; return; }
+
+  // 소환
+  if (G.spawnList.length) {
+    G.spawnT -= dt;
+    if (G.spawnT <= 0) { spawnHero(G.spawnList.shift()); G.spawnT = G.day === 1 ? 1.2 : DATA.spawnGap; }
+  }
+
+  if (G.phase === 'day' && G.screen === 'play') { G.dayClock = (G.dayClock || 0) + dt;
+    if (G.dayClock >= 85 && !G.bellRung) { G.bellRung = true; toast('🔔 새벽 종 — 남은 용사들이 왕좌로 달린다!', 2.6); sfx('cage_slam'); fxTrauma(0.2); }   // QA6: 2~3주차 샌 용사 0명 → 늘어진 낮을 끝내는 압박
+  }
+  updateCameos(dt);
+  updateHeroes(dt);
+
+  updateMadness(dt);
+  // 함정·터렛·몬스터 (+ 닥터가 일으킨 해골병)
+  for (const s of allSlots()) {
+    const u = s.unit; if (!u) continue;
+    const st = DATA.stat(u.type, u.lv);
+    u.cd -= dt; if (u.hurt) u.hurt = Math.max(0, u.hurt - dt);
+    const hs = heroesOnFloor(s.floor);
+    if (u.type === 'spike') {
+      const inR = hs.filter(h => Math.abs(h.x - s.x) < st.range);
+      for (const h of inR) if (resistOf(h, 'spike') === 0) { showImmune(h, 'spike'); if (h.jumped !== s.id) { h.jumpT = 0.3; h.jumped = s.id; } }
+      const near = inR.filter(h => resistOf(h, 'spike') > 0);
+      if (near.length && u.cd <= 0) { u.cd = st.cd; u.pop = 0.35; near.forEach(h => damageHero(h, st.dmg, 'spike', { kind: 'spike', hs: 3, ky: -6, kf: 4, tr: 0.10 })); sfx('spike'); burst(s.x, s.y - 10, '#ff8080', 8, 90); }
+    } else if (u.type === 'fire') {
+      const near = hs.filter(h => Math.abs(h.x - s.x) < st.range);
+      u.active = near.length > 0;
+      if (u.active) {
+        near.forEach(h => { if (resistOf(h, 'fire') === 0) showImmune(h, 'fire'); damageHero(h, st.dps * dt, 'fire'); });
+        if (u.cd <= 0) { u.cd = 0.6; sfx('fire'); }
+        if (Math.random() < dt * 30) G.parts.push({ x: s.x + (Math.random() - 0.5) * 50, y: s.y - 10, vx: 0, vy: -140 - Math.random() * 80, t: 0.45, color: Math.random() < 0.5 ? '#ffb030' : '#ff6020', r: 3 + Math.random() * 3, nograv: true });
+      }
+    } else if (u.type === 'tentacle') {
+      updateTentacle(s, u, st, hs, dt);
+    } else if (u.type === 'crossbow' || u.type === 'eye') {
+      if (u.cd <= 0) {
+        let best = null;
+        for (const h of hs) if (Math.abs(h.x - s.x) < st.range && (!best || h.s > best.s)) best = h;
+        if (best) {
+          u.cd = st.cd; u.aim = best.x > s.x ? 1 : -1; if (u.type === 'crossbow') u.recoil = 0.16; else u.flare = 0.22;
+          if (u.type === 'crossbow') { G.shots.push({ kind: 'arrow', x: s.x, y: s.y, target: best, dmg: st.dmg, t: 0, spd: 900, ang: best.x > s.x ? 0.3 : Math.PI - 0.3 }); sfx('arrow'); }
+          else { G.shots.push({ kind: 'beam', x: s.x, y: s.y, tx: best.x, ty: best.y - 40, t: 0, dur: 0.22 }); damageHero(best, st.dmg, 'eye', { kind: 'eye' }); if (!DATA.heroes[best.type].noSlow) { best.slowT = st.slowT; best.slow = st.slow; } sfx('zap'); }
+        }
+      }
+    } else if (u.maxHp && !u.dead) {
+      const golem = u.type === 'golem';
+      if (u.cd <= 0 && u.wind == null) {
+        const tgt = hs.find(h => Math.abs(h.x - s.x) < (u.type === 'golem' ? 84 : 72));
+        if (tgt) { u.cd = st.cd; u.wind = 0; u.windDur = golem ? 0.36 : 0.18; u.tgt = tgt; u.x = s.x; }
+      }
+      if (u.wind != null) {
+        u.wind += dt;
+        if (u.wind >= u.windDur) {
+          u.wind = null; u.strike = 0.28;
+          const tgt = u.tgt && !u.tgt.dead && Math.abs(u.tgt.x - s.x) < 92 ? u.tgt : hs.find(h => Math.abs(h.x - s.x) < (u.type === 'golem' ? 84 : 72));
+          if (!tgt) { sfx('click'); } else {
+          const push = Math.sign(tgt.x - s.x) || -FLOOR_DIR[s.floor];
+          damageHero(tgt, st.dmg, null, golem ? { kind: 'crush', hs: 8, ahs: 6, kx: 24 * push, kf: 8, tr: 0.30, attacker: u } : { kind: 'bone', hs: 4, kx: 8 * push, kf: 6, tr: 0.10, attacker: u });
+          if (golem) { sfx('hit_heavy'); sfx('hit_metal', { x: tgt.x }); burst(tgt.x, tgt.y - 4, '#8a7a6a', 12, 120); } else { sfx('hit_metal', { x: tgt.x }); }
+          burst(tgt.x, tgt.y - 40, '#fff', 5, 90);
+          if (golem) for (let k = 0; k < 10; k++) G.parts.push({ x: s.x - FLOOR_DIR[s.floor] * 30 + (Math.random() - 0.5) * 40, y: s.y - 2, vx: (Math.random() - 0.5) * 160, vy: -60 - Math.random() * 90, t: 0.5, color: '#6a5a4a', r: 2 + Math.random() * 2 });
+          }
+        }
+      }
+    }
+  }
+
+  // 투사체
+  for (const sh of G.shots) {
+    sh.t += dt;
+    if (sh.kind === 'arrow' || sh.kind === 'scalpel') {
+      const tg = sh.target; const tx = tg.x, ty = tg.y - 38;
+      const dx = tx - sh.x, dy = ty - sh.y, dist = Math.hypot(dx, dy);
+      if (tg.dead) { sh.done = true; continue; }
+      if (dist < 14 && sh.kind === 'scalpel') { damageHero(tg, sh.dmg, null, { kind: 'slice', hs: 3, tr: 0.08 }); sh.done = true; burst(tx, ty, '#b0ffc8', 6, 80); if (!tg.dead) startMadness(tg); continue; }
+      if (dist < 14) { damageHero(tg, sh.dmg, 'crossbow', { kind: 'arrow', hs: 2, kx: 6 * Math.sign(dx || 1), kf: 6, tr: 0.05 }); sh.done = true; burst(tx, ty, '#ccc', 4, 70); }
+      else { const v = sh.spd * dt; sh.x += dx / dist * v; sh.y += dy / dist * v; sh.ang = Math.atan2(dy, dx); }
+    } else if (sh.t >= sh.dur) sh.done = true;
+  }
+  G.shots = G.shots.filter(s => !s.done);
+  G.heroes = G.heroes.filter(h => !h.dead);
+
+  // 승패
+  // 새벽의 용사가 왕좌에 닿으면 HP와 상관없이 패배
+  if (G.bossReached || G.lordHp <= 0) { endGame('defeat', G.bossReached ? 'boss' : 'hp'); return; }
+  if (!G.spawnList.length && !G.heroes.length) {
+    if (G.day >= DATA.days) weekClear();   // 사용자 D-41: 7일씩 계속 반복
+    else { addScore(50); startNight(); }
+  }
+}
+
+
+// QA4: 예보와 실제 낮이 같은 함수로 (2주차부터 예보가 1주차 표를 그리던 버그). 2주차부터는 날마다 다른 구성 순서, 하루 +4명씩
+function dayPlan(day, wk) {
+  wk = wk || 1;
+  const wd = wk > 1 ? (day >= DATA.days ? DATA.days : 2 + ((day - 1 + (wk - 1) * 3) % (DATA.days - 2))) : day;
+  const ws = G.seed + (wk - 1) * 7919 + (wk > 1 ? day * 131 : 0);
+  const list = DATA.wave(wd, ws).filter(t => t !== 'champion');
+  const base = list.length; for (let i = 0; i < (wk - 1) * 4; i++) list.push(list[i % base]);
+  return { wd, ws, list, theme: DATA.waveTheme(wd, ws) };
+}

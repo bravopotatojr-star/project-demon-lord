@@ -1,0 +1,72 @@
+{
+ "w": 600,
+ "h": 740,
+ "joints": {
+  "neck": [
+   372,
+   236
+  ],
+  "sh_b": [
+   246,
+   248
+  ],
+  "el_b": [
+   214,
+   398
+  ],
+  "sh_f": [
+   400,
+   262
+  ],
+  "el_f": [
+   438,
+   404
+  ],
+  "cape": [
+   260,
+   220
+  ],
+  "pelvis": [
+   292,
+   474
+  ],
+  "hip_b": [
+   256,
+   486
+  ],
+  "knee_b": [
+   244,
+   604
+  ],
+  "foot_b": [
+   236,
+   722
+  ],
+  "hip_f": [
+   330,
+   486
+  ],
+  "knee_f": [
+   346,
+   604
+  ],
+  "foot_f": [
+   362,
+   722
+  ]
+ },
+ "weapon": "mace",
+ "order": [
+  "arm_b_up",
+  "arm_b_lo",
+  "thigh_b",
+  "shin_b",
+  "torso",
+  "head",
+  "thigh_f",
+  "shin_f",
+  "arm_f_up",
+  "arm_f_lo"
+ ],
+ "notes": "R2: hunched carved monolith; chamfered stone segments, hinge plates with magma core at shoulder/elbow/knee, rune ring on chest; eyes orange"
+}

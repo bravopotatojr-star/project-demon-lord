@@ -1,0 +1,109 @@
+// heroes: 용사 이동·공격 상태 기계 (게임 감독 L2 권고로 새로 짬 — 걷기/따라가기/버티기/공격/기절을 분리)
+// 상태: walk(제 속도) · follow(앞사람 뒤를 일정 간격으로) · hold(막혔거나 사거리 안) · attack(예비→타격→여운) · stun
+'use strict';
+const HERO_GAP = 56;          // 줄 간격(px, 길 거리)
+const ATK_WIND = 0.15, ATK_REC = 0.18;
+function heroTargets(h, d) {
+  let block = null, target = null;
+  if (h.floor >= 0) for (const s of monstersOnFloor(h.floor)) {
+    const ahead = (s.x - h.x) * h.dir;
+    const reach = 24 + 0.22 * d.h * (typeof RIG_SCALE === 'number' ? RIG_SCALE : 1) + (s.unit.type === 'golem' ? 26 : 14);   // V2R1: 몸이 겹치지 않게 키·몬스터 폭에 맞춘 거리
+    if (ahead > -12 && ahead < reach) block = s;
+    else if (!d.range && ahead > -12 && ahead < reach + 46 && !h.crowd) h.crowdT = s;   // QA2: 둘째 줄도 어깨 너머로 찌른다
+    if (d.range && ahead > -12 && ahead < d.range && (!target || Math.abs(s.x - h.x) < Math.abs(target.x - h.x))) target = s;
+  }
+  if (!d.range) { target = block || h.crowdT || null; h.isCrowd = !block && !!h.crowdT; h.crowdT = null; }
+  if (G.fog && G.fog.floor === h.floor && d.range) { target = null; if (!h.fogged) { h.fogged = true; floatText(h.x, h.y - d.h - 20, '안 보여!', '#c8e8d0'); } }
+  return { block, target };
+}
+function heroStrike(h, d, slot) {
+  const u = slot.unit; if (!u || u.dead) return;
+  const mdmg = (d.range && u.type === 'golem' ? d.dmg * DATA.monsterRules.golemRangedResist : d.dmg) * (G.hm ? G.hm.dmg : 1) * (h.elite ? h.elite.dmg : 1) * (h.isCrowd ? 0.5 : 1);   // 둘째 줄은 어깨 너머라 절반
+  if (mdmg < d.dmg && !u.resShown) { u.resShown = true; floatText(slot.x, slot.y - 110, '돌 피부!', '#a8c8ff'); }
+  u.hp -= mdmg; u.hurt = 0.15; u.x = slot.x; fxHit(u, 3, 5 * h.dir, 0, 5);
+  if (d.range) G.shots.push({ kind: h.type === 'mage' ? 'bolt' : 'harrow', x: h.x, y: h.y - 40, tx: slot.x, ty: slot.y - 35, t: 0, dur: 0.25 });
+  else { sfx(u.type === 'golem' ? 'hit_stone' : 'hit_bone', { x: slot.x }); fxHit(h, 2); }   // 재질별 타격음
+  burst(slot.x, slot.y - 35, '#ddd', 4, 80);
+  if (u.hp <= 0) { u.dead = true; u.deadT = 0; u.hp = 0; fxHit(u, 5, 10 * h.dir, 0, 8); fxTrauma(u.type === 'golem' ? 0.25 : 0.12); sfx('mon_die'); burst(slot.x, slot.y - 30, '#9a9a9a', 20, 170); maybeSplitBlade(slot, u); }
+}
+function heroReachThrone(h, d) {
+  h.dead = true; h.reached = true; G.leaks = G.leaks || {}; G.leaks[h.type] = (G.leaks[h.type] || 0) + 1;
+  if (d.boss) G.bossReached = true;
+  G.lordHp -= d.power; G.lordHit = 0.5; fxGlobal(4); fxTrauma(0.45, true); sfx('impact_low');
+  sfx('lord_hurt'); if (G.lordHp <= 5 && !G.throneSaid) { G.throneSaid = true; playVoice('nar_throne', { force: true }); } burst(1150, 520, '#ff5050', 24, 200);
+  floatText(1160, 440, '-' + d.power, '#ff6060');
+  G.lordBubble = { text: pick(DATA.lines.lordHurt), t: 2 };
+}
+function updateHeroes(dt) {
+  // 앞선 순서대로 위치 계산
+  G.heroes.sort((a, b) => b.s - a.s);
+  for (const h of G.heroes) {
+    const p = pathPos(h.s); h.x = p.x; h.y = p.y; h.floor = p.floor;
+    // 수직 통로에선 내려간 뒤 갈 방향을 미리 본다 (뒤로 걷는 것처럼 보이지 않게)
+    if (p.floor >= 0) { h.dir = FLOOR_DIR[p.floor]; h.inShaft = false; }
+    else { const nf = SEG_FLOOR[p.seg + 1]; if (nf != null && nf >= 0) h.dir = FLOOR_DIR[nf]; h.inShaft = true; }
+  }
+  let leader = null;   // 바로 앞의 살아 있는 용사
+  for (const h of G.heroes) {
+    if (h.dead) continue;
+    const d = DATA.heroes[h.type];
+    h.atkCd -= dt; h.slowT -= dt; h.hurt = Math.max(0, h.hurt - dt); h.resT = (h.resT || 0) - dt; h.flashCd = (h.flashCd || 0) - dt;
+    if (h.jumpT > 0) h.jumpT -= dt;
+    if (h.bubble) { h.bubble.t -= dt; if (h.bubble.t <= 0) h.bubble = null; }
+    if (G.fog && G.fog.floor === h.floor && !d.noSlow) { h.slowT = Math.max(h.slowT, 0.2); h.slow = Math.max(h.slow || 0, DATA.cameo.doctor.fogSlow); }
+    // 성직자 치유 (기절 중엔 못 함)
+    if (d.heal && !(h.stunT > 0)) {
+      h.healCd -= dt;
+      if (h.healCd <= 0) {
+        h.healCd = d.healCd; let healed = false;
+        for (const o of G.heroes) if (!o.dead && o !== h && o.hp < o.maxHp && Math.hypot(o.x - h.x, o.y - h.y) < d.healR && !(G.time - (o.healedAt || -9) < 1.2)) { o.healedAt = G.time; /* QA4: 치유 겹침 제한 */ o.hp = Math.min(o.maxHp, o.hp + d.heal * (G.hm ? G.hm.heal : 1) * (h.elite && h.elite.heal ? h.elite.heal : 1)); healed = true; burst(o.x, o.y - 40, '#fff2b0', 4, 50); }
+        if (healed) burst(h.x, h.y - 70, '#fff2b0', 6, 60);
+      }
+    }
+    const me = leader; leader = h;
+    h.qi = me && !me.moving && me.floor === h.floor && Math.abs(me.s - h.s) < 60 ? (me.qi || 0) + 1 : 0;   // 멈춘 줄에서 몇 번째인지
+    if (h.slipT > 0) h.slipT -= dt;
+    if (G.bellRung && !d.boss && h.floor >= 0) { h.slipT = Math.max(h.slipT || 0, 0.3); h.rush = 2.5; }
+    if (h.stunT > 0) { h.stunT -= dt; h.state = 'stun'; h.atkT = null; h.moving = false; continue; }
+    let { block, target } = heroTargets(h, d);
+    if (h.slipT > 0) { block = null; target = null; }   // QA5: 비집고 지나가는 중엔 싸우지 않는다
+    // 공격 진행 중: 예비 → 타격 → 여운 (그동안 제자리)
+    if (h.atkT != null) {
+      const before = h.atkT; h.atkT += dt; h.state = 'attack'; h.moving = false;
+      if (before < ATK_WIND && h.atkT >= ATK_WIND) heroStrike(h, d, h.atkSlot);
+      if (h.atkT >= ATK_WIND + ATK_REC) h.atkT = null;
+      continue;
+    }
+    if (target && h.atkCd <= 0) { h.atkCd = d.cd; h.atkT = 0; h.atkSlot = target; h.state = 'attack'; h.moving = false; continue; }
+    if (block || (d.range && target)) { h.state = 'hold'; h.moving = false; continue; }
+    // 이동: 히트스톱 중엔 그 자리 (미끄러짐 방지)
+    if (h.hsSim > 0) { h.hsSim -= dt; h.moving = false; continue; }   // 시뮬 시간 기준(시뮬·배속에서도 끝남)
+    const slowF = (h.slowT > 0 && !d.noSlow) ? (1 - h.slow) : 1;
+    const v = (h.rush || (h.slipT > 0 ? 0.6 : 1)) * d.speed * slowF * (G.hm ? G.hm.spd : 1) * (h.sv || 1) * emptyRush(h);   // QA: 빈 층은 서둘러 지나간다 (볼거리 없는 34초 줄이기)
+    if (h.qi >= 3 && !(h.slipT > 0) && h.floor >= 0 && !d.boss && !h.elite) { h.jamT = (h.jamT || 0) + dt; if (h.jamT > 4) { h.jamT = 0; h.slipT = 2.2; h.bubble = h.bubble || { text: pick(['비켜!', '먼저 간다!', '틈이 있다!']), t: 1.4 }; } } else if (!(h.slipT > 0)) h.jamT = 0;   // QA5: 1층 정체(24명) — 넷째부터는 4초 뒤 비집고 지나간다
+    const maxS = me && !(h.slipT > 0) ? me.s - (me.moving ? HERO_GAP : (h.gapR || (h.gapR = 28 + Math.random() * 12))) : Infinity;   /* QA6: 20px 클론 울타리 → 28~40 */   // QA2: 앞사람이 막혀 서면 바짝 붙어 같이 싸운다 (한 줄 13명 정체 풀기)
+    const ns = Math.min(h.s + v * dt, Math.max(h.s, maxS));
+    const step = ns - h.s;
+    h.s = ns;
+    // 앞사람이 멈춰 있으면 follow → hold. 조금씩 움직일 땐 걷기 유지(깜빡임 방지: 이력 0.2초)
+    if (step > v * dt * 0.25) { h.moving = true; h.idleT = 0; h.state = maxS < Infinity && step < v * dt * 0.95 ? 'follow' : 'walk'; }
+    else { h.idleT = (h.idleT || 0) + dt; if (h.idleT > 0.2) { h.moving = false; h.state = 'hold'; } }
+    h.walkS = (h.walkS || 0) + step;
+    if (h.s >= PATH_LEN) heroReachThrone(h, d);
+  }
+}
+// 그리기용 자세: 예비(뒤로 젖힘) → 타격(앞으로 찌름) → 여운
+function heroAttackPose(h) {
+  if (h.atkT == null) return { x: 0, r: 0 };
+  const t = h.atkT;
+  if (t < ATK_WIND) { const e = (t / ATK_WIND) ** 2; return { x: -4 * e * h.dir, r: -0.12 * e * h.dir }; }
+  const k = (t - ATK_WIND) / ATK_REC;
+  if (k < 0.25) return { x: 10 * h.dir, r: 0.24 * h.dir };
+  const e = (1 - (k - 0.25) / 0.75) ** 2; return { x: 10 * e * h.dir, r: 0.24 * e * h.dir };
+}
+
+function emptyRush(h) {   // 그 층에 내 함정·몬스터가 하나도 없으면 1.8배 (낮마다 층별로 한 번만 센다)
+  if (h.floor == null || h.floor < 0) return 1; const c = G.emptyFl || (G.emptyFl = {}); const key = G.day + ":" + h.floor;
+  if (c[key] == null) c[key] = !G.slots.some(s => s.floor === h.floor && s.unit);
+  return c[key] ? 1.8 : 1;
+}

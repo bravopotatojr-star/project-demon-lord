@@ -1,0 +1,193 @@
+// core: 화면·에셋·소리·던전 배치·상태·상점
+'use strict';
+// Project Demon Lord — 메인 게임
+const W = 1280, H = 720;
+const cv = document.getElementById('game');
+const ctx = cv.getContext('2d');
+const FONT = '"Malgun Gothic","Apple SD Gothic Neo",sans-serif';
+window.__lastError = null;
+window.addEventListener('error', e => { window.__lastError = String(e.message || e); });
+
+// ---------- 화면 맞추기 ----------
+function fit() {
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  cv.style.width = (W * s) + 'px';
+  cv.style.height = (H * s) + 'px';
+}
+addEventListener('resize', fit); fit();
+
+// ---------- 에셋 ----------
+const IMG = {};
+const SPRITES = ['glimpse', 'glimpse_stain', 'lord', 'warrior', 'archer', 'mage', 'cleric', 'champion', 'skeleton', 'golem',
+  'spike', 'fire', 'crossbow', 'eye', 'torch', 'doctor', 'doctor_atk', 'ronin', 'ronin_atk',
+  'warrior_walk', 'archer_walk', 'mage_walk', 'cleric_walk', 'champion_walk',
+  ...['warrior', 'archer', 'mage', 'cleric', 'champion', 'skeleton', 'golem', 'lord', 'warrior_walk', 'archer_walk', 'mage_walk', 'cleric_walk', 'champion_walk'].map(k => k + '_lit')];
+const BGS = ['sky_night', 'sky_day', 'rock', 'title', 'floor1', 'floor2', 'floor3', 'floor1_mid', 'floor2_mid', 'floor3_mid', 'frame'];
+const UIS = ['boon_card', 'cross_card', 'cage_front', 'card', 'panel', 'icon_spike', 'icon_fire', 'icon_crossbow', 'icon_eye', 'icon_tentacle', 'icon_skeleton', 'icon_golem'];
+function loadImg(key, src) {
+  const im = new Image();
+  im.onload = () => { im.ok = true; if (key === 'rock') rockPat = null; };
+  im.onerror = () => { im.ok = false; };
+  im.src = src; IMG[key] = im;
+}
+SPRITES.forEach(k => loadImg(k, 'assets/sprites/' + k + '.png'));
+BGS.forEach(k => loadImg(k, 'assets/bg/' + k + '.png'));
+UIS.forEach(k => loadImg('ui_' + k, 'assets/ui/' + k + '.png'));
+// 스프라이트가 바라보는 방향(1 = 오른쪽). 다르면 여기서 고친다.
+const FACE = { skeleton: 1, golem: 1 };
+
+const SFX_NAMES = ['tentacle_slither', 'flesh_rip', 'blood_splat', 'organ_sting', 'reel_flicker', 'hit_heavy', 'hit_bone', 'impact_low', 'kill_sting', 'place', 'coin', 'upgrade', 'click', 'sell', 'spike', 'fire', 'arrow', 'zap', 'hit',
+  'hero_die', 'mon_die', 'lord_hurt', 'hit_metal', 'hit_stone', 'kill_crack', 'stomp_boom', 'boss_enter', 'boss_fall', 'cage_slam', 'day_start', 'night_start', 'victory', 'defeat'];
+const SFX_VAR = ['hit_bone', 'hit_metal', 'hit_stone'];   // QA: 변주 파일이 있는 것만 (404 78번 없애기)
+const SFX = {}; const lastPlay = {}; const live = {};
+const SHORT = { spike: 500, hit: 500, arrow: 500 };
+SFX_NAMES.forEach(n => { const a = new Audio(); a.preload = 'auto'; a.src = 'assets/sfx/' + n + '.mp3'; a.onerror = () => { a.bad = true; }; SFX[n] = a; });
+// R2 사운드 보고: fire는 평균 -18dB로 재처리됨, click 새로 만듦. night_start는 여전히 큼
+const VOL = { fire: 0.45, night_start: 0.45, hit: 0.5, arrow: 0.45, spike: 0.6, zap: 0.45, click: 0.35, coin: 0.5, sell: 0.6, lord_hurt: 0.8, victory: 0.8, defeat: 0.8 };
+let muted = false;
+// 효과음 (V2R1 손맛 감독 1순위): WebAudio 버스 → 압축기. 변형 _1~_3 무작위, 음높이 ±6%, 화면 x로 좌우 배치, 짧은 소리는 15ms 페이드
+const AUD = { ac: null, bus: null, buf: {}, vars: {} };
+function audInit() {
+  if (AUD.ac) return AUD.ac; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  const ac = AUD.ac = new AC(), comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -18; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18;
+  AUD.bus = ac.createGain(); AUD.bus.gain.value = 0.9; AUD.bus.connect(comp); comp.connect(ac.destination);
+  const load = (key, url) => fetch(url).then(r => r.ok ? r.arrayBuffer() : null).then(x => x && ac.decodeAudioData(x)).then(bf => bf && (AUD.buf[key] = bf)).catch(() => {});
+  for (const n of SFX_NAMES) { load(n, 'assets/sfx/' + n + '.mp3'); if (SFX_VAR.includes(n)) for (let i = 1; i <= 3; i++) load(n + '_' + i, 'assets/sfx/' + n + '_' + i + '.mp3'); }
+  return ac;
+}
+if (typeof window !== 'undefined' && window.addEventListener) ['pointerdown', 'keydown'].forEach(e => window.addEventListener(e, () => { const ac = audInit(); if (ac && ac.state !== 'running') ac.resume(); }));
+const SFX_HI = { boss_enter: 1, boss_fall: 1, stomp_boom: 1, lord_hurt: 1, cage_slam: 1, day_start: 1, night_start: 1, victory: 1, defeat: 1, click: 1, place: 1, upgrade: 1, sell: 1 };
+const SFX_WIN = [];
+function sfx(n, o) {
+  if (muted || VOL[n] === 0) return;
+  const now = performance.now();
+  if (lastPlay[n] && now - lastPlay[n] < 70) return;
+  while (SFX_WIN.length && now - SFX_WIN[0] > 100) SFX_WIN.shift();   // QA3: 100ms에 4개까지 (x4에서 19개 겹치던 것), 중요한 소리는 늘 통과
+  if (!SFX_HI[n] && SFX_WIN.length >= 4) return;
+  if (n === 'organ_sting' && typeof G !== 'undefined' && G.phase === 'day') { if ((G.orgN || 0) >= 2) return; G.orgN = (G.orgN || 0) + 1; }   // QA5: 하루 5~10번 → 2번
+  if (/^(kill_sting|kill_crack|blood_splat|mon_die)$/.test(n) && typeof G !== 'undefined' && G.bossFallAt && now - G.bossFallAt < 500) return;   // 보스 쓰러짐은 혼자 울린다
+  if (n === 'boss_fall' && typeof G !== 'undefined') G.bossFallAt = now;
+  SFX_WIN.push(now);
+  const ac = AUD.ac;
+  if (ac && ac.state === 'running') {
+    const vs = [AUD.buf[n + '_1'], AUD.buf[n + '_2'], AUD.buf[n + '_3']].filter(Boolean), bf = vs.length ? vs[Math.floor(Math.random() * vs.length)] : AUD.buf[n];
+    if (bf) {
+      live[n] = (live[n] || []).filter(e => e.end > now); if (live[n].length >= 3) return; lastPlay[n] = now;
+      const src = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime;
+      src.buffer = bf; src.playbackRate.value = 1 + (Math.random() * 2 - 1) * 0.06;
+      const v = VOL[n] ?? 0.7, len = SHORT[n] ? SHORT[n] / 1000 : bf.duration;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.015);
+      if (SHORT[n]) { g.gain.setValueAtTime(v, t + len - 0.03); g.gain.linearRampToValueAtTime(0, t + len); }
+      let node = src; src.connect(g); node = g;
+      if (o && o.x != null && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-0.6, Math.min(0.6, (o.x - 640) / 640 * 0.6)); g.connect(p); node = p; }
+      node.connect(AUD.bus); src.start(t); if (SHORT[n]) src.stop(t + len + 0.01);
+      live[n].push({ end: now + len * 1000 });
+      return;
+    }
+  }
+  const a = SFX[n]; if (!a || a.bad) return;
+  lastPlay[n] = now;
+  live[n] = (live[n] || []).filter(c => c.ended === false && !c.paused);
+  try { const c = a.cloneNode(); c.volume = VOL[n] ?? 0.7; c.play().catch(() => {}); if (SHORT[n]) setTimeout(() => { try { c.pause(); } catch (e) {} }, SHORT[n]); } catch (e) {}
+}
+
+// ---------- 던전 배치 ----------
+const FLOOR_Y = [300, 450, 600];
+const FLOOR_DIR = [1, -1, 1];
+const CEIL = 140;
+const SKY_H = 160;
+const PATH = [[70, 172], [70, 300], [1205, 300], [1205, 450], [75, 450], [75, 600], [1112, 600]];
+const SEG_FLOOR = [-1, 0, -1, 1, -1, 2];
+const SEG_LEN = []; const SEG_START = []; let PATH_LEN = 0;
+for (let i = 0; i < PATH.length - 1; i++) {
+  const [x1, y1] = PATH[i], [x2, y2] = PATH[i + 1];
+  SEG_START.push(PATH_LEN); const l = Math.hypot(x2 - x1, y2 - y1); SEG_LEN.push(l); PATH_LEN += l;
+}
+function pathPos(s) {
+  s = Math.max(0, Math.min(PATH_LEN, s));
+  for (let i = 0; i < SEG_LEN.length; i++) {
+    if (s <= SEG_START[i] + SEG_LEN[i] || i === SEG_LEN.length - 1) {
+      const t = SEG_LEN[i] ? (s - SEG_START[i]) / SEG_LEN[i] : 0;
+      const [x1, y1] = PATH[i], [x2, y2] = PATH[i + 1];
+      return { x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t, floor: SEG_FLOOR[i], seg: i };
+    }
+  }
+}
+const FLOOR_SLOT_X = [[230, 380, 530, 680, 830, 980], [1050, 900, 750, 600, 450, 300], [210, 340, 470, 600, 730, 860]];
+const WALL_SLOT_X = [[305, 605, 905], [975, 675, 375], [275, 535, 795]];
+const TORCH_X = [[150, 455, 755, 1055], [1130, 825, 525, 225], [140, 405, 665, 1010]];
+function makeSlots() {
+  const slots = [];
+  for (let f = 0; f < 3; f++) {
+    FLOOR_SLOT_X[f].forEach(x => slots.push({ kind: 'floor', floor: f, x, y: FLOOR_Y[f], unit: null }));
+    WALL_SLOT_X[f].forEach(x => slots.push({ kind: 'wall', floor: f, x, y: FLOOR_Y[f] - 105, unit: null }));
+  }
+  slots.forEach((s, i) => s.id = i);
+  return slots;
+}
+
+// ---------- 상태 ----------
+let G;
+function newGame() {
+  G = {
+    screen: 'title', phase: 'night', day: 1, gold: DATA.startGold, lordHp: DATA.lordHp,
+    slots: makeSlots(), heroes: [], shots: [], parts: [], texts: [], spawnList: [], spawnT: 0,
+    shopSel: 0, cursor: 0, speed: 1, paused: false, time: 0, shake: 0,
+    toast: null, lordBubble: { text: '후후… 감히 내 던전에 오겠다고?', t: 4 }, kills: 0, lordHit: 0,
+    corpses: [], endT: 0, endReason: '', seed: Math.floor(Math.random() * 1e9),
+    prisoners: [], captures: [], eyeFx: [], nightT: 0, lectureT: 0, glimpseT: null, creep: null, creepOld: null, creepFade: 1, eyesNightAt: null, saidEyes: false,
+    hover: -1, stompReady: true, stompArmed: false, freeze: 0, phaseT: 1, endLock: 0,
+  };
+  G.cursor = G.slots.findIndex(s => s.floor === 0 && s.kind === 'floor');
+  if (typeof weekInit === 'function') weekInit();
+}
+newGame();
+const shopItem = id => DATA.shop.find(s => s.id === id);
+
+function toast(msg, t = 2) { G.toast = { msg, t }; }
+function floatText(x, y, msg, color) {   // QA6: 겹치면 26px씩 위로 쌓는다
+  for (let k = 0; k < 4; k++) { if (!G.texts.some(o => o.t > 0.6 && Math.abs(o.x - x) < 70 && Math.abs(o.y - y) < 22)) break; y -= 26; }
+  G.texts.push({ x, y, msg, color, t: 1.2 }); }
+function burst(x, y, color, n = 10, spd = 120) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = spd * (0.3 + Math.random());
+    G.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, t: 0.5 + Math.random() * 0.4, color, r: 2 + Math.random() * 2 });
+  }
+}
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+// ---------- 상점·배치 ----------
+function canPlace(slot, item) { return slot && !slot.unit && item.slot === slot.kind; }
+function place(slot, item) {
+  if (G.phase !== 'night') { toast('낮에는 건설할 수 없어요. 밤을 기다리세요!'); return; }
+  if (slot.unit) { return; }
+  if (item.slot !== slot.kind) { toast(item.slot === 'wall' ? '터렛은 벽 칸(동그라미)에만!' : '함정·몬스터는 바닥 칸에만!'); sfx('click'); return; }
+  const price = DATA.price(item, G.slots);
+  if (G.gold < price) { toast('골드가 모자라요!'); sfx('click'); return; }
+  G.gold -= price; if (G.freeSkel && item.id === 'skeleton') G.freeSkel = false;
+  const u = { type: item.id, lv: 1, invested: price, cd: 0, anim: 0, pop: 0 };
+  if (item.kind === 'monster') { const st = DATA.stat(item.id, 1); u.hp = u.maxHp = st.hp; u.dead = false; }
+  slot.unit = u;
+  sfx('place'); burst(slot.x, slot.y - 20, '#c9a0ff', 14);
+  if (item.id === 'eye' && G.day >= 2) spawnEyes([slot], 0.2);
+}
+function upgrade(slot) {
+  const u = slot && slot.unit; if (!u) return;
+  if (G.phase !== 'night') { toast('업그레이드는 밤에만!'); return; }
+  if (u.lv >= DATA.maxLv) { toast('이미 최고 레벨이에요.'); return; }
+  if (u.lv >= 3 && (G.week || 1) < 2) { toast('Lv4부터는 2주차에 열려요.'); return; }
+  const c = DATA.upgradeCost(shopItem(u.type).cost, u.lv);
+  if (G.gold < c) { toast('골드가 모자라요!'); sfx('click'); return; }
+  G.gold -= c; u.invested += c; u.lv++;
+  if (u.maxHp) { const st = DATA.stat(u.type, u.lv); u.hp = u.maxHp = st.hp; u.dead = false; }
+  sfx('upgrade'); burst(slot.x, slot.y - 30, '#ffd36b', 18, 160);
+  floatText(slot.x, slot.y - 46, 'Lv ' + u.lv + '!', '#ffd36b');
+}
+function sell(slot) {
+  const u = slot && slot.unit; if (!u) return;
+  if (G.phase !== 'night') { toast('판매는 밤에만!'); return; }
+  const g = Math.floor(u.invested / 2);
+  G.gold += g; slot.unit = null; sfx('sell'); floatText(slot.x, slot.y - 60, '+' + g + 'G', '#ffd36b');
+}
+

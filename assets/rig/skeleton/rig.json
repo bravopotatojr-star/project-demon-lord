@@ -1,0 +1,72 @@
+{
+ "w": 380,
+ "h": 740,
+ "joints": {
+  "neck": [
+   196,
+   158
+  ],
+  "sh_b": [
+   184,
+   186
+  ],
+  "el_b": [
+   176,
+   300
+  ],
+  "sh_f": [
+   210,
+   188
+  ],
+  "el_f": [
+   222,
+   300
+  ],
+  "cape": [
+   190,
+   170
+  ],
+  "pelvis": [
+   196,
+   430
+  ],
+  "hip_b": [
+   184,
+   440
+  ],
+  "knee_b": [
+   176,
+   590
+  ],
+  "foot_b": [
+   166,
+   726
+  ],
+  "hip_f": [
+   210,
+   440
+  ],
+  "knee_f": [
+   220,
+   588
+  ],
+  "foot_f": [
+   230,
+   726
+  ]
+ },
+ "weapon": "sword",
+ "order": [
+  "arm_b_up",
+  "arm_b_lo",
+  "thigh_b",
+  "shin_b",
+  "torso",
+  "head",
+  "thigh_f",
+  "shin_f",
+  "arm_f_up",
+  "arm_f_lo"
+ ],
+ "notes": "bone marionette v2: see-through rib gaps, pelvis hole, deep eye socket, jaw gap, knobby bones"
+}

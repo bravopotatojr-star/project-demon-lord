@@ -1,0 +1,52 @@
+{
+ "w": 640,
+ "h": 684,
+ "joints": {
+  "neck": [
+   250,
+   238
+  ],
+  "sh_f": [
+   305,
+   275
+  ],
+  "el_f": [
+   385,
+   318
+  ],
+  "sh_b": [
+   190,
+   270
+  ],
+  "el_b": [
+   205,
+   338
+  ],
+  "pelvis": [
+   275,
+   440
+  ],
+  "cape": [
+   230,
+   420
+  ]
+ },
+ "weapon": "none",
+ "order": [
+  "throne",
+  "cape",
+  "arm_b_up",
+  "arm_b_lo",
+  "legs",
+  "torso",
+  "head",
+  "arm_f_up",
+  "arm_f_lo"
+ ],
+ "seated": true,
+ "static": [
+  "throne",
+  "legs"
+ ],
+ "notes": "Cut from the painted lord sprite (assets/sprites/lord.png), design unchanged. Throne back behind head/torso inpainted. Torso pivots at pelvis, head at neck, arms at sh/el, cape sways at cape joint. Faces right. Cape spring amplitude: keep within about 0.1 rad; a static darker under-drape copy sits in the throne layer so swings never open holes."
+}

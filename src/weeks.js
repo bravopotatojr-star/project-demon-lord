@@ -1,0 +1,138 @@
+// ── 7일 주기 반복 (사용자 D-41): 7일째 새벽의 용사를 넘기면 다음 주. 주마다 적이 바뀌고, 우리는 레벨업(축복 1개 선택). SCORE ──
+const WEEK_AFFIX = [   // 2주차부터 하나씩 쌓인다 (5주차 이후엔 처음부터 다시 쌓이며 더 세짐)
+  { name: '횃불 행렬', desc: '용사 이동 +15%', spd: 1.15, col: '#ffb060' },
+  { name: '성수 세례', desc: '치유 +60%', heal: 1.6, col: '#fff2b0' },
+  { name: '철갑 십자군', desc: '받는 피해 -15%', armor: 0.85, col: '#a8c8ff' },
+  { name: '피의 서약', desc: '용사 공격 +25%', dmg: 1.25, col: '#ff7070' },
+];
+const BOONS = [
+  { id: 'lord', name: '마왕의 피', desc: '마왕 최대 HP +5, 모두 회복', apply: u => { u.lordMax += 5; G.lordHp = u.lordMax; } },
+  { id: 'vault', name: '피의 금고', desc: '밤 수입 +25%', apply: u => { u.income *= 1.25; } },
+  { id: 'legion', name: '뼈의 군단', desc: '몬스터 체력·공격 +20%', apply: u => { u.mon *= 1.2; } },
+  { id: 'edge', name: '날 선 함정', desc: '함정 공격력 +25%', apply: u => { u.trap *= 1.25; } },
+  { id: 'tongue', name: '장사꾼의 혀', desc: '상점 가격 -15%', apply: u => { u.price *= 0.85; } },
+  { id: 'regen', name: '밤의 재생', desc: '밤마다 마왕 HP +3', apply: u => { u.regen += 3; } },
+  { id: 'gold', name: '용의 보물', desc: '지금 골드 +250', apply: u => { G.gold += 250; } },
+];
+function weekInit() {
+  G.week = 1; G.score = 0; G.boonSel = 0; G.boonOpts = null; G.boonsTaken = [];
+  G.up = { lordMax: DATA.lordHp, income: 1, mon: 1, trap: 1, price: 1, regen: 0 };
+  G.hm = heroMods(1); G.boonCards = 3;
+  if (typeof localStorage !== 'undefined') legacyApply();
+}
+function heroMods(w) {
+  const m = { hp: 1 + 0.6 * (w - 1) + 0.15 * (w - 1) * (w - 1), dmg: 1 + 0.15 * (w - 1), spd: 1, armor: 1, heal: 1, col: null, names: [] };
+  for (let k = 0; k < w - 1; k++) { const a = WEEK_AFFIX[k % WEEK_AFFIX.length]; if (a.spd) m.spd *= a.spd; if (a.dmg) m.dmg *= a.dmg; if (a.armor) m.armor *= a.armor; if (a.heal) m.heal *= a.heal; m.col = a.col; m.names.push(a.name); }
+  m.spd = Math.min(m.spd, 1.6); m.armor = Math.max(m.armor, 0.5);
+  return m;
+}
+function addScore(n) { if (G.score == null) return; G.score += Math.round(n * (G.week || 1)); }
+function bestScore() { try { return +localStorage.getItem('pdl_best') || 0; } catch (e) { return 0; } }
+function saveBest() { try { if (G.score > bestScore()) { localStorage.setItem('pdl_best', G.score); G.newBest = true; } } catch (e) {} }
+function weekClear() {
+  addScore(500); G.weekClearT = 0;
+  const pool = BOONS.slice(); G.boonOpts = [];
+  while (G.boonOpts.length < (G.boonCards || 3)) G.boonOpts.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  G.boonSel = 0; G.screen = 'boon'; G.endLock = 1.0;
+  playVoice('nar_victory', { force: true }); sfx('victory');
+  G.lordBubble = { text: G.week + '주를 버텼다! 더 강해져 주마…', t: 5 };
+  G.heroes.forEach(h => { h.moving = false; });
+}
+function pickBoon(i) {
+  if (G.screen !== 'boon' || G.endLock > 0) return;
+  const b = G.boonOpts[i]; if (!b) return;
+  if (G.choiceKind === 'cross') { b.apply(G.up); sfx('coin'); G.screen = 'play'; G.choiceKind = null; G.crossDone = G.day; toast('「' + b.name + '」', 2); return; }
+  b.apply(G.up); G.boonsTaken.push(b.id); sfx('coin');
+  G.week++; G.hm = heroMods(G.week);
+  G.screen = 'play'; G.day = 0; G.heroes = []; G.corpses = [];
+  startNight();
+  const a = WEEK_AFFIX[(G.week - 2) % WEEK_AFFIX.length];
+  toast('⚔ ' + G.week + '주차 — 적이 변했다: 「' + a.name + '」 ' + a.desc, 4.5);
+}
+function boonRects() { const n = G.boonOpts ? G.boonOpts.length : 3, w = n > 3 ? 230 : 260, gap = n > 3 ? 250 : 290; return Array.from({ length: n }, (_, i) => ({ x: 640 - (gap * (n - 1) + w) / 2 + i * gap, y: 300, w, h: 220 })); }
+function drawBoon() {
+  ctx.fillStyle = 'rgba(0,0,0,0.74)'; ctx.fillRect(0, 0, W, H);
+  if (G.choiceKind === 'cross') { ctx.textAlign = 'center'; ctx.font = 'bold 46px ' + FONT; ctx.fillStyle = '#c8b0ff'; ctx.shadowColor = '#6040c0'; ctx.shadowBlur = 20; ctx.fillText('밤의 갈림길', 640, 190); ctx.shadowBlur = 0;
+    ctx.font = '20px ' + FONT; ctx.fillStyle = '#e8dcff'; ctx.fillText('달이 뜨자 던전 어딘가에서 문이 열린다… 하나만 고를 수 있다', 640, 240); drawCards(); return; }
+  ctx.textAlign = 'center'; ctx.font = 'bold 52px ' + FONT; ctx.fillStyle = '#ffd36b'; ctx.shadowColor = '#ff9a30'; ctx.shadowBlur = 20;
+  ctx.fillText((G.week) + '주를 버텼다!', 640, 170); ctx.shadowBlur = 0;
+  ctx.font = '22px ' + FONT; ctx.fillStyle = '#e8dcff'; ctx.fillText('마왕이 레벨업한다 — 축복 하나를 골라라   (SCORE ' + G.score + ')', 640, 222);
+  ctx.font = '16px ' + FONT; ctx.fillStyle = '#ffb0a0'; const nx = WEEK_AFFIX[(G.week - 1) % WEEK_AFFIX.length];
+  ctx.fillText('다음 주의 적: 「' + nx.name + '」 ' + nx.desc + ' · 용사 체력 ×' + heroMods(G.week + 1).hp.toFixed(2), 640, 262);
+  drawCards();
+}
+function drawCards() {
+  boonRects().forEach((r, i) => {
+    const b = G.boonOpts[i], sel = i === G.boonSel, fr = IMG[G.choiceKind === 'cross' ? 'ui_cross_card' : 'ui_boon_card'];
+    if (fr && fr.ok) { ctx.save(); const k = sel ? 1.04 : 1, cx = r.x + r.w / 2, cy = r.y + r.h / 2; ctx.translate(cx, cy); ctx.scale(k, k); ctx.translate(-cx, -cy); if (sel) { ctx.shadowColor = '#ffcf6a'; ctx.shadowBlur = 18; } else ctx.filter = 'brightness(0.72)'; ctx.drawImage(fr, r.x, r.y, r.w, r.h); ctx.restore(); }
+    else { if (!draw9('ui_card', r.x, r.y, r.w, r.h, sel ? 1.45 : 1)) { ctx.fillStyle = '#17121f'; ctx.fillRect(r.x, r.y, r.w, r.h); } if (sel) { ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 3; ctx.strokeRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4); } }
+    ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 24px ' + FONT; ctx.fillText(b.name, r.x + r.w / 2, r.y + r.h * 0.40, r.w * 0.72);
+    ctx.fillStyle = '#e9dcc0'; ctx.font = '17px ' + FONT; fillWrap(b.desc, r.x + r.w / 2, r.y + r.h * 0.55, r.w * 0.74, 22);   // QA4: 긴 설명이 한 줄로 찌그러지던 것
+    ctx.fillStyle = '#8a8296'; ctx.font = '14px ' + FONT; ctx.fillText('[' + (i + 1) + ']', r.x + r.w / 2, r.y + r.h * 0.76);
+  });
+  ctx.textAlign = 'left';
+}
+// 기존 수치 위에 주차·축복 배율을 얹는다
+(function () {
+  const stat0 = DATA.stat, price0 = DATA.price;
+  DATA.stat = function (id, lv) {
+    const s = Object.assign({}, stat0.call(this, id, lv)); const u = typeof G !== 'undefined' && G.up; if (!u) return s;
+    if (s.hp) { s.hp *= u.mon; if (s.dmg) s.dmg *= u.mon; } else { if (s.dmg) s.dmg *= u.trap; if (s.dps) s.dps *= u.trap; }
+    return s;
+  };
+  DATA.price = function (item, slots) { const u = typeof G !== 'undefined' && G.up; if (G.freeSkel && item.id === 'skeleton') return 0; return Math.round(price0.call(this, item, slots) * (u ? u.price : 1)); };
+})();
+// ── 정예 용사 (V2R1 게임감독: 3일째부터 하루 1명 특수 용사, 주마다 늘어남) ──
+const ELITES = {
+  warrior: { name: '광전사', hp: 1.7, spd: 1.2, dmg: 1.3, col: '#ff5040', line: '피를 보여라!' },
+  archer:  { name: '도굴꾼', hp: 0.9, spd: 1.5, dmg: 1.0, col: '#c080ff', line: '보물 냄새가 나는데?' },
+  cleric:  { name: '퇴마사', hp: 1.5, spd: 1.0, dmg: 1.0, heal: 2.2, col: '#ffe070', line: '악마는 물러가라!' },
+  mage:    { name: '대마법사', hp: 1.3, spd: 1.0, dmg: 1.7, col: '#70b0ff', line: '불꽃이여, 춤춰라!' },
+};
+function eliteCount() { const w = G.week || 1, eb = G.eliteBonus || 0; G.eliteBonus = 0; if (w === 1 && G.day < 3) return eb; return eb + 1 + Math.floor((w - 1) / 2) + (G.day >= 6 ? 1 : 0); }
+function maybeElite(h) {
+  const E = ELITES[h.type]; if (!E || (G.elitesLeft || 0) <= 0) return;
+  const EN = G.eliteN || (G.eliteN = {}), mn = Math.min(...Object.keys(ELITES).map(k => EN[k] || 0));
+  if ((EN[h.type] || 0) > mn && G.spawnList.some(t => ELITES[t] && (EN[t] || 0) === mn)) return;   // QA4: 광전사만 84% → 덜 나온 정예부터
+  if (Math.random() > 0.35 && G.spawnList.length > G.elitesLeft) return;   // 무리 중간쯤에 섞여 나온다
+  G.elitesLeft--; EN[h.type] = (EN[h.type] || 0) + 1; h.elite = E; h.hp = h.maxHp = Math.round(h.maxHp * E.hp); h.sv = (h.sv || 1) * E.spd; h.vs = 1.12;
+  h.bubble = { text: E.line, t: 2.5 }; toast('☠ 정예 「' + E.name + '」 등장!', 2.2); sfx('organ_sting');
+}
+// ── 판 사이 성장 「마왕의 유산」 (V2R1 게임감독: 판 사이 해금): 판이 끝날 때 SCORE/400 만큼 영혼을 모은다 ──
+const LEGACY = [
+  { at: 5, name: '시작 골드 +40', apply: () => { G.gold += 40; } },
+  { at: 15, name: '마왕 최대 HP +3', apply: () => { G.up.lordMax += 3; G.lordHp = G.up.lordMax; } },
+  { at: 30, name: '레벨업 카드 4장', apply: () => { G.boonCards = 4; } },
+  { at: 50, name: '첫 밤 무료 해골병', apply: () => { G.freeSkel = true; } },
+  { at: 80, name: '시작 골드 +80 더', apply: () => { G.gold += 80; } },
+];
+function souls() { try { return +localStorage.getItem('pdl_souls') || 0; } catch (e) { return 0; } }
+function legacyApply() { const s = souls(), on = []; for (const L of LEGACY) if (s >= L.at) { L.apply(); on.push(L.name); } G.legacyOn = on; if (on.length) G.legacyNote = { t: 6 }; }   // QA4: 유산이 적용돼도 아무 표시가 없었다
+function legacyEarn() {
+  if (G.soulsEarned != null) return; G.soulsEarned = Math.floor((G.score || 0) / 400);   // QA4: /150이면 한 판에 유산 전부 해금
+  try { localStorage.setItem('pdl_souls', souls() + G.soulsEarned); } catch (e) {}
+}
+function legacyNext() { const s = souls(); return LEGACY.find(L => s < L.at) || null; }
+
+const CROSS = [
+  { name: '피의 계약', desc: '골드 +70 · 내일 용사 +3명', apply: () => { G.gold += 70; G.extraHeroes = (G.extraHeroes || 0) + 3; } },
+  { name: '용병 해골', desc: '해골병 하나 공짜', apply: () => { G.freeSkel = true; } },
+  { name: '검은 미사', desc: '마왕 HP +4 · 골드 -30', apply: () => { G.lordHp = Math.min(G.up.lordMax, G.lordHp + 4); G.gold = Math.max(0, G.gold - 30); } },
+  { name: '저주받은 대장간', desc: '함정 하나 무료 강화(가장 싼 것)', apply: () => { const s = G.slots.filter(s => s.unit && !s.unit.maxHp && s.unit.lv < DATA.maxLv).sort((a, b) => a.unit.lv - b.unit.lv)[0]; if (s) { s.unit.lv++; floatText(s.x, s.y - 40, '강화!', '#ffd36b'); } else G.gold += 40; } },
+  { name: '고요한 밤', desc: '아무 일 없음 · 이자를 한 번 더 (최대 +30G)', apply: () => { G.gold += Math.min(30, Math.floor(G.gold * 0.1)); } },
+  { name: '공포의 소문', desc: '내일 용사 체력 -15% · 골드 -40', apply: () => { G.gold = Math.max(0, G.gold - 40); G.fearT = G.day; } },
+  { name: '도굴된 무덤', desc: '골드 +60 · 내일 정예 +1', apply: () => { G.gold += 60; G.eliteBonus = (G.eliteBonus || 0) + 1; } },
+];
+function maybeCrossroads() {
+  if (G.day < 2 || G.day % 2 || G.crossDone === G.day || G.screen !== 'play') return;
+  const pool = CROSS.slice(); G.boonOpts = [];
+  while (G.boonOpts.length < 3) G.boonOpts.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  G.boonSel = 0; G.choiceKind = 'cross'; G.screen = 'boon'; G.endLock = 1.0; sfx('organ_sting');
+}
+
+// 패배 원인 한 줄 (V2R2 게임감독 2순위): 오늘 왕좌에 닿은 용사들
+function leakLine() {
+  const L = G.leaks || {}, k = Object.keys(L).sort((a, b) => L[b] - L[a]); if (!k.length) return '';
+  const top = k[0], tip = { warrior: '앞을 막을 몬스터', archer: '벽 칸 석궁·눈', mage: '골렘(마법 저항)', cleric: '치유보다 빠른 화력' }[top] || '방어';
+  return '  —  ' + k.map(t => DATA.heroes[t].name + ' ' + L[t]).join(', ') + '명이 새어 나갔다. 필요한 것: ' + tip;
+}

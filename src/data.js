@@ -1,0 +1,122 @@
+// 게임 데이터 (밸런스는 여기서만 고친다)
+'use strict';
+const DATA = {
+  startGold: 170,
+  lordHp: 20,
+  days: 7,
+  nightIncome: d => 50 + 10 * d,
+
+  // 상점: slot 'floor' = 바닥 칸(함정·몬스터), 'wall' = 벽 칸(터렛)
+  shop: [
+    { id: 'spike',    name: '가시 함정',   kind: 'trap',    slot: 'floor', cost: 40,  desc: '밟는 순간 촥! 근처 용사 모두 찌름' },
+    { id: 'fire',     name: '불꽃 분출구', kind: 'trap',    slot: 'floor', cost: 70,  desc: '근처 용사를 계속 태움' },
+    { id: 'crossbow', name: '석궁 포탑',   kind: 'turret',  slot: 'wall',  cost: 65,  desc: '같은 층 용사를 멀리서 쏨' },
+    { id: 'eye',      name: '저주의 눈',   kind: 'turret',  slot: 'wall',  cost: 65,  desc: '저주 광선: 피해 + 느려짐' },
+    { id: 'tentacle', name: '벽 틈의 촉수', kind: 'turret',  slot: 'wall',  cost: 75,  desc: '지나가는 용사를 휘감아 조임. 죽으면 틈이 삼킴' },
+    { id: 'skeleton', name: '해골병',      kind: 'monster', slot: 'floor', cost: 40,  desc: '길을 막고 싸움. 낮에 한 번 다시 일어남' },
+    { id: 'golem',    name: '석상 골렘',   kind: 'monster', slot: 'floor', cost: 80,  desc: '아주 튼튼한 벽. 화살·마법 피해 절반' },
+  ],
+
+  // 레벨별 수치 (lv 1~3)
+  stat(id, lv) {
+    const m = [1, 1.6, 2.6, 3.5, 4.5][lv - 1];   // QA: 3레벨은 값만큼 세져야 (예전 2.0배는 새로 사는 게 늘 이득)
+    switch (id) {
+      case 'spike':    return { dmg: 24 * m, cd: 1.3, range: 46 };
+      case 'fire':     return { dps: 22 * m, range: 66 };
+      case 'crossbow': return { dmg: 16 * m, cd: 0.9, range: 280 };
+      case 'eye':      return { dmg: 16 * m, cd: 1.2, range: 240, slow: 0.45, slowT: 1.6 };
+      case 'tentacle': return { dmg: 22 * m, hold: 1.4, cd: 2.6, range: 120, bossHold: 0.4 };
+      case 'skeleton': return { hp: 121 * m, dmg: 13.2 * m, cd: 0.8 };   // 사용자: +10%
+      case 'golem':    return { hp: 308 * m, dmg: 17.6 * m, cd: 1.3 };  // 사용자: +10%
+    }
+  },
+  upgradeCost: (base, lv) => Math.round(base * [0.9, 1.6, 2.6, 3.6][lv - 1]),   // QA4: Lv4·5 — 칸이 다 찬 2주차부터 골드 쓸 곳
+  // 같은 것을 또 사면 비싸짐 (협의체 L3: 한 가지만 도배하는 정답 조합 깨기)
+  copyMarkup: 0.08, copyFree: 2,   // 3번째부터 한 개마다 +8%
+  price(item, slots) { const n = slots.filter(s => s.unit && s.unit.type === item.id).length; return Math.round(item.cost * (1 + this.copyMarkup * Math.max(0, n - this.copyFree + 1))); },
+  maxLv: 5,
+
+  // 용사
+  heroes: {
+    warrior:  { name: '전사',     hp: 95,  speed: 70, dmg: 12, cd: 1.0, range: 0,   reward: 8,  power: 2,  h: 72, resist: { crossbow: 0.5 }, trait: '갑옷: 석궁 피해 절반' },
+    archer:   { name: '궁수',     hp: 58,  speed: 76, dmg: 9,  cd: 1.0, range: 170, reward: 9,  power: 1,  h: 70, resist: { spike: 0 }, trait: '날렵함: 가시 함정 무시' },
+    mage:     { name: '마법사',   hp: 52,  speed: 64, dmg: 18, cd: 1.6, range: 150, reward: 11, power: 2,  h: 74, resist: { fire: 0 }, trait: '얼음 보호막: 불꽃 면역' },
+    cleric:   { name: '성직자',   hp: 64,  speed: 64, dmg: 6,  cd: 1.0, range: 0,   reward: 11, power: 1,  h: 72, noSlow: true, trait: '축복: 느려짐 무시 · 동료 치유', heal: 9, healCd: 1.5, healR: 140 },
+    champion: { name: '새벽의 용사', hp: 1900, speed: 46, dmg: 34, cd: 1.0, range: 0, reward: 0,  power: 12, h: 104, boss: true, noSlow: true, trait: '왕좌에 닿으면 즉시 패배!' },
+  },
+  // 초반은 완만, 후반은 가파르게 (R1 시뮬로 정함)
+  hpMult: d => 1 + 0.17 * (d - 1) + 0.085 * (d - 1) * (d - 1),   // QA6 난이도
+
+  // 하루치 용사 목록 (결정적: 같은 날은 늘 같은 구성)
+  // 판마다 다른 웨이브: 런 시드 + 날짜로 그날의 「행군 테마」를 뽑는다 (협의체 L3, 상용화 1순위)
+  // seed가 없으면 예전 고정 순서(시뮬 비교용)
+  waveThemes: [
+    { id: 'mixed',   name: '뒤섞인 무리',   w: { warrior: 3, archer: 2, cleric: 1, mage: 1 } },
+    { id: 'iron',    name: '강철 행군',     w: { warrior: 6, archer: 1, cleric: 1, mage: 0 } },
+    { id: 'arrows',  name: '화살비',        w: { warrior: 2, archer: 5, cleric: 1, mage: 1 } },
+    { id: 'vigil',   name: '성스러운 철야', w: { warrior: 3, archer: 0, cleric: 4, mage: 1 } },
+    { id: 'arcane',  name: '마도 폭풍',     w: { warrior: 2, archer: 1, cleric: 1, mage: 5 } },
+  ],
+  waveTheme(d, seed) {
+    if (seed == null || d <= 1) return this.waveThemes[0];
+    const r = DATA.rng(seed * 31 + d * 7919)();
+    const ok = this.waveThemes.filter(t => (t.id !== 'vigil' || d >= 3) && (t.id !== 'arcane' || d >= 4));
+    return ok[Math.floor(r * ok.length)];
+  },
+  rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; },
+  wave(d, seed) {
+    const allowed = { warrior: 1, archer: 2, cleric: 3, mage: 4 };
+    // 1~2일은 한 명 적게, 4일째부터 하루 2명씩 더
+    const n = 3 + d * 2 - (d <= 2 ? 1 : 0) + Math.max(0, d - 3) * 2;
+    const list = [];
+    if (seed == null) {
+      const order = ['warrior', 'warrior', 'archer', 'warrior', 'cleric', 'mage', 'archer', 'warrior', 'mage', 'cleric'];
+      let i = 0;
+      while (list.length < n) { const t = order[i % order.length]; i++; if (allowed[t] <= d) list.push(t); }
+    } else {
+      const th = this.waveTheme(d, seed), rnd = DATA.rng(seed * 131 + d * 104729);
+      const pool = Object.entries(th.w).filter(([t, w]) => w > 0 && allowed[t] <= d);
+      const tot = pool.reduce((a, [, w]) => a + w, 0);
+      while (list.length < n) { let x = rnd() * tot; for (const [t, w] of pool) { x -= w; if (x <= 0) { list.push(t); break; } } }
+      // 첫 두 명은 근접(전사)이 앞장서게 → 대열이 자연스럽다
+      list.sort((a, b) => (a === 'warrior' ? 0 : 1) - (b === 'warrior' ? 0 : 1) || rnd() - 0.5);
+    }
+    if (d === 7) list.push('champion');
+    return list;
+  },
+  spawnGap: 1.7,
+
+  // 포로 우리 (docs/wp/HORROR/spec.md A)
+  prison: { chance: 0.50, max: 3, ransom: 12, energy: 3, drainEvery: 60, drainHp: 1, drainTime: 1.6 },   // 사용자: 마왕이 주기적으로 포로의 생기를 빨고, 다 빨린 포로는 해골병이 된다   // 협의체 R3
+  gore: { on: true },   // 사용자 D-33: 고어 켜기/끄기
+  monsterRules: { splitBlade: { chance: 0.40, dmg: 40, reach: 150, bossMul: 0.5, kx: 18 }, skeletonRevive: { t: 5, hp: 1.0 }, tentacleDrain: { chance: 0.10, pull: 0.5, time: 2.6 } /* 사용자: 10% 확률로 잡아가 피를 빤다 */, golemRangedResist: 0.4 },   // 협의체 R3 (사용자 +10% 위에 추가)
+  // 공포 연출 B1~B4 전체 스위치
+  horror: { on: true },
+
+  // 카메오 아군 (사용자 작품 「Amigos Paraíso」의 캐릭터). 하루 한 번씩 자동 등장
+  cameo: {
+    doctor: { fromDay: 3, floor: 1, x: 560, knives: 3, knifeDmg: 30, fogT: 6, fogSlow: 0.4, madT: 1.4, meltT: 1.3, riseT: 0.8,   // 사용자: 메스 맞으면 미쳐 녹고 해골병으로 부활
+      line: '안개가… 진찰해 드리죠.', lineEn: 'The fog… will see you now.' },
+    ronin:  { fromDay: 5, floor: 2, dash: 240, dmg: 52, hpFrac: 0.3, bossDmg: 128, team: 3, gap: 58, delay: 0.22,   // 사용자: 로닌은 늘 3인 1조, 한 명씩은 약하게
+      line: '…흥. 너무 느려.', lineEn: '…Hmph. Too slow.' },
+  },
+
+  lines: {
+    prisonCaught: ['잠깐, 여기 보물 방 아니잖아!', '변호사 불러 줘!', '그래도 여긴 따뜻하네…'],
+    prisonSweep:  ['영광 찾으러 왔지 걸레질하러 온 게 아닌데.', '뼈를 누가 이렇게 흘리고 다녀?!'],
+    prisonTickle: ['히히— 안 돼— 그만— 다 말할게!', '뭘 말해? 나 아무것도 몰라!'],
+    prisonWake:   ['안 잤어! 완전 깨어 있었어!'],
+    lordLecture:  ['그리고 내 통치 삼백 년째, 나는 생각했지…', '제12장: 내 왕좌가 너희 것보다 나은 이유.', '너… 자니? 내 연설 중에?!', '몸값이 또 늦네. 역시나.'],
+    lordSpiral:   '누가 인테리어 바꿨어? 나선 주문한 기억 없는데.',
+    lordEyes:     '…난 하나만 샀는데.',
+    glimpse: { 3: ['lord', '…누가 뒷문 열어 놨냐?'], 5: ['lord', '안 무서워. 내 던전인데. 아마도.'], 7: ['both', '방금 그거 봤어?! 꺼내 줘!', '뭘 봐. 아무것도 없어. 다시 자.'] },
+    warrior:  ['보물은 내 거다!', '마왕, 각오해라!', '계단이 너무 많아…'],
+    archer:   ['조용히… 조용히…', '저 눈, 날 보고 있어?', '화살 몇 개 남았지?'],
+    mage:     ['이 던전, 냄새가 지독하군.', '함정 따위 다 보인다!', '마나가… 부족해…'],
+    cleric:   ['다들 다치지 마세요~', '빛이 함께하길!', '저 치료 말고도 할 줄 알아요!'],
+    champion: ['새벽이 왔다, 마왕!', '일곱 번째 아침이다!'],
+    die:      ['엄마…', '다음엔 꼭…', '이건 반칙이야!', '보물… 한 번만 보고 싶었는데…', '집에 갈래…'],
+    lordNight:['후후… 오늘 밤도 꾸며 볼까.', '용사 놈들, 내일은 어림없다.', '골드가… 좀 모자라는군.', '왕좌가 좀 딱딱하네.'],
+    lordHurt: ['으윽! 내 보물!', '감히 여기까지?!', '아야… 아니, 하나도 안 아프다!'],
+  },
+};
