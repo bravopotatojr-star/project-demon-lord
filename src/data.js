@@ -72,6 +72,7 @@ const DATA = {
   waveTheme(d, seed, wk) {
     if (seed != null && this.mobDay(d, wk)) return this.waveThemes.find(t => t.id === 'mob');
     if (seed == null || d <= 1) return this.waveThemes[0];
+    { const fx = (wk || 1) === 1 && d === 5 ? 'sabotage' : (wk || 1) === 2 && d === 3 ? 'song' : null; if (fx) { const t = this.waveThemes.find(t => t.id === fx); if (t && (!t.need || DATA.heroReady(t.need))) return t; } }   // fun-c2 #4: 새 적이 꼭 나오는 날
     const r = DATA.rng(seed * 31 + d * 7919)();
     const ok = this.waveThemes.filter(t => (t.id !== 'vigil' || d >= 3) && (t.id !== 'arcane' || d >= 4) && (t.id !== 'shadows' || d >= 3) && (t.id !== 'bulwark' || d >= 5) && (t.id !== 'sabotage' || d >= 4) && (t.id !== 'song' || d >= 5) && (!t.need || DATA.heroReady(t.need)) && !t.mob);
     return ok[Math.floor(r * ok.length)];
@@ -80,7 +81,7 @@ const DATA = {
   rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; },
   wave(d, seed, wk) {
     if (seed != null && this.mobDay(d, wk)) {   // 1~2일: 마을 사람만(조금 더 많이), 3일: 마을 사람 절반 + 전사·궁수
-      const rnd = DATA.rng(seed * 17 + d * 811), n = d <= 2 ? 6 + d * 2 : 10, list = [];
+      const rnd = DATA.rng(seed * 17 + d * 811), n = 8 + 3 * d, list = [];   /* fun-c2 #3: 11·14·17명 */
       for (let i = 0; i < n; i++) list.push(d === 3 && i % 2 === 1 ? (rnd() < 0.6 ? 'warrior' : 'archer') : (rnd() < 0.6 ? 'villager' : 'torchbearer'));
       return list;
     }

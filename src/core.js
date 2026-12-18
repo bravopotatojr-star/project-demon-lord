@@ -179,7 +179,7 @@ const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
 // ---------- 상점·배치 ----------
 function canPlace(slot, item) { return slot && !slot.unit && item.slot === slot.kind; }
-function slotCap() { return 15 + 4 * ((G.week || 1) - 1); }
+function slotCap() { return 15 + 3 * ((G.week || 1) - 1) + (G.slotBonus || 0); }   /* fun-c2 #1 */
 function slotsUsed() { return G.slots.filter(s => s.unit && !s.unit.dead).length; }
 function place(slot, item) {
   if (G.phase !== 'night') { toast('낮에는 건설할 수 없어요. 밤을 기다리세요!'); return; }

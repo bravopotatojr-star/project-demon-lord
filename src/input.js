@@ -77,7 +77,7 @@ addEventListener('keydown', e => {
   else if (k === 'ArrowDown' || k === 'KeyS') moveCursor(0, 1);
   else if (k === 'Enter') confirmAction();
   else if (k === 'KeyH' && typeof hurryWave === 'function') hurryWave();
-  else if (k === 'Space') { if (G.phase === 'night') startDay(); else G.paused = !G.paused; }
+  else if (k === 'Space') { if (G.phase === 'night') { if (!(G.startLock > 0)) startDay(); } else G.paused = !G.paused; }
   else if (G.screen === 'boon' && /^Digit[1-4]$/.test(k) && +k.slice(5) <= G.boonOpts.length) { G.boonSel = +k.slice(5) - 1; pickBoon(G.boonSel); }
   else if (/^Digit[1-7]$/.test(k)) { G.shopSel = +k.slice(5) - 1; sfx('click'); autoCursorForItem(); }
   else if (k === 'KeyQ') cycleShop(-1);
@@ -122,7 +122,7 @@ cv.addEventListener('mousedown', e => {
   if (G.screen !== 'play') { confirmAction(); return; }
   if (inRect(x, y, UI.goreBtn)) { toggleGore(); return; }
   for (let i = 0; i < DATA.shop.length; i++) if (inRect(x, y, { x: UI.cardX(i), y: UI.shopY, w: UI.cardW, h: UI.cardH })) { G.shopSel = i; sfx('click'); return; }
-  if (G.phase === 'night' && inRect(x, y, UI.btn)) { startDay(); return; }
+  if (G.phase === 'night' && inRect(x, y, UI.btn)) { if (!(G.startLock > 0)) startDay(); return; }
   if (typeof prisonerClick === 'function' && prisonerClick(x, y)) return;
   if (typeof canHurry === 'function' && canHurry() && inRect(x, y, HURRY_BTN)) { hurryWave(); return; }
   if (G.phase === 'day' && G.time - (G.dayStartT || 0) < 0.5 && inRect(x, y, UI.stompBtn)) return;   /* FUN-c1 버그 a: 「해 뜨게 하기」 두 번 탭이 발구르기를 장전 */
@@ -160,7 +160,7 @@ function pollPad(dt) {
   if (pressed(3)) sell(G.slots[G.cursor]);
   if (pressed(4)) cycleShop(-1);
   if (pressed(5)) cycleShop(1);
-  if (pressed(9)) { if (G.phase === 'night') startDay(); else G.paused = !G.paused; }
+  if (pressed(9)) { if (G.phase === 'night') { if (!(G.startLock > 0)) startDay(); } else G.paused = !G.paused; }
   if (pressed(1)) armOrStomp();
   if (pressed(8) || pressed(7)) toggleSpeed();
   padPrev = now;

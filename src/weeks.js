@@ -134,12 +134,14 @@ const CROSS = [
   { name: '저주받은 대장간', desc: '함정 하나 무료 강화(가장 싼 것)', apply: () => { const s = G.slots.filter(s => s.unit && !s.unit.maxHp && s.unit.lv < DATA.maxLv).sort((a, b) => a.unit.lv - b.unit.lv)[0]; if (s) { s.unit.lv++; floatText(s.x, s.y - 40, '강화!', '#ffd36b'); } else G.gold += 40; } },
   { name: '고요한 밤', desc: '아무 일 없음 · 이자를 한 번 더 (최대 +15G)', apply: () => { G.gold += Math.min(15, Math.floor(G.gold * 0.1)); } },
   { name: '공포의 소문', desc: '내일 용사 체력 -15% · 골드 -40', apply: () => { G.gold = Math.max(0, G.gold - 40); G.fearT = G.day; } },
+  { name: '어둠의 굴착', desc: '골드 −120 · 설치 한도 +2', apply: () => { G.gold = Math.max(0, G.gold - 120); G.slotBonus = (G.slotBonus || 0) + 2; } },
+  { name: '종지기 매수', desc: '골드 −80 · 이번 주 새벽 종이 15초 늦게', apply: () => { G.gold = Math.max(0, G.gold - 80); G.bellLate = G.week; } },
   { name: '도굴된 무덤', desc: '골드 +60 · 내일 정예 +1', apply: () => { G.gold += 60; G.eliteBonus = (G.eliteBonus || 0) + 1; } },
 ];
 function maybeCrossroads() {
   if (G.day < 2 || G.day % 2 || G.crossDone === G.day || G.screen !== 'play') return;
   if (G.crossWk !== G.week) { G.crossWk = G.week; G.crossUsed = []; }
-  let pool = CROSS.filter(c => !G.crossUsed.includes(c.name)); if (pool.length < 3) pool = CROSS.slice(); G.boonOpts = [];   // QA7: 한 주에 같은 갈림길 두 번 금지
+  let pool = CROSS.filter(c => !G.crossUsed.includes(c.name) && !(c.name === '검은 미사' && G.lordHp >= (G.up ? G.up.lordMax : DATA.lordHp) * 0.8) && !(/굴착|매수/.test(c.name) && G.gold < 120));   /* fun-c2 #6 */ if (pool.length < 3) pool = CROSS.slice(); G.boonOpts = [];   // QA7: 한 주에 같은 갈림길 두 번 금지
   while (G.boonOpts.length < 3) G.boonOpts.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
   G.boonSel = 0; G.choiceKind = 'cross'; G.screen = 'boon'; G.endLock = 1.3;   /* QA7v: 설치 클릭이 카드를 집던 것 */ sfx('organ_sting');
 }

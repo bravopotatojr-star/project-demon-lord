@@ -87,7 +87,7 @@ function updateHeroes(dt) {
     // D-50 2회차: 공병 — 바닥 함정 앞에서 멈춰 해체한다
     if (d.disarm && h.floor >= 0 && !(h.stunT > 0)) {
       if (h.workT > 0) { h.workT -= dt; h.moving = false; h.state = 'attack'; if (h.workT <= 0 && h.workSlot && h.workSlot.unit) { h.workSlot.unit.disarmT = d.disarm; floatText(h.workSlot.x, h.workSlot.y - 70, '해체!', '#ffb040'); sfx('hit_metal'); burst(h.workSlot.x, h.workSlot.y - 10, '#ffb040', 8, 90); h.workSlot = null; } continue; }
-      const tg = G.slots.find(s => s.floor === h.floor && s.kind === 'floor' && s.unit && /^(spike|fire)$/.test(s.unit.type) && !s.unit.sapped && Math.abs(s.x - h.x) < DATA.stat(s.unit.type, s.unit.lv).range + 12);   /* AAA-c2 #6: 찔리기 전에 멈춘다 */
+      const tg = G.slots.find(s => s.floor === h.floor && s.unit && /^(spike|fire|crossbow|eye)$/.test(s.unit.type) && !s.unit.sapped && Math.abs(s.x - h.x) < DATA.stat(s.unit.type, s.unit.lv).range + 12);   /* AAA-c2 #6: 찔리기 전에 멈춘다 */
       if (tg) { tg.unit.sapped = true; h.workT = 1.4; h.workSlot = tg; h.bubble = { text: pick(['어디 보자…', '딸깍.', '이건 쉽지.', '선 하나만 끊으면…']), t: 1.4 }; h.moving = false; continue; }
     }
     // 이동: 히트스톱 중엔 그 자리 (미끄러짐 방지)

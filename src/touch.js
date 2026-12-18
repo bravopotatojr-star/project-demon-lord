@@ -63,7 +63,7 @@ function touchTap(x, y) {
   if (inRect(x, y, UI.goreBtn)) { toggleGore(); return; }
   const si = shopIndexAt(x, y);
   if (si >= 0) { G.shopSel = si; TOUCH.pendSlot = -1; sfx('click'); return; }
-  if (G.phase === 'night' && inRect(x, y, UI.btn)) { startDay(); return; }
+  if (G.phase === 'night' && inRect(x, y, UI.btn)) { if (!(G.startLock > 0)) startDay(); return; }
   if (typeof prisonerClick === 'function' && prisonerClick(x, y)) return;
   if (typeof canHurry === 'function' && canHurry() && inRect(x, y, HURRY_BTN)) { hurryWave(); return; }
   if (G.phase === 'day' && G.time - (G.dayStartT || 0) < 0.5 && inRect(x, y, UI.stompBtn)) return;   /* FUN-c1 버그 a */
