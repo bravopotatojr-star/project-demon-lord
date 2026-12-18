@@ -55,3 +55,5 @@ function drawLangBtn() {
   P_fill('🌐 ' + name + '  ◂ ▸', B.x + B.w / 2, B.y + B.h / 2 + 1); ctx.restore();
 }
 function P_fill(t, x, y) { CanvasRenderingContext2D.prototype.fillText.call(ctx, t, x, y); }   // 언어 이름은 번역하지 않는다
+// en·es: 일본식 낫표 「」는 따옴표로 (조각으로 따로 붙는 」도)
+{ const tr0 = tr; tr = function (s) { const r = tr0(s); return (I18N.lang === 'en' || I18N.lang === 'es') && typeof r === 'string' && /[「」『』]/.test(r) ? r.replace(/[「『]/g, '“').replace(/[」』]/g, '”') : r; }; }

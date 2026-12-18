@@ -74,7 +74,15 @@ function rigPose(R, s) {
   if (s.stun) { const w = Math.sin(s.idleT * 7); P.head += 0.22 * w; P.torso += 0.08 + 0.05 * w; P.kneeF += 0.35; P.kneeB += 0.3; P.shF -= 0.1; P.shB -= 0.1; }
   return P;
 }
+// AAA-c1 #7: 모든 공격에 예비동작 — 들어 올리는 동안 몸을 웅크려 눌렸다가(0.93), 내리치는 순간 쭉 펴진다(1.07)
 function rigAttack(P, t, weapon, W0, REC0) {
+  const sq0 = P.squash; rigAttackBase(P, t, weapon, W0, REC0);
+  if (weapon === 'none') return;
+  const W = W0 || (typeof ATK_WIND === 'number' ? ATK_WIND : 0.15), REC = REC0 || (typeof ATK_REC === 'number' ? ATK_REC : 0.18);
+  if (t < W) { const w = smooth(t / W); P.squash = sq0 * (1 - 0.07 * w); P.kneeF += 0.16 * w; P.kneeB += 0.14 * w; }
+  else { const k = (t - W) / REC; if (k < 0.35) { const s = Math.sin(Math.min(1, k / 0.35) * Math.PI); P.squash *= 1 + 0.07 * s; } }
+}
+function rigAttackBase(P, t, weapon, W0, REC0) {
   const W = W0 || (typeof ATK_WIND === 'number' ? ATK_WIND : 0.15), REC = REC0 || (typeof ATK_REC === 'number' ? ATK_REC : 0.18);
   const wind = t < W ? smooth(t / W) : 1;
   const k = t < W ? 0 : (t - W) / REC;                    // 0 → 1
