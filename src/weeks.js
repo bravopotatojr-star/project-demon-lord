@@ -21,7 +21,7 @@ function weekInit() {
   if (typeof localStorage !== 'undefined') legacyApply();
 }
 function heroMods(w) {
-  const m = { hp: 1 + 0.6 * (w - 1) + 0.15 * (w - 1) * (w - 1), dmg: 1 + 0.15 * (w - 1), spd: 1, armor: 1, heal: 1, col: null, names: [] };
+  const m = { hp: 1 + 0.75 * (w - 1) + 0.15 * (w - 1) * (w - 1), dmg: 1 + 0.15 * (w - 1), spd: 1, armor: 1, heal: 1, col: null, names: [] };
   for (let k = 0; k < w - 1; k++) { const a = WEEK_AFFIX[k % WEEK_AFFIX.length]; if (a.spd) m.spd *= a.spd; if (a.dmg) m.dmg *= a.dmg; if (a.armor) m.armor *= a.armor; if (a.heal) m.heal *= a.heal; m.col = a.col; m.names.push(a.name); }
   m.spd = Math.min(m.spd, 1.6); m.armor = Math.max(m.armor, 0.5);
   return m;
@@ -41,13 +41,14 @@ function weekClear() {
 function pickBoon(i) {
   if (G.screen !== 'boon' || G.endLock > 0) return;
   const b = G.boonOpts[i]; if (!b) return;
-  if (G.choiceKind === 'cross') { b.apply(G.up); sfx('coin'); G.screen = 'play'; G.choiceKind = null; G.crossDone = G.day; toast('「' + b.name + '」', 2); return; }
+  if (G.choiceKind === 'cross') { b.apply(G.up); sfx('coin'); G.screen = 'play'; G.choiceKind = null; G.crossDone = G.day; (G.crossUsed = G.crossUsed || []).push(b.name); toast('「' + b.name + '」', 2); return; }
   b.apply(G.up); G.boonsTaken.push(b.id); sfx('coin');
   G.week++; G.hm = heroMods(G.week);
+  { const mx = G.up ? G.up.lordMax : DATA.lordHp, h0 = G.lordHp; G.lordHp = Math.min(mx, G.lordHp + 6); if (G.lordHp > h0) G.weekHeal = G.lordHp - h0; }   // QA7: 주가 바뀌면 HP +6 (3/20으로 2주차 시작하던 것)
   G.screen = 'play'; G.day = 0; G.heroes = []; G.corpses = [];
   startNight();
   const a = WEEK_AFFIX[(G.week - 2) % WEEK_AFFIX.length];
-  toast('⚔ ' + G.week + '주차 — 적이 변했다: 「' + a.name + '」 ' + a.desc, 4.5);
+  toast('⚔ ' + G.week + '주차 — 적이 변했다: 「' + a.name + '」 ' + a.desc + (G.weekHeal ? '  ·  마왕 HP +' + G.weekHeal : ''), 4.5); G.weekHeal = 0;
 }
 function boonRects() { const n = G.boonOpts ? G.boonOpts.length : 3, w = n > 3 ? 230 : 260, gap = n > 3 ? 250 : 290; return Array.from({ length: n }, (_, i) => ({ x: 640 - (gap * (n - 1) + w) / 2 + i * gap, y: 300, w, h: 220 })); }
 function drawBoon() {
@@ -125,7 +126,8 @@ const CROSS = [
 ];
 function maybeCrossroads() {
   if (G.day < 2 || G.day % 2 || G.crossDone === G.day || G.screen !== 'play') return;
-  const pool = CROSS.slice(); G.boonOpts = [];
+  if (G.crossWk !== G.week) { G.crossWk = G.week; G.crossUsed = []; }
+  let pool = CROSS.filter(c => !G.crossUsed.includes(c.name)); if (pool.length < 3) pool = CROSS.slice(); G.boonOpts = [];   // QA7: 한 주에 같은 갈림길 두 번 금지
   while (G.boonOpts.length < 3) G.boonOpts.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
   G.boonSel = 0; G.choiceKind = 'cross'; G.screen = 'boon'; G.endLock = 1.0; sfx('organ_sting');
 }

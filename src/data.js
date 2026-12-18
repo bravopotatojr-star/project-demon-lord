@@ -42,6 +42,10 @@ const DATA = {
     archer:   { name: '궁수',     hp: 58,  speed: 76, dmg: 9,  cd: 1.0, range: 170, reward: 9,  power: 1,  h: 70, resist: { spike: 0 }, trait: '날렵함: 가시 함정 무시' },
     mage:     { name: '마법사',   hp: 52,  speed: 64, dmg: 18, cd: 1.6, range: 150, reward: 11, power: 2,  h: 74, resist: { fire: 0 }, trait: '얼음 보호막: 불꽃 면역' },
     cleric:   { name: '성직자',   hp: 64,  speed: 64, dmg: 6,  cd: 1.0, range: 0,   reward: 11, power: 1,  h: 72, noSlow: true, trait: '축복: 느려짐 무시 · 동료 치유', heal: 9, healCd: 1.5, healR: 140 },
+    villager: { name: '성난 농부', hp: 34, speed: 66, dmg: 5, cd: 1.1, range: 0,  reward: 4,  power: 1,  h: 64, mob: true, trait: '쇠스랑 든 마을 사람: 약하지만 떼로 온다' },   // D-52 사용자: 처음엔 동네 사람들이
+    torchbearer: { name: '횃불잡이', hp: 40, speed: 62, dmg: 6, cd: 1.1, range: 0, reward: 5,  power: 1,  h: 62, mob: true, resist: { fire: 0.5 }, trait: '횃불: 불꽃 함정 피해 절반' },
+    rogue:    { name: '도적',     hp: 46,  speed: 104, dmg: 8, cd: 0.7, range: 0,   reward: 10, power: 1,  h: 68, dodge: 1, steal: 25, trait: '그림자 걸음: 첫 함정 피함 · 왕좌에 닿으면 25G 훔침' },   // D-50 1바퀴
+    shieldbearer: { name: '방패병', hp: 170, speed: 50, dmg: 10, cd: 1.3, range: 0,  reward: 14, power: 2,  h: 76, resist: { crossbow: 0.25, eye: 0.4 }, cover: 0.55, trait: '탑 방패: 석궁·눈 포탑 피해 크게 줄임 · 뒤 동료도 가림' },
     champion: { name: '새벽의 용사', hp: 1900, speed: 46, dmg: 34, cd: 1.0, range: 0, reward: 0,  power: 12, h: 104, boss: true, noSlow: true, trait: '왕좌에 닿으면 즉시 패배!' },
   },
   // 초반은 완만, 후반은 가파르게 (R1 시뮬로 정함)
@@ -56,16 +60,27 @@ const DATA = {
     { id: 'arrows',  name: '화살비',        w: { warrior: 2, archer: 5, cleric: 1, mage: 1 } },
     { id: 'vigil',   name: '성스러운 철야', w: { warrior: 3, archer: 0, cleric: 4, mage: 1 } },
     { id: 'arcane',  name: '마도 폭풍',     w: { warrior: 2, archer: 1, cleric: 1, mage: 5 } },
+    { id: 'mob',     name: '성난 마을 사람들', w: { villager: 3, torchbearer: 2 }, need: 'villager', mob: true },
+    { id: 'shadows', name: '그림자 습격',   w: { warrior: 2, archer: 1, rogue: 5 }, need: 'rogue' },
+    { id: 'bulwark', name: '방패의 벽',     w: { shieldbearer: 3, archer: 3, cleric: 2, mage: 1 }, need: 'shieldbearer' },
   ],
-  waveTheme(d, seed) {
+  mobDay(d, wk) { return (wk || 1) === 1 && d <= 3 && DATA.heroReady('villager'); },   // D-52: 1주차 1~3일은 동네 사람들이 먼저
+  waveTheme(d, seed, wk) {
+    if (seed != null && this.mobDay(d, wk)) return this.waveThemes.find(t => t.id === 'mob');
     if (seed == null || d <= 1) return this.waveThemes[0];
     const r = DATA.rng(seed * 31 + d * 7919)();
-    const ok = this.waveThemes.filter(t => (t.id !== 'vigil' || d >= 3) && (t.id !== 'arcane' || d >= 4));
+    const ok = this.waveThemes.filter(t => (t.id !== 'vigil' || d >= 3) && (t.id !== 'arcane' || d >= 4) && (t.id !== 'shadows' || d >= 3) && (t.id !== 'bulwark' || d >= 5) && (!t.need || DATA.heroReady(t.need)) && !t.mob);
     return ok[Math.floor(r * ok.length)];
   },
+  heroReady(t) { return typeof IMG === 'undefined' || typeof document === 'undefined' || !document.createElement || !!(IMG[t] && IMG[t].ok) || !!(typeof RIGS !== 'undefined' && RIGS[t]); },   // 새 적은 그림이 들어온 뒤에만 나온다
   rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; },
-  wave(d, seed) {
-    const allowed = { warrior: 1, archer: 2, cleric: 3, mage: 4 };
+  wave(d, seed, wk) {
+    if (seed != null && this.mobDay(d, wk)) {   // 1~2일: 마을 사람만(조금 더 많이), 3일: 마을 사람 절반 + 전사·궁수
+      const rnd = DATA.rng(seed * 17 + d * 811), n = d <= 2 ? 6 + d * 2 : 10, list = [];
+      for (let i = 0; i < n; i++) list.push(d === 3 && i % 2 === 1 ? (rnd() < 0.6 ? 'warrior' : 'archer') : (rnd() < 0.6 ? 'villager' : 'torchbearer'));
+      return list;
+    }
+    const allowed = { warrior: 1, archer: 2, cleric: 3, mage: 4, rogue: 3, shieldbearer: 5, villager: 1, torchbearer: 1 };
     // 1~2일은 한 명 적게, 4일째부터 하루 2명씩 더
     const n = 3 + d * 2 - (d <= 2 ? 1 : 0) + Math.max(0, d - 3) * 2;
     const list = [];
@@ -74,10 +89,11 @@ const DATA = {
       let i = 0;
       while (list.length < n) { const t = order[i % order.length]; i++; if (allowed[t] <= d) list.push(t); }
     } else {
-      const th = this.waveTheme(d, seed), rnd = DATA.rng(seed * 131 + d * 104729);
+      const th = this.waveTheme(d, seed, wk), rnd = DATA.rng(seed * 131 + d * 104729);
       const pool = Object.entries(th.w).filter(([t, w]) => w > 0 && allowed[t] <= d);
       const tot = pool.reduce((a, [, w]) => a + w, 0);
-      while (list.length < n) { let x = rnd() * tot; for (const [t, w] of pool) { x -= w; if (x <= 0) { list.push(t); break; } } }
+      if (!pool.length) pool.push(['warrior', 1]);   // 빈 목록이면 무한 반복이 되던 것 (안전장치)
+      while (list.length < n) { let x = rnd() * (tot || 1); for (const [t, w] of pool) { x -= w; if (x <= 0) { list.push(t); break; } } }
       // 첫 두 명은 근접(전사)이 앞장서게 → 대열이 자연스럽다
       list.sort((a, b) => (a === 'warrior' ? 0 : 1) - (b === 'warrior' ? 0 : 1) || rnd() - 0.5);
     }
@@ -111,6 +127,10 @@ const DATA = {
     lordEyes:     '…난 하나만 샀는데.',
     glimpse: { 3: ['lord', '…누가 뒷문 열어 놨냐?'], 5: ['lord', '안 무서워. 내 던전인데. 아마도.'], 7: ['both', '방금 그거 봤어?! 꺼내 줘!', '뭘 봐. 아무것도 없어. 다시 자.'] },
     warrior:  ['보물은 내 거다!', '마왕, 각오해라!', '계단이 너무 많아…'],
+    villager: ['마왕을 몰아내자!', '내 양을 돌려 놔라!', '다들 쇠스랑 들어!'],
+    torchbearer: ['불을 붙여라!', '어둠 따위 무섭지 않아… 아마도.', '횃불을 높이 들어!'],
+    rogue:    ['쉿… 금고는 어디지?', '함정? 나한텐 안 통해.', '왕좌 밑에 금화가 있다던데.'],
+    shieldbearer: ['방패 뒤로 붙어!', '화살쯤이야.', '한 걸음씩, 천천히.'],
     archer:   ['조용히… 조용히…', '저 눈, 날 보고 있어?', '화살 몇 개 남았지?'],
     mage:     ['이 던전, 냄새가 지독하군.', '함정 따위 다 보인다!', '마나가… 부족해…'],
     cleric:   ['다들 다치지 마세요~', '빛이 함께하길!', '저 치료 말고도 할 줄 알아요!'],

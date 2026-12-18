@@ -3,6 +3,7 @@
 // ---------- 낮/밤 ----------
 function endGame(kind, reason) {
   G.lordHp = Math.max(0, G.lordHp);
+  G.toast = null; G.texts = [];   // QA7: 패배 화면 뒤로 옛 알림이 비치던 것
   G.screen = kind; G.endReason = reason; G.endT = 0; G.endLock = 1.6;
   playVoice(kind === 'victory' ? 'nar_victory' : 'nar_defeat', { force: true });
   G.heroes.forEach(h => { h.moving = false; h.cheer = Math.random() * 6; });
@@ -11,13 +12,13 @@ function endGame(kind, reason) {
 }
 function startDay() {
   if (G.phase !== 'night' || G.screen !== 'play') return;
-  G.leaks = {}; G.orgN = 0; G.dayClock = 0; G.bellRung = false; G.phase = 'day'; G.phaseT = 0; G.stompReady = true; G.stompArmed = false; G.paused = false;
+  G.leaks = {}; G.orgN = 0; G.dayClock = 0; G.bellRung = false; G.bellWarn = false; G.phase = 'day'; G.phaseT = 0; G.stompReady = true; G.stompArmed = false; G.paused = false;
   const wk = G.week || 1, P = dayPlan(G.day, wk), wd = P.wd, ws = P.ws;
   G.spawnList = P.list.slice(); for (let i = 0; i < (G.extraHeroes || 0); i++) G.spawnList.push(G.spawnList[i % G.spawnList.length]); G.extraHeroes = 0;
   if (wk === 1 && G.day <= 3) for (let i = 0; i < 0; i++) G.spawnList.push(G.spawnList[i % G.spawnList.length]);   // (보류) QA2: 1주차가 너무 쉬웠다 (마왕 HP 20/20)
   if (G.day >= DATA.days) G.spawnList.splice(Math.min(3, G.spawnList.length), 0, 'champion');   // QA2: 보스가 줄 끝 통로에 묻히지 않게 앞쪽(4번째)으로
   G.spawnT = 0.5; G.elitesLeft = eliteCount();
-  const th = DATA.waveTheme(wd, ws); if (th.id !== 'mixed') G.texts.push({ x: 640, y: 200, msg: '「' + th.name + '」', color: '#ffcf9a', t: 2.2 });
+  const th = P.theme; if (th.id !== 'mixed') G.texts.push({ x: 640, y: 200, msg: '「' + th.name + '」', color: '#ffcf9a', t: 2.2 });
   G.cameos = []; G.camDone = {}; G.fog = null; G.filmT = 1.2; sfx('reel_flicker');
   playVoice(((G.week || 1) % 2 === 0 ? 'narb_day' : 'nar_day') + G.day, { force: true });   // QA2: 짝수 주는 다른 나레이션 (같은 말 반복 방지)
   sfx('day_start');
@@ -49,6 +50,7 @@ function spawnHero(type) {
   const hp = Math.round((d.boss ? d.hp : d.hp * m) * (G.hm ? G.hm.hp : 1) * (G.fearT === G.day && !d.boss ? 0.85 : 1));
   const h = { type, s: 0, hp, maxHp: hp, slowT: 0, slow: 0, atkCd: 0.5, healCd: 1, moving: true, dir: 1, bob: Math.random() * 6, sv: d.boss ? 1 : 0.93 + Math.random() * 0.14, vs: d.boss ? 1 : 0.94 + Math.random() * 0.12, dead: false, bubble: null, hurt: 0 };
   if (Math.random() < (d.boss ? 1 : 0.45)) h.bubble = { text: pick(DATA.lines[type]), t: 2.5 };
+  if (d.dodge) h.dodge = d.dodge;
   G.heroes.push(h); if (!d.boss) maybeElite(h);
   if (d.boss) { fxTrauma(0.6, true); fxZoom(1.12, 240, 300, 0.9); G.bossIntro = { t: 2.2, h, wait: true }; G.freeze = 1.0; toast('⚔ 「새벽의 용사」 등장!', 3); G.lordBubble = { text: '…저건 좀 크잖아. 아, 아니, 기다리고 있었다!', t: 3.5 }; }
 }
@@ -93,6 +95,8 @@ function resistOf(h, src) { const r = DATA.heroes[h.type].resist; return r && r[
 function damageHero(h, dmg, src, fx) {
   if (h.dead) return;
   const isBoss = DATA.heroes[h.type].boss;
+  if (src && h.dodge > 0 && (src === 'spike' || src === 'fire' || src === 'crossbow')) { h.dodge--; floatText(h.x, h.y - DATA.heroes[h.type].h - 30, '회피!', '#c8b8ff'); h.jumpT = 0.3; return; }   // 도적: 첫 함정은 피한다
+  if (src === 'crossbow' || src === 'eye') { const sb = G.heroes.find(o => o !== h && !o.dead && o.type === 'shieldbearer' && o.floor === h.floor && o.s > h.s && o.s - h.s < 80); if (sb) { dmg *= DATA.heroes.shieldbearer.cover; if ((h.resT || 0) <= 0) { h.resT = 1.2; floatText(h.x, h.y - DATA.heroes[h.type].h - 30, '방패 뒤!', '#a8c8ff'); } } }   // 방패병: 바로 뒤 동료도 가린다
   if (src) { const r = resistOf(h, src); if (r === 0) return; dmg *= r; if (r < 1 && (h.resT || 0) <= 0) { h.resT = 1.2; floatText(h.x, h.y - DATA.heroes[h.type].h - 30, '갑옷!', '#a8c8ff'); } }
   if (G.hm) dmg *= G.hm.armor;
   h.hp -= dmg;
@@ -174,6 +178,7 @@ function update(dt) {
   }
 
   if (G.phase === 'day' && G.screen === 'play') { G.dayClock = (G.dayClock || 0) + dt;
+    if (G.dayClock >= 75 && !G.bellWarn) { G.bellWarn = true; toast('🔔 10초 뒤 새벽 종 — 남은 용사들이 달려온다! 발구르기를 아껴 뒀다면 지금', 3.2); G.lordBubble = { text: '…저 종은 누가 단 거야?', t: 3 }; sfx('click'); }   // QA7: 경고 없는 종은 불공평
     if (G.dayClock >= 85 && !G.bellRung) { G.bellRung = true; toast('🔔 새벽 종 — 남은 용사들이 왕좌로 달린다!', 2.6); sfx('cage_slam'); fxTrauma(0.2); }   // QA6: 2~3주차 샌 용사 0명 → 늘어진 낮을 끝내는 압박
   }
   updateCameos(dt);
@@ -264,7 +269,7 @@ function dayPlan(day, wk) {
   wk = wk || 1;
   const wd = wk > 1 ? (day >= DATA.days ? DATA.days : 2 + ((day - 1 + (wk - 1) * 3) % (DATA.days - 2))) : day;
   const ws = G.seed + (wk - 1) * 7919 + (wk > 1 ? day * 131 : 0);
-  const list = DATA.wave(wd, ws).filter(t => t !== 'champion');
+  const list = DATA.wave(wd, ws, wk).filter(t => t !== 'champion');
   const base = list.length; for (let i = 0; i < (wk - 1) * 4; i++) list.push(list[i % base]);
-  return { wd, ws, list, theme: DATA.waveTheme(wd, ws) };
+  return { wd, ws, list, theme: DATA.waveTheme(wd, ws, wk) };
 }
