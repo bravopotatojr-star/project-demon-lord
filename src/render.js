@@ -402,6 +402,9 @@ function drawHud() {
     const k = Math.min(1, (G.dayClock || 0) / bellAt()); ctx.fillStyle = 'rgba(10,6,18,0.7)'; ctx.fillRect(440, 44, 400, 6); ctx.fillStyle = k > 0.85 ? '#ffcf70' : '#a88a60'; ctx.fillRect(440, 44, 400 * k, 6);
     ctx.font = '12px ' + FONT; ctx.fillStyle = '#d8c8a0'; ctx.textAlign = 'right'; ctx.fillText('🔔', 438, 51);
   }
+  if (typeof canHurry === 'function' && canHurry()) { const B = HURRY_BTN, pul = 0.5 + 0.5 * Math.sin(G.time * 3);
+    ctx.save(); ctx.fillStyle = 'rgba(10,6,18,0.8)'; roundRect(B.x, B.y, B.w, B.h, 8); ctx.fill(); ctx.strokeStyle = 'rgba(255,180,90,' + (0.4 + 0.4 * pul) + ')'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#ffd08a'; ctx.textAlign = 'center'; ctx.font = 'bold 14px ' + FONT; ctx.fillText('⏩ 몰아오기 +15%' + (G.touch ? '' : ' [H]'), B.x + B.w / 2, B.y + 18); ctx.restore(); }
   if (G.phase === 'day' && G.bellWarn && !G.bellRung) {   // QA7v: 새벽 종 카운트다운 (깜빡임)
     const left = Math.max(0, Math.ceil(bellAt() - G.dayClock)), on = Math.sin(G.time * 10) > -0.2;
     ctx.save(); ctx.textAlign = 'center'; ctx.font = 'bold 26px ' + FONT; ctx.fillStyle = 'rgba(10,6,18,0.85)'; roundRect(640 - 92, 50, 184, 40, 10); ctx.fill();

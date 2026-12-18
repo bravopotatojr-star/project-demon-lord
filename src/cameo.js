@@ -65,7 +65,7 @@ function updateMadness(dt) {
     if (m.meltStart && Math.random() < dt * 14) G.parts.push({ x: m.x + (Math.random() - 0.5) * 30, y: m.y - 20 - Math.random() * 30, vx: (Math.random() - 0.5) * 20, vy: 40, t: 0.5, color: goreOn() ? '#5a0a10' : '#1a2a1e', r: 2 + Math.random() * 2 });
     if (m.t >= C.madT + C.meltT) {
       const d = DATA.heroes[h.type];
-      h.dead = true; h.melted = true; G.kills++; onKill(); addScore(10); G.gold += d.reward; if (d.reward) floatText(m.x, m.y - 60, '+' + d.reward + 'G', '#ffd36b'); sfx('coin');
+      h.dead = true; h.melted = true; G.kills++; onKill(h); addScore(10); G.gold += d.reward; if (d.reward) floatText(m.x, m.y - 60, '+' + d.reward + 'G', '#ffd36b'); sfx('coin');
       if (m.floor >= 0) {
         const st = DATA.stat('skeleton', 1);
         G.risen = G.risen || [];
