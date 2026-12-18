@@ -314,10 +314,10 @@ function drawCorpses() {
 function drawHeroFx() {   // AAA-c2 #6: 음유시인 노래·공병 해체가 보이게
   for (const h of G.heroes) {
     if (h.dead || h.floor < 0) continue;
-    if (h.type === 'bard') { const R = DATA.heroes.bard.aura.r; ctx.save(); ctx.strokeStyle = 'rgba(240,160,255,0.15)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(h.x, h.y, R, 14, 0, 0, 7); ctx.stroke();
+    if (h.type === 'bard') { const R = DATA.heroes.bard.aura.r; ctx.save(); ctx.strokeStyle = 'rgba(240,160,255,0.38)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(h.x, h.y, R, 14, 0, 0, 7); ctx.stroke();
       ctx.font = 'bold 18px ' + FONT; ctx.textAlign = 'center'; for (let i = 0; i < 3; i++) { const p = (G.time * 0.6 + i / 3) % 1; ctx.globalAlpha = Math.sin(p * Math.PI) * 0.9; ctx.fillStyle = '#ffe2a0'; ctx.fillText(i % 2 ? '♫' : '♪', h.x + Math.sin((p + i) * 6) * 14 + (i - 1) * 12, h.y - 80 - p * 40); } ctx.restore();
       for (const o of G.heroes) if (o !== h && !o.dead && o.floor === h.floor && Math.abs(o.x - h.x) < R) { ctx.save(); ctx.globalAlpha = 0.7 + 0.3 * Math.sin(G.time * 6 + o.x); ctx.fillStyle = '#f0a0ff'; ctx.font = 'bold 14px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('♪', o.x, o.y - (DATA.heroes[o.type].h || 70) - 16); ctx.restore(); } }
-    if (h.workT > 0) { const k = 1 - h.workT / 1.4, y = h.y - 96; ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.arc(h.x, y, 11, 0, 7); ctx.stroke(); ctx.strokeStyle = '#ffb040'; ctx.beginPath(); ctx.arc(h.x, y, 11, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke(); ctx.restore(); }
+    if (h.workT > 0) { const k = 1 - h.workT / 1.4, y = h.y - (DATA.heroes[h.type].h || 67) - 34; ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.arc(h.x, y, 11, 0, 7); ctx.stroke(); ctx.strokeStyle = '#ffb040'; ctx.beginPath(); ctx.arc(h.x, y, 11, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke(); ctx.restore(); }
   }
 }
 function drawHeroes() {
@@ -521,7 +521,7 @@ function drawHud() {
     });
   }
 
-  if (G.toast && !(typeof VO !== 'undefined' && VO.card && !(G.bellWarn && !G.bellRung && G.phase === 'day'))) {   // AAA-c1 #6: 해설 카드가 떠 있으면 알림은 기다렸다가
+  if (G.toast && G.screen !== 'boon' && !(typeof VO !== 'undefined' && VO.card && !(G.bellWarn && !G.bellRung && G.phase === 'day'))) {   /* AAA-c2v: 갈림길 제목과 겹치지 않게 */   // AAA-c1 #6: 해설 카드가 떠 있으면 알림은 기다렸다가
     ctx.globalAlpha = Math.min(1, G.toast.t * 2); ctx.font = 'bold 22px ' + FONT; const w = ctx.measureText(G.toast.msg).width + 40;
     ctx.fillStyle = 'rgba(10,6,18,0.85)'; roundRect(640 - w / 2, 148, w, 40, 10); ctx.fill();
     ctx.fillStyle = '#ffe9c0'; ctx.textAlign = 'center'; freeText(() => ctx.fillText(G.toast.msg, 640, 176, W - 40)); ctx.globalAlpha = 1;

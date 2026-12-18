@@ -7,7 +7,7 @@ const WEEK_AFFIX = [   // 2주차부터 하나씩 쌓인다 (5주차 이후엔 �
 ];
 function affixOn(id) { const w = G.week || 1; for (let k = 0; k < w - 1; k++) if (WEEK_AFFIX[k % WEEK_AFFIX.length].id === id) return true; return false; }
 const BOONS = [
-  { id: 'lord', name: '마왕의 피', desc: '마왕 최대 HP +5, 모두 회복', apply: u => { u.lordMax += 5; G.lordHp = u.lordMax; } },
+  { id: 'lord', name: '마왕의 피', desc: '마왕 최대 HP +5, HP +6 회복', apply: u => { u.lordMax += 5; G.lordHp = Math.min(u.lordMax, G.lordHp + 6); } },   /* AAA-c2v: 다 채우면 2주가 너무 쉬웠다 */
   { id: 'vault', name: '피의 금고', desc: '밤 수입 +25%', apply: u => { u.income *= 1.25; } },
   { id: 'legion', name: '뼈의 군단', desc: '몬스터 체력·공격 +20%', apply: u => { u.mon *= 1.2; } },
   { id: 'edge', name: '날 선 함정', desc: '함정 공격력 +25%', apply: u => { u.trap *= 1.25; } },
