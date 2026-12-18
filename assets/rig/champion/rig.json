@@ -1,58 +1,62 @@
 {
- "w": 540,
+ "w": 760,
  "h": 1002,
  "joints": {
-  "pelvis": [
-   165,
-   510
-  ],
   "neck": [
-   175,
-   240
+   388,
+   268
   ],
   "sh_b": [
-   160,
-   290
+   366,
+   318
   ],
   "el_b": [
-   155,
-   390
+   352,
+   436
   ],
   "sh_f": [
-   202,
-   280
+   414,
+   312
   ],
   "el_f": [
-   223,
-   388
-  ],
-  "hip_b": [
-   145,
-   530
-  ],
-  "knee_b": [
-   112,
-   725
-  ],
-  "foot_b": [
-   80,
-   990
-  ],
-  "hip_f": [
-   185,
-   530
-  ],
-  "knee_f": [
-   243,
-   693
-  ],
-  "foot_f": [
-   252,
-   980
+   446,
+   430
   ],
   "cape": [
-   115,
-   230
+   306,
+   76
+  ],
+  "pelvis": [
+   388,
+   548
+  ],
+  "hip_b": [
+   364,
+   562
+  ],
+  "knee_b": [
+   338,
+   764
+  ],
+  "foot_b": [
+   306,
+   988
+  ],
+  "hip_f": [
+   410,
+   562
+  ],
+  "knee_f": [
+   456,
+   742
+  ],
+  "foot_f": [
+   470,
+   980
+  ],
+  "skirt": [
+   390,
+   520
   ]
  },
  "weapon": "greatsword",
@@ -66,8 +70,9 @@
   "head",
   "thigh_f",
   "shin_f",
+  "skirt",
   "arm_f_up",
   "arm_f_lo"
  ],
- "notes": ""
+ "notes": "mise-c1 redesign: Hero of Dawn as a unique boss shape - black sun-wheel halo (18 spikes, gold inner line) on the head, back banner (pole in torso, swallow-tail flag = cape part pivoting at the pole top, gold sun sigil), massive 3-plate pauldron, forward cuirass, long plate tassets (skirt), heavy sabatons, greatsword 56deg up. Same joint names as v1 champion."
 }

@@ -7,7 +7,7 @@ function updateCameos(dt) {
   const alive = G.heroes.filter(h => !h.dead);
   if (!G.camDone.doctor && G.day >= C.doctor.fromDay && alive.some(h => h.floor === C.doctor.floor && h.x < C.doctor.x + 220)) {
     G.camDone.doctor = true; G.cameos.push({ who: 'doctor', t: 0, x: C.doctor.x, floor: C.doctor.floor, thrown: 0 });
-    G.texts.push({ x: C.doctor.x, y: FLOOR_Y[C.doctor.floor] - 120, msg: C.doctor.line, color: '#c8f0d8', t: 2.6, bubble: true }); sfx('organ_sting'); playVoice('doctor_1', { force: true });
+    G.texts.push({ x: C.doctor.x, y: FLOOR_Y[C.doctor.floor] - 100, msg: C.doctor.line, color: '#c8f0d8', t: 2.6, bubble: true }); sfx('organ_sting'); playVoice('doctor_1', { force: true });
   }
   if (!G.camDone.ronin && G.day >= C.ronin.fromDay) {
     const lead = alive.filter(h => h.floor === C.ronin.floor).sort((a, b) => b.x - a.x)[0];
@@ -38,7 +38,7 @@ function updateCameos(dt) {
       if (crossed(1.25)) {
         for (const h of c.marked || []) if (!h.dead) damageHero(h, DATA.heroes[h.type].boss ? C.ronin.bossDmg : Math.max(C.ronin.dmg, h.maxHp * C.ronin.hpFrac), null, { kind: 'slice', cutAng: 0.49, hs: 6, kx: -10, kf: 6, tr: 0.3 });
         if ((c.marked || []).length) { sfx('kill_sting'); fxTrauma(0.35); }
-        if (!c.idx) { G.texts.push({ x: c.x, y: fy - 120, msg: C.ronin.line, color: '#d0e4ff', t: 2.2, bubble: true }); playVoice(Math.random() < 0.5 ? 'ronin_1' : 'ronin_2', { force: true }); }
+        if (!c.idx) { G.texts.push({ x: c.x, y: fy - 100, msg: C.ronin.line, color: '#d0e4ff', t: 2.2, bubble: true }); playVoice(Math.random() < 0.5 ? 'ronin_1' : 'ronin_2', { force: true }); }
       }
     }
     if (c.atk) c.atk = Math.max(0, c.atk - dt);

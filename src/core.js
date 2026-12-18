@@ -35,6 +35,7 @@ function loadImg(key, src) {
 SPRITES.forEach(k => loadImg(k, 'assets/sprites/' + k + '.png'));
 BGS.forEach(k => loadImg(k, 'assets/bg/' + k + '.png'));
 UIS.forEach(k => loadImg('ui_' + k, 'assets/ui/' + k + '.png'));
+['end_defeat', 'end_week'].forEach(k => loadImg('ui_' + k, 'assets/ui/' + k + '.jpg'));   // mise-c1: 끝 화면 그림
 // 스프라이트가 바라보는 방향(1 = 오른쪽). 다르면 여기서 고친다.
 const FACE = { skeleton: 1, golem: 1 };
 

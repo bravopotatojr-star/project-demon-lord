@@ -119,7 +119,8 @@ function drawWorld() {
   // 하늘
   const sky = night ? IMG.sky_night : IMG.sky_day;
   if (sky && sky.ok) { const sh = 128 * sky.width / 1024, sy = sky.height - sh - sky.height * 0.06, off = (G.time * 4) % W;   // 소용돌이 하늘이 천천히 흐른다
-    ctx.drawImage(sky, 0, sy, sky.width, sh, -off, 0, W, SKY_H); ctx.drawImage(sky, 0, sy, sky.width, sh, W - off, 0, W, SKY_H); }   // QA: 이음새 없는 하늘이라 뒤집지 않고 이어 그린다
+    ctx.drawImage(sky, 0, sy, sky.width, sh, -off, 0, W, SKY_H); ctx.drawImage(sky, 0, sy, sky.width, sh, W - off, 0, W, SKY_H);
+    if (!night && G.day >= DATA.days && G.screen === 'play') { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(150,30,16,0.55)'; ctx.fillRect(0, 0, W, SKY_H); ctx.restore(); } }   // mise-c1 #4: 보스 날은 피 노을   // QA: 이음새 없는 하늘이라 뒤집지 않고 이어 그린다
   else { const g = ctx.createLinearGradient(0, 0, 0, SKY_H); g.addColorStop(0, night ? '#0b1a4a' : '#e8b860'); g.addColorStop(1, night ? '#24306b' : '#f0d79a'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, SKY_H); }
   // 세로 통로: 단순한 세로 그러데이션 (테두리 그림이 가장자리를 덮음)
   const shaft = (x, y, w, h) => { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#2a2338'); g.addColorStop(1, '#4a3a44'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h); };
@@ -153,10 +154,10 @@ function drawWorld() {
     for (const x of TORCH_X[f]) {
       const y = FLOOR_Y[f] - 112, fl = 0.85 + Math.sin(G.time * 9 + x) * 0.08 + Math.sin(G.time * 23 + x * 3) * 0.05;
       const dim = G.glimpseT != null && G.glimpseT >= 0 && G.glimpseT < 0.3 && glimpseFloor() === f ? 0.35 : 1;
-      const g = ctx.createRadialGradient(x, y, 6, x, y, 210 * fl * (night ? 1.1 : 1));
-      g.addColorStop(0, 'rgba(255,168,72,' + 0.40 * fl * dim + ')'); g.addColorStop(1, 'rgba(255,168,72,0)');
+      const g = ctx.createRadialGradient(x, y, 6, x, y, (night ? 175 : 210) * fl);   // mise-c1 #3: 밤엔 작고 진한 빛 웅덩이
+      g.addColorStop(0, 'rgba(255,168,72,' + (night ? 0.62 : 0.40) * fl * dim + ')'); g.addColorStop(1, 'rgba(255,168,72,0)');
       ctx.fillStyle = g; ctx.fillRect(x - 310, y - 310, 620, 620);
-      const c = ctx.createRadialGradient(x, y, 2, x, y, 38 * fl); c.addColorStop(0, 'rgba(255,225,160,' + 0.35 * fl * dim + ')'); c.addColorStop(1, 'rgba(255,190,100,0)'); ctx.fillStyle = c; ctx.fillRect(x - 40, y - 40, 80, 80);   // 뜨거운 심지
+      const c = ctx.createRadialGradient(x, y, 2, x, y, 38 * fl); c.addColorStop(0, 'rgba(255,225,160,' + (night ? 0.55 : 0.35) * fl * dim + ')'); c.addColorStop(1, 'rgba(255,190,100,0)'); ctx.fillStyle = c; ctx.fillRect(x - 40, y - 40, 80, 80);   // 뜨거운 심지
     }
     ctx.restore();
   }
@@ -233,7 +234,8 @@ function drawUnit(s, u, alpha) {
   const fy = s.floor; const facing = -FLOOR_DIR[fy]; // 몬스터는 다가오는 용사 쪽을 본다
   ctx.save(); ctx.globalAlpha = alpha;
   switch (u.type) {
-    case 'spike': { const up = u.pop > 0 ? 1 : 0.45; { const gl = ctx.createRadialGradient(s.x, s.y - 4, 2, s.x, s.y - 4, 50); gl.addColorStop(0, 'rgba(255,190,120,0.22)'); gl.addColorStop(1, 'rgba(255,190,120,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gl; ctx.fillRect(s.x - 50, s.y - 40, 100, 44); ctx.restore(); } drawSprite('spike', s.x, s.y + 2, 42, false, { squash: up, maxW: 100, light: { k: 0.6, side: -1 }, flash: u.pop > 0.31 ? 0.8 : 0 }); break; }   /* QA6: 줄 선 다리에 가리던 가시 */   // QA2: 밤에 안 보이던 가시 — 발치에 빛, 끝에 테두리 빛
+    case 'spike': { const up = u.pop > 0 ? 1 : 0.72;   /* mise-c1 #6: 쉴 때도 이빨이 보이게 (0.45 → 0.72) */
+      if (G.phase === 'night') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,176,112,' + (0.55 + 0.25 * Math.sin(G.time * 3 + s.x)) + ')'; for (const dx of [-14, -4, 6, 16]) { ctx.beginPath(); ctx.arc(s.x + dx, s.y - 30 * up, 1.6, 0, 7); ctx.fill(); } ctx.restore(); } { const gl = ctx.createRadialGradient(s.x, s.y - 4, 2, s.x, s.y - 4, 50); gl.addColorStop(0, 'rgba(255,190,120,0.22)'); gl.addColorStop(1, 'rgba(255,190,120,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gl; ctx.fillRect(s.x - 50, s.y - 40, 100, 44); ctx.restore(); } drawSprite('spike', s.x, s.y + 2, 42, false, { squash: up, maxW: 100, light: { k: 0.6, side: -1 }, flash: u.pop > 0.31 ? 0.8 : 0 }); break; }   /* QA6: 줄 선 다리에 가리던 가시 */   // QA2: 밤에 안 보이던 가시 — 발치에 빛, 끝에 테두리 빛
     case 'fire': {
       const act = u.active ? 1 : 0.7; const fl = 1 + Math.sin(u.anim * 14) * 0.08;
       if (u.active) { const g = ctx.createRadialGradient(s.x, s.y - 20, 4, s.x, s.y - 20, 90); g.addColorStop(0, 'rgba(255,150,40,0.45)'); g.addColorStop(1, 'rgba(255,100,20,0)'); ctx.fillStyle = g; ctx.fillRect(s.x - 90, s.y - 110, 180, 110); }
@@ -536,7 +538,7 @@ function drawEnd() {
   const a = Math.min(1, Math.max(0, (G.endT - 0.8) / 1.2)); // 0.8초 동안 장면을 보여 준 뒤 천천히 어두워짐
   if (a <= 0) return;
   ctx.globalAlpha = a;
-  ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(0, 0, W, H);
+  { const im = IMG[win ? 'ui_end_week' : 'ui_end_defeat']; if (im && im.ok) { ctx.drawImage(im, 0, 0, W, H); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 200, W, 220); } else { ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(0, 0, W, H); } }   // mise-c1 #2: 검은 막 대신 그림
   ctx.textAlign = 'center'; ctx.font = 'bold 64px ' + FONT;
   ctx.fillStyle = win ? '#ffd36b' : '#ff5a5a'; ctx.shadowColor = win ? '#ff9a30' : '#900'; ctx.shadowBlur = 24;
   ctx.fillText(win ? (G.week || 1) + '주를 버텼다!' : '왕좌가 무너졌다…', 640, 270); ctx.shadowBlur = 0;
