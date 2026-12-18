@@ -210,7 +210,7 @@ function drawTentacleUnit(s, u) {
   if (!u.grab) {
     const k = u.retract > 0 ? 1 - u.retract / 0.25 : 1;
     for (let i = 0; i < 2; i++) { const a = (i ? Math.PI / 2 : -Math.PI / 2) + Math.sin(u.anim * 2.1 + i * 1.7) * 0.55 + (i ? -0.6 : 0.6), L = 34 * k;   /* mise-c2 #5 */ drawTentacle(s.x, s.y + (i ? 16 : -16), s.x + Math.cos(a) * L, s.y + (i ? 16 : -16) + Math.sin(a) * L, 4, 3, i * 2); }
-    if (G.phase === 'night' && ((G.time + s.x * 0.01) % 5) > 0.15) { ctx.save(); ctx.fillStyle = 'rgba(255,48,48,0.8)'; ctx.shadowColor = '#ff3030'; ctx.shadowBlur = 6; ctx.beginPath(); ctx.arc(s.x, s.y, 2.5, 0, 7); ctx.fill(); ctx.restore(); }   // 밤엔 균열 속 붉은 눈 (가끔 깜빡)
+    if (G.phase === 'night' && ((G.time + s.x * 0.01) % 5) > 0.15) { ctx.save(); ctx.fillStyle = 'rgba(255,48,48,0.8)'; ctx.shadowColor = '#ff3030'; ctx.shadowBlur = 8; ctx.beginPath(); ctx.arc(s.x, s.y, 3.5, 0, 7); ctx.fill(); ctx.restore(); }   // 밤엔 균열 속 붉은 눈 (가끔 깜빡)
   }
 }
 function drawGoreBack() {

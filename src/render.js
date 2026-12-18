@@ -175,7 +175,7 @@ function drawWorld() {
       g.addColorStop(0, 'rgba(255,168,72,' + (night ? 0.62 : 0.40) * fl * dim + ')'); g.addColorStop(1, 'rgba(255,168,72,0)');
       ctx.fillStyle = g; ctx.fillRect(x - 310, y - 310, 620, 620);
       const c = ctx.createRadialGradient(x, y, 2, x, y, 38 * fl); c.addColorStop(0, 'rgba(255,225,160,' + (night ? 0.55 : 0.35) * fl * dim + ')'); c.addColorStop(1, 'rgba(255,190,100,0)'); ctx.fillStyle = c; ctx.fillRect(x - 40, y - 40, 80, 80);   // 뜨거운 심지
-      if (night) { ctx.fillStyle = 'rgba(255,170,90,' + 0.28 * fl * dim + ')'; ctx.beginPath(); ctx.ellipse(x, FLOOR_Y[f] - 2, 120, 14, 0, 0, 7); ctx.fill(); }   // mise-c2 #6: 발밑 빛
+      if (night) { const fy = FLOOR_Y[f] - 8; ctx.save(); ctx.translate(x, fy); ctx.scale(1, 14 / 120); const eg = ctx.createRadialGradient(0, 0, 0, 0, 0, 120); eg.addColorStop(0, 'rgba(255,170,90,' + 0.28 * fl * dim + ')'); eg.addColorStop(1, 'rgba(255,170,90,0)'); ctx.fillStyle = eg; ctx.fillRect(-120, -120, 240, 240); ctx.restore(); }   /* mise-c2v: 단색 접시 → 부드러운 빛 */   // mise-c2 #6: 발밑 빛
     }
     ctx.restore();
   }
