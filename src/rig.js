@@ -1,6 +1,9 @@
 // rig: 관절 실루엣 (D-36). 조각 그림(assets/rig/<name>/) + rig.json 관절 → 코드로 걷기·공격·피격을 만든다.
 // 종이 인형 금지: 몸 전체를 기울이지 않고, 골반·몸통·머리·팔·다리를 각각 돌린다.
 'use strict';
+const CLASS_RIM = {   // AAA-c1 #3: 직업 가장자리 빛 (정예 색이 있으면 정예 색이 먼저)
+  warrior: '#b8c8ff', archer: '#9fe08a', mage: '#c894ff', cleric: '#ffe2a0', villager: '#ff9a58', torchbearer: '#ffb060',
+  rogue: '#6fd4ff', shieldbearer: '#e6e6e6', champion: '#ffd060' };
 const RIG_NAMES = ['warrior', 'archer', 'mage', 'cleric', 'champion', 'skeleton', 'golem', 'lord', 'lord_paint', 'doctor', 'ronin', 'villager', 'torchbearer', 'rogue', 'shieldbearer'];
 const RIGS = {};
 const RIG_SCALE = 1.32;   // 마리오네트는 가늘어서 키를 키운다 (천장 140 안에서 최대 128)
@@ -166,6 +169,7 @@ function drawRig(R, x, footY, hWorld, flip, pose, st, opts = {}) {
     const key = 'rig:' + R.name + ':' + name;
     if (PASS === 0) { if (opts.outline) { const ga = ctx.globalAlpha, o = opts.outline / sc, pl = paleOf(key, im); ctx.globalAlpha = ga * 0.12; ctx.drawImage(pl, -o * 0.7, 0); ctx.drawImage(pl, o * 0.7, 0);   // V2R1 미술: 순수 실루엣 — 사방 선은 아주 옅게만
       ctx.globalAlpha = ga * (opts.rimCol ? 0.55 : 0.35); ctx.drawImage(paleOf(key, im, opts.rimCol || '#8fb2ff'), 0, -o * 1.5);
+      if (opts.rimSide) { const pr = paleOf(key, im, opts.rimCol); ctx.globalAlpha = ga * opts.rimSide; ctx.drawImage(pr, (flip ? 1 : -1) * o * 1.3, -o * 0.3); }   // AAA-c1 #3: 직업마다 뒤쪽 가장자리 빛 색 — 몰려도 누가 누군지
       if (opts.rimAll) { const pr = paleOf(key, im, opts.rimCol); ctx.globalAlpha = ga * 0.8; ctx.drawImage(pr, -o * 1.2, 0); ctx.drawImage(pr, o * 1.2, 0); ctx.drawImage(pr, 0, o * 1.2); }   // QA4: 노예 해골은 사방 붉은 테두리
       if (L && L.k > 0.05) { ctx.globalAlpha = ga * Math.min(0.7, L.k * 0.9); ctx.drawImage(paleOf(key, im, '#ffd08a'), o * 1.6 * L.side * (flip ? -1 : 1), -o * 0.4); }
       ctx.globalAlpha = ga; } return; }
@@ -261,7 +265,7 @@ function drawHeroRig(h, d, bx, by, flip, walking, opts) {
     off = Math.max(-16, Math.min(16, st.lock.x - fx));
   } else st.lock = null;
   st.off = off;   // 지연 없이 바로 (지연이 미끄러짐을 만들었음: V2R1 게임감독 3.5~6px)
-  drawRig(R, bx + st.off, by, hh, flip, pose, st, Object.assign({ outline: 2.2, rimCol: (h.elite && h.elite.col) || (G.hm && G.hm.col) }, opts));
+  drawRig(R, bx + st.off, by, hh, flip, pose, st, Object.assign({ outline: 2.2, rimCol: (h.elite && h.elite.col) || CLASS_RIM[h.type] || (G.hm && G.hm.col), rimSide: !h.elite && CLASS_RIM[h.type] ? 0.45 : 0 }, opts));
   return true;
 }
 // 몬스터(해골병·골렘): 예비동작 u.wind → 타격 u.strike(0.28→0), 죽음 u.deadT, 부활 u.rise
