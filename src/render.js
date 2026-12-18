@@ -475,7 +475,7 @@ function drawHud() {
     const S = UI.stompBtn, P2 = UI.speedBtn;
     if (draw9('ui_panel', S.x, S.y, S.w, S.h, G.stompArmed ? 1.5 : G.stompReady ? 1.15 : 0.7)) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = G.stompArmed ? '#d04030' : G.stompReady ? '#9a3028' : '#5a5068'; roundRect(S.x + 4, S.y + 4, S.w - 8, S.h - 8, 8); ctx.fill(); ctx.restore(); } else { ctx.fillStyle = G.stompArmed ? '#c03020' : G.stompReady ? '#7a2018' : '#2a2238'; roundRect(S.x, S.y, S.w, S.h, 10); ctx.fill(); }
     ctx.fillStyle = G.stompReady ? '#fff' : '#777'; ctx.textAlign = 'center'; ctx.font = 'bold 15px ' + FONT; ctx.fillText('발구르기', S.x + S.w / 2, S.y + 30);
-    ctx.font = '12px ' + FONT; ctx.fillStyle = '#ffcfc0'; ctx.fillText(G.stompReady ? '층 기절 · ' + (G.stompCh || 0) + '/2' : '충전 ' + (G.stompK || 0) + '/12', S.x + S.w / 2, S.y + 50); ctx.fillText('T / B버튼', S.x + S.w / 2, S.y + 68);
+    ctx.font = '12px ' + FONT; ctx.fillStyle = '#ffcfc0'; ctx.fillText(G.stompReady ? '층 기절 · ' + (G.stompCh || 0) + '/' + (G.stompMax || 2) : '충전 ' + (G.stompK || 0) + '/12', S.x + S.w / 2, S.y + 50); ctx.fillText('T / B버튼', S.x + S.w / 2, S.y + 68);
     if (!draw9('ui_panel', P2.x, P2.y, P2.w, P2.h)) { ctx.fillStyle = '#2a2238'; roundRect(P2.x, P2.y, P2.w, P2.h, 10); ctx.fill(); }
     ctx.fillStyle = '#fff'; ctx.font = 'bold 18px ' + FONT; ctx.fillText('×' + G.speed, P2.x + P2.w / 2, P2.y + 40);
     ctx.font = '12px ' + FONT; ctx.fillStyle = '#ccc'; ctx.fillText('F 배속', P2.x + P2.w / 2, P2.y + 62);

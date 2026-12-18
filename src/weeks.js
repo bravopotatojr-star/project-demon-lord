@@ -36,7 +36,7 @@ function saveBest() { try { if (G.score > bestScore()) { localStorage.setItem('p
 function weekClear() {
   addScore(500); G.weekClearT = 0;
   const pool = BOONS.slice(); G.boonOpts = [];
-  for (const id of ['stun', 'captor', 'harvest']) if ((G.boonsTaken || []).includes(id)) pool.splice(pool.findIndex(b => b.id === id), 1);   // 규칙 축복은 한 번씩만
+  for (const id of ['stun', 'captor', 'harvest']) if ((G.boonsTaken || []).includes(id) || (typeof localStorage !== 'undefined' && boonLocked(id))) pool.splice(pool.findIndex(b => b.id === id), 1);   // 규칙 축복은 한 번씩만, 유산으로 해금
   while (G.boonOpts.length < (G.boonCards || 3)) G.boonOpts.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
   if (G.lordHp <= (G.up ? G.up.lordMax : DATA.lordHp) / 2 && !G.boonOpts.some(b => b.id === 'lord')) G.boonOpts[0] = BOONS[0];   // FUN-c1 #6: HP 절반 이하면 회복 카드를 꼭
   G.boonSel = 0; G.screen = 'boon'; G.endLock = 1.0;
@@ -106,13 +106,17 @@ function maybeElite(h) {
   h.bubble = { text: E.line, t: 2.5 }; toast('☠ 정예 「' + E.name + '」 등장!', 2.2); sfx('organ_sting');
 }
 // ── 판 사이 성장 「마왕의 유산」 (V2R1 게임감독: 판 사이 해금): 판이 끝날 때 SCORE/400 만큼 영혼을 모은다 ──
-const LEGACY = [
+const LEGACY = [   // FUN-c1 #8: 유산은 숫자보다 「새 선택지」 — 규칙 축복은 영혼으로 해금된다
   { at: 5, name: '시작 골드 +40', apply: () => { G.gold += 40; } },
-  { at: 15, name: '마왕 최대 HP +3', apply: () => { G.up.lordMax += 3; G.lordHp = G.up.lordMax; } },
-  { at: 30, name: '레벨업 카드 4장', apply: () => { G.boonCards = 4; } },
-  { at: 50, name: '첫 밤 무료 해골병', apply: () => { G.freeSkel = true; } },
-  { at: 80, name: '시작 골드 +80 더', apply: () => { G.gold += 80; } },
+  { at: 12, name: '축복 해금: 피의 수확', unlock: 'harvest', apply: () => {} },
+  { at: 20, name: '마왕 최대 HP +3', apply: () => { G.up.lordMax += 3; G.lordHp = G.up.lordMax; } },
+  { at: 30, name: '축복 해금: 마비의 가시', unlock: 'stun', apply: () => {} },
+  { at: 40, name: '레벨업 카드 4장', apply: () => { G.boonCards = 4; } },
+  { at: 55, name: '축복 해금: 간수의 기쁨', unlock: 'captor', apply: () => {} },
+  { at: 70, name: '첫 밤 무료 해골병', apply: () => { G.freeSkel = true; } },
+  { at: 90, name: '발구르기 최대 충전 3', apply: () => { G.stompMax = 3; } },
 ];
+function boonLocked(id) { const L = LEGACY.find(l => l.unlock === id); return !!L && souls() < L.at; }
 function souls() { try { return +localStorage.getItem('pdl_souls') || 0; } catch (e) { return 0; } }
 function legacyApply() { const s = souls(), on = []; for (const L of LEGACY) if (s >= L.at) { L.apply(); on.push(L.name); } G.legacyOn = on; if (on.length) G.legacyNote = { t: 6 }; }   // QA4: 유산이 적용돼도 아무 표시가 없었다
 function legacyEarn() {

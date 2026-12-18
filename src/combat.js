@@ -27,6 +27,7 @@ function startDay() {
 }
 function startNight() {
   G.day++;
+  if (G.phase === 'day' && G.screen === 'play' && !Object.keys(G.leaks || {}).length) { const b = 50 * (G.week || 1); G.score = (G.score || 0) + b; G.texts.push({ x: 640, y: 150, msg: '완벽한 방어! 샌 용사 0 — 점수 +' + b, color: '#c8b0ff', t: 2.4 }); }   // FUN-c1 #8
   G.phase = 'night'; G.phaseT = 0; G.stompArmed = false; G.slots.forEach(s => { if (s.unit) s.unit.hurt = 0; });   /* FUN-c1 버그 b: 밤새 하얗게 남던 몬스터 */ G.risen = []; if (G.goreS) Object.assign(G.goreS, { blood: [], stains: [], slices: [], swallows: [], blades: [] }); G.cameos = []; G.fog = null; G.filmT = 1.2; sfx('reel_flicker');
   const ransom = DATA.prison.ransom * G.prisoners.length;
   const inc = Math.round((DATA.nightIncome(G.day - 1) * (1 + 0.35 * ((G.week || 1) - 1)) + ransom) * (G.up ? G.up.income : 1));   // QA: 주차마다 수입 +35% (용사 HP 곡선에 맞춤)
@@ -60,7 +61,7 @@ function spawnHero(type) {
 function onKill(h) {
   if (G.hurry && h) { const b = Math.ceil((DATA.heroes[h.type].reward || 0) * 0.15); if (b) { G.gold += b; G.hurryGold = (G.hurryGold || 0) + b; } addScore(2); }
   G.stompK = (G.stompK || 0) + 1;
-  if (G.stompK >= 12) { G.stompK = 0; if ((G.stompCh || 0) < 2) { G.stompCh = (G.stompCh || 0) + 1; G.stompReady = true; floatText(1180, 380, '발구르기 충전!', '#ffb070'); sfx('upgrade'); } }
+  if (G.stompK >= 12) { G.stompK = 0; if ((G.stompCh || 0) < (G.stompMax || 2)) { G.stompCh = (G.stompCh || 0) + 1; G.stompReady = true; floatText(1180, 380, '발구르기 충전!', '#ffb070'); sfx('upgrade'); } }
   if (G.up && G.up.harvest && (G.harvestN || 0) < 3 && G.lordHp < G.up.lordMax) { G.harvestN = (G.harvestN || 0) + 1; G.lordHp++; floatText(1160, 410, '+1 HP', '#ff8080'); }
 }
 // FUN-c1 #7: 앞당기기 — 남은 용사를 한꺼번에 불러낸다. 그날 남은 처치는 골드 +15%
