@@ -1,62 +1,62 @@
 {
  "w": 440,
- "h": 840,
+ "h": 936,
  "joints": {
   "neck": [
    208,
-   206
+   302
   ],
   "sh_b": [
    198,
-   240
+   336
   ],
   "el_b": [
    188,
-   344
+   440
   ],
   "sh_f": [
    224,
-   236
+   332
   ],
   "el_f": [
    262,
-   162
+   258
   ],
   "cape": [
    204,
-   224
+   320
   ],
   "pelvis": [
    210,
-   440
+   536
   ],
   "hip_b": [
    200,
-   450
+   546
   ],
   "knee_b": [
    194,
-   636
+   732
   ],
   "foot_b": [
    184,
-   834
+   930
   ],
   "hip_f": [
    220,
-   450
+   546
   ],
   "knee_f": [
    230,
-   636
+   732
   ],
   "foot_f": [
    240,
-   834
+   930
   ],
   "skirt": [
    210,
-   420
+   516
   ]
  },
  "weapon": "mace",
@@ -74,5 +74,5 @@
   "arm_f_up",
   "arm_f_lo"
  ],
- "notes": "Torch-bearing townswoman (D-50 mob): headscarf with knot tails, shawl (cape), long skirt + apron (skirt), lit torch held HIGH in the front hand (the only warm colour, flame painted orange/yellow + glow), sickle reversed in the back hand. Body 0.9x warrior; canvas includes the torch: use h 70 (840/12)."
+ "notes": "Torch-bearing townswoman (D-50 mob): headscarf with knot tails, shawl (cape), long skirt + apron (skirt), lit torch held HIGH in the front hand (the only warm colour, flame painted orange/yellow + glow), sickle reversed in the back hand. Body 0.9x warrior; canvas includes the torch: use h 70 (840/12). | mise-c1 #8: flame 3x (H 840->936, joints +96 so set data h 70->78 to keep the body size)."
 }

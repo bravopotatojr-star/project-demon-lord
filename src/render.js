@@ -22,9 +22,22 @@ function tintOf(key, im) {
 function lightAt(x, floor) {
   const xs = TORCH_X[floor]; if (!xs) return null;
   let best = 1e9, tx = x; for (const t of xs) if (Math.abs(t - x) < best) { best = Math.abs(t - x); tx = t; }
-  const R = 175; if (best >= R) return null;
-  const fl = 0.9 + 0.1 * Math.sin(G.time * 11 + tx * 0.07) * Math.sin(G.time * 7.3 + tx);
-  return { k: Math.pow(1 - best / R, 1.3) * fl, side: tx >= x ? 1 : -1 };
+  const R = 175; let out = null;
+  if (best < R) { const fl = 0.9 + 0.1 * Math.sin(G.time * 11 + tx * 0.07) * Math.sin(G.time * 7.3 + tx); out = { k: Math.pow(1 - best / R, 1.3) * fl, side: tx >= x ? 1 : -1 }; }
+  for (const m of torchCarriers(floor)) { const d = Math.abs(m.x - x); if (d < 1 || d >= 90) continue; const k = 0.3 * (1 - d / 90); if (!out || k > out.k) out = { k, side: m.x >= x ? 1 : -1 }; }   // mise-c1v #8: 횃불잡이가 들고 다니는 빛
+  return out;
+}
+function torchCarriers(floor) { return G.heroes.filter(h => h.type === 'torchbearer' && h.floor === floor && !h.dead).slice(0, 4).map(h => ({ x: h.x + (h.dir || 1) * 10, y: h.y - 104, a: h.dead ? Math.max(0, 1 - (h.deadT || 0) / 0.4) : 1 })); }
+function drawCarriedLight() {
+  if (!G.heroes.some(h => h.type === 'torchbearer')) return;
+  const night = G.phase === 'night'; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let f = 0; f < 3; f++) for (const m of torchCarriers(f)) {
+    const fl = 0.85 + Math.sin(G.time * 9 + m.x) * 0.08 + Math.sin(G.time * 23 + m.x * 3) * 0.05;
+    const g = ctx.createRadialGradient(m.x, m.y, 4, m.x, m.y, 110 * fl); g.addColorStop(0, 'rgba(255,168,72,' + (night ? 0.38 : 0.22) * fl * m.a + ')'); g.addColorStop(1, 'rgba(255,168,72,0)');
+    ctx.fillStyle = g; ctx.fillRect(m.x - 115, m.y - 115, 230, 230);
+    const c = ctx.createRadialGradient(m.x, m.y, 1, m.x, m.y, 24); c.addColorStop(0, 'rgba(255,225,160,' + 0.45 * fl * m.a + ')'); c.addColorStop(1, 'rgba(255,190,100,0)'); ctx.fillStyle = c; ctx.fillRect(m.x - 26, m.y - 26, 52, 52);
+  }
+  ctx.restore();
 }
 const WARM = {};
 function warmOf(key, im) {
@@ -146,7 +159,7 @@ function drawWorld() {
   ctx.globalAlpha = 0.16; ctx.fillStyle = 'rgb(60,60,100)'; ctx.fillRect(40, FLOOR_Y[1] - CEIL, 1200, CEIL); ctx.fillRect(40, FLOOR_Y[0] - CEIL, 1200, CEIL);
   ctx.restore();
   { const g = ctx.createLinearGradient(0, 0, 0, 40); g.addColorStop(0, 'rgba(6,4,14,0.55)'); g.addColorStop(1, 'rgba(6,4,14,0)'); ctx.fillStyle = g; for (let f = 0; f < 3; f++) { ctx.save(); ctx.translate(0, FLOOR_Y[f] - CEIL); ctx.fillRect(40, 0, 1200, 40); ctx.restore(); } }   // 천장 어둠
-  drawCreep(); if (typeof drawDread === 'function') drawDread();
+  drawCreep(); if (typeof drawDread === 'function') drawDread(); drawCarriedLight();
   // 빛 웅덩이 (더하기 합성: 색이 보정에 묻히지 않음)
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (let f = 0; f < 3; f++) {
@@ -538,7 +551,7 @@ function drawEnd() {
   const a = Math.min(1, Math.max(0, (G.endT - 0.8) / 1.2)); // 0.8초 동안 장면을 보여 준 뒤 천천히 어두워짐
   if (a <= 0) return;
   ctx.globalAlpha = a;
-  { const im = IMG[win ? 'ui_end_week' : 'ui_end_defeat']; if (im && im.ok) { ctx.drawImage(im, 0, 0, W, H); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 200, W, 220); } else { ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(0, 0, W, H); } }   // mise-c1 #2: 검은 막 대신 그림
+  { const im = IMG[win ? 'ui_end_week' : 'ui_end_defeat']; if (im && im.ok) { ctx.drawImage(im, 0, 0, W, H); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 200, W, 220); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, 524, W, 34); }   /* mise-c1v: 「클릭/Enter」 줄 밑 띠 */ else { ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(0, 0, W, H); } }   // mise-c1 #2: 검은 막 대신 그림
   ctx.textAlign = 'center'; ctx.font = 'bold 64px ' + FONT;
   ctx.fillStyle = win ? '#ffd36b' : '#ff5a5a'; ctx.shadowColor = win ? '#ff9a30' : '#900'; ctx.shadowBlur = 24;
   ctx.fillText(win ? (G.week || 1) + '주를 버텼다!' : '왕좌가 무너졌다…', 640, 270); ctx.shadowBlur = 0;

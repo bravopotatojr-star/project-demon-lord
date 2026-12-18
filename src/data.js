@@ -43,7 +43,7 @@ const DATA = {
     mage:     { name: '마법사',   hp: 52,  speed: 64, dmg: 18, cd: 1.6, range: 150, reward: 11, power: 2,  h: 74, resist: { fire: 0 }, trait: '얼음 보호막: 불꽃 면역' },
     cleric:   { name: '성직자',   hp: 64,  speed: 64, dmg: 6,  cd: 1.0, range: 0,   reward: 11, power: 1,  h: 72, noSlow: true, trait: '축복: 느려짐 무시 · 동료 치유', heal: 9, healCd: 1.5, healR: 140 },
     villager: { name: '성난 농부', hp: 34, speed: 66, dmg: 5, cd: 1.1, range: 0,  reward: 4,  power: 1,  h: 66, mob: true, trait: '쇠스랑 든 마을 사람: 약하지만 떼로 온다' },   // D-52 사용자: 처음엔 동네 사람들이
-    torchbearer: { name: '횃불잡이', hp: 40, speed: 62, dmg: 6, cd: 1.1, range: 0, reward: 5,  power: 1,  h: 70, mob: true, resist: { fire: 0.5 }, trait: '횃불: 불꽃 함정 피해 절반' },
+    torchbearer: { name: '횃불잡이', hp: 40, speed: 62, dmg: 6, cd: 1.1, range: 0, reward: 5,  power: 1,  h: 78, mob: true, resist: { fire: 0.5 }, trait: '횃불: 불꽃 함정 피해 절반' },
     rogue:    { name: '도적',     hp: 46,  speed: 104, dmg: 8, cd: 0.7, range: 0,   reward: 10, power: 1,  h: 68, dodge: 1, steal: 25, trait: '그림자 걸음: 첫 함정 피함 · 왕좌에 닿으면 25G 훔침' },   // D-50 1바퀴
     shieldbearer: { name: '방패병', hp: 170, speed: 50, dmg: 10, cd: 1.3, range: 0,  reward: 14, power: 2,  h: 76, resist: { crossbow: 0.25, eye: 0.4 }, cover: 0.55, trait: '탑 방패: 석궁·눈 포탑 피해 크게 줄임 · 뒤 동료도 가림' },
     champion: { name: '새벽의 용사', hp: 1900, speed: 46, dmg: 34, cd: 1.0, range: 0, reward: 0,  power: 12, h: 104, boss: true, noSlow: true, trait: '왕좌에 닿으면 즉시 패배!' },

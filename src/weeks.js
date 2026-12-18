@@ -59,7 +59,7 @@ function pickBoon(i) {
 function boonRects() { const n = G.boonOpts ? G.boonOpts.length : 3, w = n > 3 ? 230 : 260, gap = n > 3 ? 250 : 290; return Array.from({ length: n }, (_, i) => ({ x: 640 - (gap * (n - 1) + w) / 2 + i * gap, y: 300, w, h: 220 })); }
 function drawBoon() {
   ctx.fillStyle = 'rgba(0,0,0,0.74)'; ctx.fillRect(0, 0, W, H);
-  if (G.choiceKind !== 'cross' && IMG.ui_end_week && IMG.ui_end_week.ok) { ctx.globalAlpha = 0.85; ctx.drawImage(IMG.ui_end_week, 0, 0, W, H); ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, 0, W, H); }   // mise-c1 #2: 주 클리어엔 달밤의 마왕
+  if (G.choiceKind !== 'cross' && IMG.ui_end_week && IMG.ui_end_week.ok) { ctx.globalAlpha = 0.85; ctx.drawImage(IMG.ui_end_week, 0, -60, W, H + 60); ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 90, W, 160); }   /* mise-c1v: 마왕이 카드에 가리지 않게 올림 */   // mise-c1 #2: 주 클리어엔 달밤의 마왕
   if (G.choiceKind === 'cross') { ctx.textAlign = 'center'; ctx.font = 'bold 46px ' + FONT; ctx.fillStyle = '#c8b0ff'; ctx.shadowColor = '#6040c0'; ctx.shadowBlur = 20; ctx.fillText('밤의 갈림길', 640, 190); ctx.shadowBlur = 0;
     ctx.font = '20px ' + FONT; ctx.fillStyle = '#e8dcff'; ctx.fillText('달이 뜨자 던전 어딘가에서 문이 열린다… 하나만 고를 수 있다', 640, 240); drawCards(); return; }
   ctx.textAlign = 'center'; ctx.font = 'bold 52px ' + FONT; ctx.fillStyle = '#ffd36b'; ctx.shadowColor = '#ff9a30'; ctx.shadowBlur = 20;
