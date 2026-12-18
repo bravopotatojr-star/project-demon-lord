@@ -47,7 +47,7 @@ function updateHeroes(dt) {
   }
   let leader = null;   // 바로 앞의 살아 있는 용사
   for (const h of G.heroes) {
-    if (h.dead) continue;
+    if (h.dead) continue; SFX_POS = { x: h.x, f: h.floor };
     const d = DATA.heroes[h.type];
     h.atkCd -= dt; h.slowT -= dt; h.hurt = Math.max(0, h.hurt - dt); h.resT = (h.resT || 0) - dt; h.flashCd = (h.flashCd || 0) - dt;
     if (h.jumpT > 0) h.jumpT -= dt;

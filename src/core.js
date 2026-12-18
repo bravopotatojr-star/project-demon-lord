@@ -48,12 +48,26 @@ SFX_NAMES.forEach(n => { const a = new Audio(); a.preload = 'auto'; a.src = 'ass
 const VOL = { fire: 0.45, night_start: 0.45, hit: 0.5, arrow: 0.45, spike: 0.6, zap: 0.45, click: 0.35, coin: 0.5, sell: 0.6, lord_hurt: 0.8, victory: 0.8, defeat: 0.8 };
 let muted = false;
 // 효과음 (V2R1 손맛 감독 1순위): WebAudio 버스 → 압축기. 변형 _1~_3 무작위, 음높이 ±6%, 화면 x로 좌우 배치, 짧은 소리는 15ms 페이드
-const AUD = { ac: null, bus: null, buf: {}, vars: {} };
+const AUD = { ac: null, bus: null, buf: {}, vars: {}, floors: [] };
+let SFX_POS = null;   // AAA-c1 #4: 지금 소리를 내는 용사·함정의 자리 (x, 층) — 층마다 울림이 다르다
+const FLOOR_ACOUSTIC = [   // 위층(왕좌에서 먼 곳)일수록 먹먹하고, 층마다 방 크기가 다르다
+  { rev: 1.2, wet: 0.16, lp: 6000, g: 0.63 },   // 1층 회랑: 돌 아치, 멀다
+  { rev: 0.6, wet: 0.12, lp: 9000, g: 0.8 },    // 2층 감옥: 좁고 쇠가 많다
+  { rev: 2.0, wet: 0.22, lp: 20000, g: 1 },     // 3층 왕좌의 방: 큰 성당
+];
+function makeIR(ac, dur) {   // 직접 만든 잔향: 잡음이 지수로 사라진다 (고음은 더 빨리)
+  const n = Math.floor(ac.sampleRate * dur), b = ac.createBuffer(2, n, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const t = i / n; lp += ((Math.random() * 2 - 1) - lp) * (0.55 - 0.4 * t); d[i] = lp * Math.pow(1 - t, 2.4) * (i < ac.sampleRate * 0.012 ? i / (ac.sampleRate * 0.012) : 1); } }
+  return b;
+}
 function audInit() {
   if (AUD.ac) return AUD.ac; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
   const ac = AUD.ac = new AC(), comp = ac.createDynamicsCompressor();
   comp.threshold.value = -18; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18;
   AUD.bus = ac.createGain(); AUD.bus.gain.value = 0.9; AUD.bus.connect(comp); comp.connect(ac.destination);
+  try { AUD.floors = FLOOR_ACOUSTIC.map(A => { const inp = ac.createGain(), lp = ac.createBiquadFilter(), dry = ac.createGain(), cv = ac.createConvolver(), wet = ac.createGain();
+    lp.type = 'lowpass'; lp.frequency.value = A.lp; dry.gain.value = A.g; cv.buffer = makeIR(ac, A.rev); wet.gain.value = A.wet;
+    inp.connect(lp); lp.connect(dry); dry.connect(AUD.bus); lp.connect(cv); cv.connect(wet); wet.connect(AUD.bus); return inp; }); } catch (e) { AUD.floors = []; }
   const load = (key, url) => fetch(url).then(r => r.ok ? r.arrayBuffer() : null).then(x => x && ac.decodeAudioData(x)).then(bf => bf && (AUD.buf[key] = bf)).catch(() => {});
   for (const n of SFX_NAMES) { load(n, 'assets/sfx/' + n + '.mp3'); if (SFX_VAR.includes(n)) for (let i = 1; i <= 3; i++) load(n + '_' + i, 'assets/sfx/' + n + '_' + i + '.mp3'); }
   return ac;
@@ -82,8 +96,10 @@ function sfx(n, o) {
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.015);
       if (SHORT[n]) { g.gain.setValueAtTime(v, t + len - 0.03); g.gain.linearRampToValueAtTime(0, t + len); }
       let node = src; src.connect(g); node = g;
-      if (o && o.x != null && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-0.6, Math.min(0.6, (o.x - 640) / 640 * 0.6)); g.connect(p); node = p; }
-      node.connect(AUD.bus); src.start(t); if (SHORT[n]) src.stop(t + len + 0.01);
+      const P = o && o.x != null ? o : SFX_POS;
+      if (P && P.x != null && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-0.6, Math.min(0.6, (P.x - 640) / 640 * 0.6)); g.connect(p); node = p; }
+      const fl = P && P.f != null && P.f >= 0 && AUD.floors[P.f] && !SFX_HI[n] ? AUD.floors[P.f] : null;
+      node.connect(fl || AUD.bus); src.start(t); if (SHORT[n]) src.stop(t + len + 0.01);
       live[n].push({ end: now + len * 1000 });
       return;
     }

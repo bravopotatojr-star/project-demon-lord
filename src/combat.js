@@ -93,7 +93,7 @@ function fxTick(real) {
 const kbOff = o => (o.kbT > 0 ? { x: o.kbx * (o.kbT / o.kbF) ** 2, y: o.kby * (o.kbT / o.kbF) ** 2 } : { x: 0, y: 0 });
 function resistOf(h, src) { const r = DATA.heroes[h.type].resist; return r && r[src] != null ? r[src] : 1; }
 function damageHero(h, dmg, src, fx) {
-  if (h.dead) return;
+  if (h.dead) return; SFX_POS = { x: h.x, f: h.floor };
   const isBoss = DATA.heroes[h.type].boss;
   if (src && h.dodge > 0 && (src === 'spike' || src === 'fire' || src === 'crossbow')) { h.dodge--; floatText(h.x, h.y - DATA.heroes[h.type].h - 30, '회피!', '#c8b8ff'); h.jumpT = 0.3; return; }   // 도적: 첫 함정은 피한다
   if (src === 'crossbow' || src === 'eye') { const sb = G.heroes.find(o => o !== h && !o.dead && o.type === 'shieldbearer' && o.floor === h.floor && o.s > h.s && o.s - h.s < 80); if (sb) { dmg *= DATA.heroes.shieldbearer.cover; if ((h.resT || 0) <= 0) { h.resT = 1.2; floatText(h.x, h.y - DATA.heroes[h.type].h - 30, '방패 뒤!', '#a8c8ff'); } } }   // 방패병: 바로 뒤 동료도 가린다
@@ -136,6 +136,7 @@ function damageHero(h, dmg, src, fx) {
 }
 
 function update(dt) {
+  SFX_POS = null;
   updateGore(dt);
   G.time += dt;
   if (G.toast && !(typeof VO !== 'undefined' && VO.card && !(G.bellWarn && !G.bellRung && G.phase === 'day'))) { G.toast.t -= dt; if (G.toast.t <= 0) G.toast = null; }
@@ -189,7 +190,7 @@ function update(dt) {
   updateMadness(dt);
   // 함정·터렛·몬스터 (+ 닥터가 일으킨 해골병)
   for (const s of allSlots()) {
-    const u = s.unit; if (!u) continue;
+    const u = s.unit; if (!u) continue; SFX_POS = { x: s.x, f: s.floor };
     const st = DATA.stat(u.type, u.lv);
     u.cd -= dt; if (u.hurt) u.hurt = Math.max(0, u.hurt - dt);
     const hs = heroesOnFloor(s.floor);
@@ -242,6 +243,7 @@ function update(dt) {
   }
 
   // 투사체
+  SFX_POS = null;
   for (const sh of G.shots) {
     sh.t += dt;
     if (sh.kind === 'arrow' || sh.kind === 'scalpel') {
