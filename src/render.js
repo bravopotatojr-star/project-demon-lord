@@ -145,7 +145,7 @@ function drawWorld() {
   ctx.globalAlpha = 0.16; ctx.fillStyle = 'rgb(60,60,100)'; ctx.fillRect(40, FLOOR_Y[1] - CEIL, 1200, CEIL); ctx.fillRect(40, FLOOR_Y[0] - CEIL, 1200, CEIL);
   ctx.restore();
   { const g = ctx.createLinearGradient(0, 0, 0, 40); g.addColorStop(0, 'rgba(6,4,14,0.55)'); g.addColorStop(1, 'rgba(6,4,14,0)'); ctx.fillStyle = g; for (let f = 0; f < 3; f++) { ctx.save(); ctx.translate(0, FLOOR_Y[f] - CEIL); ctx.fillRect(40, 0, 1200, 40); ctx.restore(); } }   // 천장 어둠
-  drawCreep();
+  drawCreep(); if (typeof drawDread === 'function') drawDread();
   // 빛 웅덩이 (더하기 합성: 색이 보정에 묻히지 않음)
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (let f = 0; f < 3; f++) {

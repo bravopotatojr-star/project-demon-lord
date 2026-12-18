@@ -12,7 +12,7 @@ function endGame(kind, reason) {
 }
 function startDay() {
   if (G.phase !== 'night' || G.screen !== 'play') return;
-  G.leaks = {}; G.orgN = 0; G.dayClock = 0; G.bellRung = false; G.bellWarn = false; G.bellDmg = 0; G.phase = 'day'; G.phaseT = 0; G.stompReady = true; G.stompArmed = false; G.paused = false;
+  G.leaks = {}; G.orgN = 0; G.dayClock = 0; G.bellRung = false; G.bellWarn = false; G.bellDmg = 0; G.dreadT = null; G.gutter = null; G.hush = G.day >= DATA.days ? 3 : null; G.phase = 'day'; G.phaseT = 0; G.stompReady = true; G.stompArmed = false; G.paused = false;
   const wk = G.week || 1, P = dayPlan(G.day, wk), wd = P.wd, ws = P.ws;
   G.spawnList = P.list.slice(); for (let i = 0; i < (G.extraHeroes || 0); i++) G.spawnList.push(G.spawnList[i % G.spawnList.length]); G.extraHeroes = 0;
   if (wk === 1 && G.day <= 3) for (let i = 0; i < 0; i++) G.spawnList.push(G.spawnList[i % G.spawnList.length]);   // (보류) QA2: 1주차가 너무 쉬웠다 (마왕 HP 20/20)

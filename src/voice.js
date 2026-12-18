@@ -135,6 +135,7 @@ function musicScene() {
   if (G.screen === 'victory' || G.screen === 'defeat') return G.screen;
   if (G.screen === 'boon') return 'title';   // QA: 승리곡은 반복이 안 돼 10초 뒤 조용해짐 → 반복되는 타이틀곡
   if (G.phase === 'night') return 'night';
+  if (G.hush != null) return 'hush';   // 7일째 아침 3초 정적
   return G.day >= DATA.days ? 'boss' : 'day';
 }
 function musStart(name) {

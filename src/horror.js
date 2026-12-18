@@ -103,7 +103,25 @@ function spawnEyes(turrets, delay) {
   }
   sfx('click');
 }
+// AAA-c1 #8: 공포 곡선 — 4일째부터 낮에 벽 속 두드림·층이 잠깐 꺼짐이 점점 잦아진다. 7일째 아침은 3초 완전한 정적 뒤 충격
+function dreadLevel() { return G.phase === 'day' ? Math.max(0, Math.min(1, (G.day - 3) / 4)) : 0; }
+function updateDread(dt) {
+  if (G.hush != null) { G.hush -= dt; if (G.hush <= 0) { G.hush = null; sfx('organ_sting'); sfx('impact_low'); fxTrauma(0.5, true); G.whiteF = 2; G.lordBubble = { text: '…왔구나.', t: 2.5 }; } }
+  G.gutter = G.gutter && G.gutter.t > 0 ? (G.gutter.t -= dt, G.gutter) : null; if (G.knock) { G.knock.t -= dt; if (G.knock.t <= 0) G.knock = null; }
+  const d = dreadLevel(); if (d <= 0 || G.paused) return;
+  G.dreadT = (G.dreadT == null ? 6 : G.dreadT) - dt;
+  if (G.dreadT > 0) return;
+  G.dreadT = 15 - 8 * d + Math.random() * 5;
+  const f = Math.floor(Math.random() * 3), x = 160 + Math.random() * 900;
+  if (Math.random() < 0.55) { SFX_POS = { x, f }; sfx('hit_stone'); setTimeout(() => { SFX_POS = { x: x + 40, f }; sfx('hit_stone'); SFX_POS = null; }, 260 + Math.random() * 200); SFX_POS = null; G.knock = { x, y: FLOOR_Y[f] - 90, t: 0.9 }; }
+  else G.gutter = { f, t: 0.5 + 0.5 * d };
+}
+function drawDread() {
+  if (G.gutter) { const f = G.gutter.f, a = Math.min(1, G.gutter.t * 3) * 0.55; ctx.fillStyle = 'rgba(0,0,0,' + a + ')'; ctx.fillRect(0, FLOOR_Y[f] - 150, W, 160); }
+  if (G.knock && G.knock.t > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, G.knock.t) * 0.35; ctx.strokeStyle = '#1a0a0a'; ctx.lineWidth = 2; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(G.knock.x, G.knock.y, 10 + i * 9 + (0.9 - G.knock.t) * 30, 0, Math.PI * 2); ctx.stroke(); } ctx.restore(); }
+}
 function updateHorror(dt) {
+  updateDread(dt);
   for (const e of G.eyeFx) e.t += dt;
   G.eyeFx = G.eyeFx.filter(e => e.stay ? G.phase === 'night' : e.t < 6.6);
   if (G.phase === 'night' && G.eyesNightAt != null && G.nightT >= G.eyesNightAt) {
