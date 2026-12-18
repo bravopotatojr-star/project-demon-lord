@@ -89,7 +89,7 @@ function drawSubtitle() {
 }
 // 나레이션: 흑백 무성영화 자막 카드 (하늘 쪽, 장식 테두리, 필름 떨림)
 function drawCard() {
-  const c = VO.card; if (!c) return; if (G.bellWarn && !G.bellRung && G.phase === 'day') return;   // 새벽 종 카운트다운이 먼저
+  const c = VO.card; if (!c) return; if (G.bellWarn && !G.bellRung && G.phase === 'day') return; if (G.touch && G.phase === 'night' && G.screen === 'play') return;   // AAA-c2 #3: 폰 밤엔 예고판이 먼저   // 새벽 종 카운트다운이 먼저
   const a = Math.min(1, c.t / 0.35, (c.dur - c.t) / 0.5); if (a <= 0) return;
   const jx = (Math.random() - 0.5) * 1.5, jy = (Math.random() - 0.5) * 1.5;
   ctx.save(); ctx.globalAlpha = a * (Math.random() < 0.06 ? 0.8 : 1); ctx.translate(jx, jy);

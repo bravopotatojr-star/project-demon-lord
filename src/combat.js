@@ -15,6 +15,7 @@ function startDay() {
   G.leaks = {}; G.orgN = 0; G.dayClock = 0; G.bellRung = false; G.bellWarn = false; G.bellDmg = 0; G.harvestN = 0; G.dayStartT = G.time; G.hurry = false; G.dreadT = null; G.gutter = null; G.hush = G.day >= DATA.days ? 3 : null; G.phase = 'day'; G.phaseT = 0; G.stompReady = (G.stompCh || 0) > 0; G.stompArmed = false; G.paused = false;
   const wk = G.week || 1, P = dayPlan(G.day, wk), wd = P.wd, ws = P.ws;
   G.spawnList = P.list.slice(); for (let i = 0; i < (G.extraHeroes || 0); i++) G.spawnList.push(G.spawnList[i % G.spawnList.length]); G.extraHeroes = 0;
+  if (typeof affixOn === 'function') { const L = G.spawnList; if (affixOn('torch') && DATA.heroReady('torchbearer')) for (let i = 3; i < L.length; i += 4) if (!DATA.heroes[L[i]].boss) L[i] = 'torchbearer'; if (affixOn('iron') && DATA.heroReady('shieldbearer')) for (let i = 4; i < L.length; i += 5) if (!DATA.heroes[L[i]].boss) L[i] = 'shieldbearer'; }   // AAA-c2 #7
   if (wk === 1 && G.day <= 3) for (let i = 0; i < 0; i++) G.spawnList.push(G.spawnList[i % G.spawnList.length]);   // (보류) QA2: 1주차가 너무 쉬웠다 (마왕 HP 20/20)
   if (G.day >= DATA.days) G.spawnList.splice(Math.min(3, G.spawnList.length), 0, 'champion');   // QA2: 보스가 줄 끝 통로에 묻히지 않게 앞쪽(4번째)으로
   G.spawnT = 0.5; G.elitesLeft = eliteCount();
@@ -27,13 +28,13 @@ function startDay() {
 }
 function startNight() {
   G.day++;
-  if (G.phase === 'day' && G.screen === 'play' && !Object.keys(G.leaks || {}).length) { const b = 50 * (G.week || 1); G.score = (G.score || 0) + b; G.texts.push({ x: 640, y: 150, msg: '완벽한 방어! 샌 용사 0 — 점수 +' + b, color: '#c8b0ff', t: 2.4 }); }   // FUN-c1 #8
+  if (G.phase === 'day' && G.screen === 'play' && !Object.keys(G.leaks || {}).length) { const b = 50 * (G.week || 1); G.score = (G.score || 0) + b; G.perfectB = b; }   // FUN-c1 #8
   G.phase = 'night'; G.phaseT = 0; G.stompArmed = false; G.slots.forEach(s => { if (s.unit) { s.unit.hurt = 0; s.unit.sapped = false; s.unit.disarmT = 0; } });   /* FUN-c1 버그 b: 밤새 하얗게 남던 몬스터 */ G.risen = []; if (G.goreS) Object.assign(G.goreS, { blood: [], stains: [], slices: [], swallows: [], blades: [] }); G.cameos = []; G.fog = null; G.filmT = 1.2; sfx('reel_flicker');
   const ransom = DATA.prison.ransom * G.prisoners.length;
   const inc = Math.round((DATA.nightIncome(G.day - 1) * (1 + 0.25 * ((G.week || 1) - 1)) + ransom) * (G.up ? G.up.income : 1));   // QA: 주차마다 수입 +35% (용사 HP 곡선에 맞춤)
   if (G.up && G.up.regen) G.lordHp = Math.min(G.up.lordMax, G.lordHp + G.up.regen);
   const interest = Math.min(15, Math.floor(G.gold * 0.1));   // FUN-c1 #2: 이자 상한 30 → 15 (매일 400~650G 남던 것)
-  G.gold += inc + interest; if (interest > 0) G.texts.push({ x: 640, y: 120, msg: '이자 +' + interest + 'G', color: '#ffd36b', t: 2 });
+  G.gold += inc + interest;   /* AAA-c2 #3: 이자·완벽·수입은 토스트 한 줄 */
   G.nightT = 0; G.eyesNightAt = G.day >= 4 ? 8 + Math.random() * 6 : null;
   buildCreep();
   if (DATA.horror.on && [3, 5, 7].includes(G.day)) G.glimpseT = -4.5;   /* QA4: 흑백·토스트와 겹치지 않게 늦게 */
@@ -41,10 +42,11 @@ function startNight() {
   G.crossAt = 0.35;   // 밤이 열리고 잠깐 뒤에 갈림길
   G.shots = [];
   sfx('night_start');
-  toast('🌙 ' + (G.day - 1) + '일째 버팀! 밤의 수입 +' + inc + 'G' + (ransom ? ' (몸값 +' + ransom + 'G)' : ''), 3);
-  G.lordBubble = { text: pick(DATA.lines.lordNight), t: 4 };
-  if (G.prisoners.length) { G.lordBubble = { text: pick(DATA.lines.lordLecture), t: 4 }; G.lectureT = 4; }
-  if (DATA.horror.on && G.day === 5) G.lordBubble = { text: DATA.lines.lordSpiral, t: 4 };
+  toast('🌙 ' + (G.day - 1) + '일째 버팀! 수입 +' + (inc + interest) + 'G' + (G.perfectB ? ' · 완벽한 방어 +' + G.perfectB + '점' : ''), 3.4); G.perfectB = 0;
+  G.lordBubble = null; G.lordBubbleLater = { text: pick(DATA.lines.lordNight), t: 4 };   // AAA-c2 #3: 말풍선은 3초 뒤
+  if (G.prisoners.length) { G.lordBubbleLater = { text: pick(DATA.lines.lordLecture), t: 4 }; G.lectureT = 7; }
+  if (DATA.horror.on && G.day === 5) G.lordBubbleLater = { text: DATA.lines.lordSpiral, t: 4 };
+  G.lordBubbleIn = 3;
 }
 function spawnHero(type) {
   const d = DATA.heroes[type]; const m = DATA.hpMult(G.day);
@@ -106,6 +108,7 @@ function fxTick(real) {
 const kbOff = o => (o.kbT > 0 ? { x: o.kbx * (o.kbT / o.kbF) ** 2, y: o.kby * (o.kbT / o.kbF) ** 2 } : { x: 0, y: 0 });
 function resistOf(h, src) { const r = DATA.heroes[h.type].resist; return r && r[src] != null ? r[src] : 1; }
 function damageHero(h, dmg, src, fx) {
+  if (src === 'fire' && typeof affixOn === 'function' && affixOn('torch') && G.heroes.some(t => t.type === 'torchbearer' && !t.dead && t.floor === h.floor && Math.abs(t.x - h.x) < 90)) dmg *= 0.5;   // AAA-c2 #7 횃불 행렬
   if (h.dead) return; SFX_POS = { x: h.x, f: h.floor };
   if (G.up && G.up.captor && G.prisoners && G.prisoners.length && /^(spike|fire|crossbow|eye)$/.test(src)) dmg *= 1 + 0.08 * G.prisoners.length;
   if (G.up && G.up.spikeStun && src === 'spike' && !DATA.heroes[h.type].boss) h.stunT = Math.max(h.stunT || 0, 0.5);
@@ -155,6 +158,7 @@ function update(dt) {
   updateGore(dt);
   G.time += dt;
   if (G.toast && !(typeof VO !== 'undefined' && VO.card && !(G.bellWarn && !G.bellRung && G.phase === 'day'))) { G.toast.t -= dt; if (G.toast.t <= 0) G.toast = null; }
+  if (G.lordBubbleIn > 0) { G.lordBubbleIn -= dt; if (G.lordBubbleIn <= 0 && G.lordBubbleLater) { G.lordBubble = G.lordBubbleLater; G.lordBubbleLater = null; } }
   if (G.lordBubble) { G.lordBubble.t -= dt; if (G.lordBubble.t <= 0) G.lordBubble = null; }
   G.lordHit = Math.max(0, G.lordHit - dt);
   if (G.zoomFx) { G.zoomFx.t += (G.realDt || dt); if (G.zoomFx.t >= G.zoomFx.dur) G.zoomFx = null; }
@@ -177,7 +181,7 @@ function update(dt) {
   for (const sl of allSlots()) if (sl.unit && sl.unit.dead) {
     const u = sl.unit; u.deadT = (u.deadT || 0) + dt;
     const R = DATA.monsterRules.skeletonRevive;
-    if (u.type === 'skeleton' && !u.revived && G.phase === 'day' && u.deadT >= R.t) {
+    if (u.type === 'skeleton' && !u.revived && G.phase === 'day' && u.deadT >= R.t && !(typeof affixOn === 'function' && affixOn('holy'))) {
       u.revived = true; u.dead = false; u.hp = u.maxHp * R.hp; u.deadT = 0; u.rise = 0.5;
       burst(sl.x, sl.y - 20, '#d8d8d8', 14, 120); floatText(sl.x, sl.y - 90, '뼈가 다시 맞춰졌다!', '#e8e8e8'); sfx('mon_die');
     }

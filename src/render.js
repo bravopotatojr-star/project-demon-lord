@@ -311,6 +311,15 @@ function drawCorpses() {
     drawSprite(c.type, c.x + (c.kbT > 0 ? c.kbx * (1 - c.kbT / c.kbF) : c.kbx || 0) + cs, c.y + ease * 4, c.h, c.dir < 0, { rot: -c.dir * ease * 1.45, alpha, flash: c.t < 0.05 ? 0.5 : 0 });
   }
 }
+function drawHeroFx() {   // AAA-c2 #6: 음유시인 노래·공병 해체가 보이게
+  for (const h of G.heroes) {
+    if (h.dead || h.floor < 0) continue;
+    if (h.type === 'bard') { const R = DATA.heroes.bard.aura.r; ctx.save(); ctx.strokeStyle = 'rgba(240,160,255,0.15)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(h.x, h.y, R, 14, 0, 0, 7); ctx.stroke();
+      ctx.font = 'bold 18px ' + FONT; ctx.textAlign = 'center'; for (let i = 0; i < 3; i++) { const p = (G.time * 0.6 + i / 3) % 1; ctx.globalAlpha = Math.sin(p * Math.PI) * 0.9; ctx.fillStyle = '#ffe2a0'; ctx.fillText(i % 2 ? '♫' : '♪', h.x + Math.sin((p + i) * 6) * 14 + (i - 1) * 12, h.y - 80 - p * 40); } ctx.restore();
+      for (const o of G.heroes) if (o !== h && !o.dead && o.floor === h.floor && Math.abs(o.x - h.x) < R) { ctx.save(); ctx.globalAlpha = 0.7 + 0.3 * Math.sin(G.time * 6 + o.x); ctx.fillStyle = '#f0a0ff'; ctx.font = 'bold 14px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('♪', o.x, o.y - (DATA.heroes[o.type].h || 70) - 16); ctx.restore(); } }
+    if (h.workT > 0) { const k = 1 - h.workT / 1.4, y = h.y - 96; ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.arc(h.x, y, 11, 0, 7); ctx.stroke(); ctx.strokeStyle = '#ffb040'; ctx.beginPath(); ctx.arc(h.x, y, 11, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke(); ctx.restore(); }
+  }
+}
 function drawHeroes() {
   drawCorpses();
   const list = [...G.heroes].sort((a, b) => a.s - b.s);
@@ -602,7 +611,7 @@ function render() {
   if (G.zoomFx) { const z = G.zoomFx, u = z.t / z.dur, k = 1 + (z.k - 1) * (u < 0.12 ? u / 0.12 : (1 - (u - 0.12) / 0.88) ** 2); ctx.translate(z.x, z.y); ctx.scale(k, k); ctx.translate(-z.x, -z.y); }
   const tr = (G.trauma || 0) ** 2; if (tr > 0) ctx.translate((Math.random() * 2 - 1) * 14 * tr, (Math.random() * 2 - 1) * 14 * tr);
   if (G.screen === 'title') { drawTitle(); ctx.restore(); if (typeof drawLangBtn === 'function') drawLangBtn(); if (typeof drawTouchOverlay === 'function') drawTouchOverlay(); return; }
-  drawWorld(); drawGoreBack(); drawMeltPools(); drawEyes(); drawSlots(); drawCage(); drawLord(); drawFeed(); drawCaptures(); drawBossIntro(); drawHeroes(); drawCameos(); drawGoreFront(); drawGlimpse(); drawShots(); drawWorldFront();
+  drawWorld(); drawGoreBack(); drawMeltPools(); drawEyes(); drawSlots(); drawCage(); drawLord(); drawFeed(); drawCaptures(); drawBossIntro(); drawHeroes(); drawHeroFx(); drawCameos(); drawGoreFront(); drawGlimpse(); drawShots(); drawWorldFront();
   ctx.restore();
   drawHud();
   if (G.screen !== 'boon') { drawCard(); drawSubtitle(); }   // V2R2: 카드 화면 위로 자막이 겹치지 않게

@@ -79,8 +79,8 @@ function rigAttack(P, t, weapon, W0, REC0) {
   const sq0 = P.squash; rigAttackBase(P, t, weapon, W0, REC0);
   if (weapon === 'none') return;
   const W = W0 || (typeof ATK_WIND === 'number' ? ATK_WIND : 0.15), REC = REC0 || (typeof ATK_REC === 'number' ? ATK_REC : 0.18);
-  if (t < W) { const w = smooth(t / W); P.squash = sq0 * (1 - 0.07 * w); P.kneeF += 0.16 * w; P.kneeB += 0.14 * w; }
-  else { const k = (t - W) / REC; if (k < 0.35) { const s = Math.sin(Math.min(1, k / 0.35) * Math.PI); P.squash *= 1 + 0.07 * s; } }
+  if (t < W) { const w = smooth(t / W); P.squash = sq0 * (1 - 0.15 * w); P.kneeF += 0.16 * w; P.kneeB += 0.14 * w; }
+  else { const k = (t - W) / REC; if (k < 0.35) { const s = Math.sin(Math.min(1, k / 0.35) * Math.PI); P.squash *= 1 + 0.15 * s;   /* AAA-c2 #4: 60px에서도 보이게 */ } }
 }
 function rigAttackBase(P, t, weapon, W0, REC0) {
   const W = W0 || (typeof ATK_WIND === 'number' ? ATK_WIND : 0.15), REC = REC0 || (typeof ATK_REC === 'number' ? ATK_REC : 0.18);

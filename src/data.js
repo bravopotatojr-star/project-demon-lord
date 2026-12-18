@@ -48,10 +48,10 @@ const DATA = {
     sapper:   { name: '공병',     hp: 72,  speed: 64, dmg: 6,  cd: 1.2, range: 0,   reward: 12, power: 1,  h: 67, disarm: 6, trait: '해체: 바닥 함정 앞에서 1.4초 멈춰 6초 동안 끈다 (함정마다 하루 한 번)' },
     bard:     { name: '음유시인', hp: 60,  speed: 62, dmg: 0,  cd: 1.0, range: 0,   reward: 14, power: 1,  h: 73, aura: { r: 160, spd: 1.25 }, trait: '노래: 같은 층 160px 안의 용사가 25% 빨라진다 · 싸우지 않는다' },
     shieldbearer: { name: '방패병', hp: 170, speed: 50, dmg: 10, cd: 1.3, range: 0,  reward: 14, power: 2,  h: 76, resist: { crossbow: 0.25, eye: 0.4 }, cover: 0.55, trait: '탑 방패: 석궁·눈 포탑 피해 크게 줄임 · 뒤 동료도 가림' },
-    champion: { name: '새벽의 용사', hp: 1900, speed: 46, dmg: 34, cd: 1.0, range: 0, reward: 0,  power: 12, h: 104, boss: true, noSlow: true, trait: '왕좌에 닿으면 즉시 패배!' },
+    champion: { name: '새벽의 용사', hp: 1900, speed: 46, dmg: 34, cd: 1.0, range: 0, reward: 0,  power: 12, h: 104, boss: true, noSlow: true, trait: '왕좌에 닿으면 패배! (1주차만 HP −8)' },
   },
   // 초반은 완만, 후반은 가파르게 (R1 시뮬로 정함)
-  hpMult: d => 1 + 0.2 * (d - 1) + 0.11 * (d - 1) * (d - 1),   // AAA-c1 #1: 4~6일째에도 새는 용사가 있게 (전엔 7일째 보스 한 방뿐)   // QA6 난이도
+  hpMult: d => 1 + 0.3 * (d - 1) + 0.12 * (d - 1) * (d - 1),   /* AAA-c2 #2 */   // AAA-c1 #1: 4~6일째에도 새는 용사가 있게 (전엔 7일째 보스 한 방뿐)   // QA6 난이도
 
   // 하루치 용사 목록 (결정적: 같은 날은 늘 같은 구성)
   // 판마다 다른 웨이브: 런 시드 + 날짜로 그날의 「행군 테마」를 뽑는다 (협의체 L3, 상용화 1순위)

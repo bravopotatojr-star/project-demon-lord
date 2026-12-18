@@ -1,10 +1,11 @@
 // ── 7일 주기 반복 (사용자 D-41): 7일째 새벽의 용사를 넘기면 다음 주. 주마다 적이 바뀌고, 우리는 레벨업(축복 1개 선택). SCORE ──
-const WEEK_AFFIX = [   // 2주차부터 하나씩 쌓인다 (5주차 이후엔 처음부터 다시 쌓이며 더 세짐)
-  { name: '횃불 행렬', desc: '용사 이동 +15%', spd: 1.15, col: '#ffb060' },
-  { name: '성수 세례', desc: '치유 +60%', heal: 1.6, col: '#fff2b0' },
-  { name: '철갑 십자군', desc: '받는 피해 -15%', armor: 0.85, col: '#a8c8ff' },
-  { name: '피의 서약', desc: '용사 공격 +25%', dmg: 1.25, col: '#ff7070' },
+const WEEK_AFFIX = [   // 2주차부터 하나씩 쌓인다 (5주차 이후엔 처음부터 다시 쌓이며 더 세짐) — AAA-c2 #7: 숫자 + 행동
+  { id: 'torch', name: '횃불 행렬', desc: '4명마다 횃불잡이 · 그 빛 안의 불 함정 −50%', spd: 1.1, col: '#ffb060' },
+  { id: 'holy', name: '성수 세례', desc: '치유 +60% · 해골병이 다시 일어나지 못한다', heal: 1.6, col: '#fff2b0' },
+  { id: 'iron', name: '철갑 십자군', desc: '5명마다 방패병 · 받는 피해 −15%', armor: 0.85, col: '#a8c8ff' },
+  { id: 'blood', name: '피의 서약', desc: '공격 +15% · HP 30% 아래 용사는 1.6배로 달린다', dmg: 1.15, col: '#ff7070' },
 ];
+function affixOn(id) { const w = G.week || 1; for (let k = 0; k < w - 1; k++) if (WEEK_AFFIX[k % WEEK_AFFIX.length].id === id) return true; return false; }
 const BOONS = [
   { id: 'lord', name: '마왕의 피', desc: '마왕 최대 HP +5, 모두 회복', apply: u => { u.lordMax += 5; G.lordHp = u.lordMax; } },
   { id: 'vault', name: '피의 금고', desc: '밤 수입 +25%', apply: u => { u.income *= 1.25; } },
