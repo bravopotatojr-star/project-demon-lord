@@ -245,7 +245,7 @@ function drawSlots() {
 }
 function drawUnit(s, u, alpha) {
   const fy = s.floor; const facing = -FLOOR_DIR[fy]; // 몬스터는 다가오는 용사 쪽을 본다
-  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.save(); ctx.globalAlpha = alpha * (u.disarmT > 0 ? 0.4 : 1);   // 해체된 함정은 흐리게
   switch (u.type) {
     case 'spike': { const up = u.pop > 0 ? 1 : 0.72;   /* mise-c1 #6: 쉴 때도 이빨이 보이게 (0.45 → 0.72) */
       if (G.phase === 'night') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,176,112,' + (0.55 + 0.25 * Math.sin(G.time * 3 + s.x)) + ')'; for (const dx of [-14, -4, 6, 16]) { ctx.beginPath(); ctx.arc(s.x + dx, s.y - 30 * up, 1.6, 0, 7); ctx.fill(); } ctx.restore(); } { const gl = ctx.createRadialGradient(s.x, s.y - 4, 2, s.x, s.y - 4, 50); gl.addColorStop(0, 'rgba(255,190,120,0.22)'); gl.addColorStop(1, 'rgba(255,190,120,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gl; ctx.fillRect(s.x - 50, s.y - 40, 100, 44); ctx.restore(); } drawSprite('spike', s.x, s.y + 2, 42, false, { squash: up, maxW: 100, light: { k: 0.6, side: -1 }, flash: u.pop > 0.31 ? 0.8 : 0 }); break; }   /* QA6: 줄 선 다리에 가리던 가시 */   // QA2: 밤에 안 보이던 가시 — 발치에 빛, 끝에 테두리 빛

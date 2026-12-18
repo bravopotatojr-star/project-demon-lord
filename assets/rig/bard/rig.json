@@ -1,0 +1,78 @@
+{
+ "w": 520,
+ "h": 876,
+ "joints": {
+  "neck": [
+   244,
+   222
+  ],
+  "sh_b": [
+   234,
+   262
+  ],
+  "el_b": [
+   272,
+   350
+  ],
+  "sh_f": [
+   252,
+   264
+  ],
+  "el_f": [
+   244,
+   368
+  ],
+  "cape": [
+   236,
+   236
+  ],
+  "pelvis": [
+   240,
+   486
+  ],
+  "hip_b": [
+   230,
+   496
+  ],
+  "knee_b": [
+   226,
+   686
+  ],
+  "foot_b": [
+   218,
+   870
+  ],
+  "hip_f": [
+   250,
+   496
+  ],
+  "knee_f": [
+   262,
+   686
+  ],
+  "foot_f": [
+   268,
+   870
+  ],
+  "skirt": [
+   240,
+   470
+  ]
+ },
+ "weapon": "none",
+ "order": [
+  "arm_b_up",
+  "arm_b_lo",
+  "thigh_b",
+  "shin_b",
+  "cape",
+  "torso",
+  "head",
+  "thigh_f",
+  "shin_f",
+  "skirt",
+  "arm_f_up",
+  "arm_f_lo"
+ ],
+ "notes": "Bard (D-50 cycle 2): tall thin minstrel, wide brim hat with curling feather plume, short cape + long fringed scarf trailing (cape), dagged tunic hem (skirt), pointed curled shoes; lute across the body (on the torso: pear bowl, neck forward-up, bent pegbox), back hand frets the neck, front hand strums; lute strings pale gold #ffe2a0 + glow = the only colour. Does not fight (weapon none). Canvas 876 at 12 px/unit: use h 73."
+}

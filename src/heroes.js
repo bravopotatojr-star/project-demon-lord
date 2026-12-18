@@ -17,7 +17,7 @@ function heroTargets(h, d) {
   return { block, target };
 }
 function heroStrike(h, d, slot) {
-  const u = slot.unit; if (!u || u.dead) return;
+  const u = slot && slot.unit; if (!u || u.dead) return;
   const mdmg = (d.range && u.type === 'golem' ? d.dmg * DATA.monsterRules.golemRangedResist : d.dmg) * (G.hm ? G.hm.dmg : 1) * (h.elite ? h.elite.dmg : 1) * (h.isCrowd ? 0.5 : 1);   // 둘째 줄은 어깨 너머라 절반
   if (mdmg < d.dmg && !u.resShown) { u.resShown = true; floatText(slot.x, slot.y - 110, '돌 피부!', '#a8c8ff'); }
   u.hp -= mdmg; u.hurt = 0.15; u.x = slot.x; fxHit(u, 3, 5 * h.dir, 0, 5);
@@ -25,6 +25,11 @@ function heroStrike(h, d, slot) {
   else { sfx(u.type === 'golem' ? 'hit_stone' : 'hit_bone', { x: slot.x }); fxHit(h, 2); }   // 재질별 타격음
   burst(slot.x, slot.y - 35, '#ddd', 4, 80);
   if (u.hp <= 0) { u.dead = true; u.deadT = 0; u.hp = 0; fxHit(u, 5, 10 * h.dir, 0, 8); fxTrauma(u.type === 'golem' ? 0.25 : 0.12); sfx('mon_die'); burst(slot.x, slot.y - 30, '#9a9a9a', 20, 170); maybeSplitBlade(slot, u); }
+}
+function bardAura(h) {   // D-50 2회차: 음유시인 노래 — 같은 층 160px 안 용사 +25%
+  if (h.type === 'bard' || h.floor < 0) return 1;
+  for (const b of G.heroes) if (b.type === 'bard' && !b.dead && b.floor === h.floor && Math.abs(b.x - h.x) < DATA.heroes.bard.aura.r) return DATA.heroes.bard.aura.spd;
+  return 1;
 }
 function heroReachThrone(h, d) {
   h.dead = true; h.reached = true; G.leaks = G.leaks || {}; G.leaks[h.type] = (G.leaks[h.type] || 0) + 1;
@@ -79,10 +84,16 @@ function updateHeroes(dt) {
     }
     if (target && h.atkCd <= 0) { h.atkCd = d.cd; h.atkT = 0; h.atkSlot = target; h.state = 'attack'; h.moving = false; continue; }
     if (block || (d.range && target)) { h.state = 'hold'; h.moving = false; continue; }
+    // D-50 2회차: 공병 — 바닥 함정 앞에서 멈춰 해체한다
+    if (d.disarm && h.floor >= 0 && !(h.stunT > 0)) {
+      if (h.workT > 0) { h.workT -= dt; h.moving = false; h.state = 'attack'; if (h.workT <= 0 && h.workSlot && h.workSlot.unit) { h.workSlot.unit.disarmT = d.disarm; floatText(h.workSlot.x, h.workSlot.y - 70, '해체!', '#ffb040'); sfx('hit_metal'); burst(h.workSlot.x, h.workSlot.y - 10, '#ffb040', 8, 90); h.workSlot = null; } continue; }
+      const tg = G.slots.find(s => s.floor === h.floor && s.kind === 'floor' && s.unit && /^(spike|fire)$/.test(s.unit.type) && !s.unit.sapped && Math.abs(s.x - h.x) < 26);
+      if (tg) { tg.unit.sapped = true; h.workT = 1.4; h.workSlot = tg; h.bubble = { text: pick(['어디 보자…', '딸깍.', '이건 쉽지.', '선 하나만 끊으면…']), t: 1.4 }; h.moving = false; continue; }
+    }
     // 이동: 히트스톱 중엔 그 자리 (미끄러짐 방지)
     if (h.hsSim > 0) { h.hsSim -= dt; h.moving = false; continue; }   // 시뮬 시간 기준(시뮬·배속에서도 끝남)
     const slowF = (h.slowT > 0 && !d.noSlow) ? (1 - h.slow) : 1;
-    const v = (h.rush || (h.slipT > 0 ? 0.6 : 1)) * d.speed * slowF * (G.hm ? G.hm.spd : 1) * (h.sv || 1) * emptyRush(h);   // QA: 빈 층은 서둘러 지나간다 (볼거리 없는 34초 줄이기)
+    const v = (h.rush || (h.slipT > 0 ? 0.6 : 1)) * d.speed * slowF * (G.hm ? G.hm.spd : 1) * (h.sv || 1) * emptyRush(h) * bardAura(h);   // QA: 빈 층은 서둘러 지나간다 (볼거리 없는 34초 줄이기)
     if (h.qi >= 2 && !(h.slipT > 0) && h.floor >= 0 && !d.boss && !h.elite) { h.jamT = (h.jamT || 0) + dt; if (h.jamT > 1.5) { h.jamT = 0; h.slipT = 1.4;   /* FUN-c1 #1: 몬스터 하나가 막는 건 2명까지 — 나머지는 비집고 아래층으로 */ h.bubble = h.bubble || { text: pick(['비켜!', '먼저 간다!', '틈이 있다!']), t: 1.4 }; } } else if (!(h.slipT > 0)) h.jamT = 0;   // QA5: 1층 정체(24명) — 넷째부터는 4초 뒤 비집고 지나간다
     const maxS = me && !(h.slipT > 0) ? me.s - (me.moving ? HERO_GAP : (h.gapR || (h.gapR = 28 + Math.random() * 12))) : Infinity;   /* QA6: 20px 클론 울타리 → 28~40 */   // QA2: 앞사람이 막혀 서면 바짝 붙어 같이 싸운다 (한 줄 13명 정체 풀기)
     const ns = Math.min(h.s + v * dt, Math.max(h.s, maxS));

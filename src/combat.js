@@ -28,7 +28,7 @@ function startDay() {
 function startNight() {
   G.day++;
   if (G.phase === 'day' && G.screen === 'play' && !Object.keys(G.leaks || {}).length) { const b = 50 * (G.week || 1); G.score = (G.score || 0) + b; G.texts.push({ x: 640, y: 150, msg: '완벽한 방어! 샌 용사 0 — 점수 +' + b, color: '#c8b0ff', t: 2.4 }); }   // FUN-c1 #8
-  G.phase = 'night'; G.phaseT = 0; G.stompArmed = false; G.slots.forEach(s => { if (s.unit) s.unit.hurt = 0; });   /* FUN-c1 버그 b: 밤새 하얗게 남던 몬스터 */ G.risen = []; if (G.goreS) Object.assign(G.goreS, { blood: [], stains: [], slices: [], swallows: [], blades: [] }); G.cameos = []; G.fog = null; G.filmT = 1.2; sfx('reel_flicker');
+  G.phase = 'night'; G.phaseT = 0; G.stompArmed = false; G.slots.forEach(s => { if (s.unit) { s.unit.hurt = 0; s.unit.sapped = false; s.unit.disarmT = 0; } });   /* FUN-c1 버그 b: 밤새 하얗게 남던 몬스터 */ G.risen = []; if (G.goreS) Object.assign(G.goreS, { blood: [], stains: [], slices: [], swallows: [], blades: [] }); G.cameos = []; G.fog = null; G.filmT = 1.2; sfx('reel_flicker');
   const ransom = DATA.prison.ransom * G.prisoners.length;
   const inc = Math.round((DATA.nightIncome(G.day - 1) * (1 + 0.25 * ((G.week || 1) - 1)) + ransom) * (G.up ? G.up.income : 1));   // QA: 주차마다 수입 +35% (용사 HP 곡선에 맞춤)
   if (G.up && G.up.regen) G.lordHp = Math.min(G.up.lordMax, G.lordHp + G.up.regen);
@@ -206,6 +206,7 @@ function update(dt) {
   // 함정·터렛·몬스터 (+ 닥터가 일으킨 해골병)
   for (const s of allSlots()) {
     const u = s.unit; if (!u) continue; SFX_POS = { x: s.x, f: s.floor };
+    if (u.disarmT > 0) { u.disarmT -= dt; if (u.disarmT <= 0) floatText(s.x, s.y - 60, '다시 작동', '#c8b0ff'); continue; }   // 공병이 해체한 함정
     const st = DATA.stat(u.type, u.lv);
     u.cd -= dt; if (u.hurt) u.hurt = Math.max(0, u.hurt - dt);
     const hs = heroesOnFloor(s.floor);

@@ -1,0 +1,78 @@
+{
+ "w": 580,
+ "h": 800,
+ "joints": {
+  "neck": [
+   350,
+   262
+  ],
+  "sh_b": [
+   322,
+   296
+  ],
+  "el_b": [
+   344,
+   386
+  ],
+  "sh_f": [
+   340,
+   300
+  ],
+  "el_f": [
+   372,
+   398
+  ],
+  "cape": [
+   300,
+   280
+  ],
+  "pelvis": [
+   250,
+   464
+  ],
+  "hip_b": [
+   238,
+   472
+  ],
+  "knee_b": [
+   252,
+   630
+  ],
+  "foot_b": [
+   232,
+   794
+  ],
+  "hip_f": [
+   262,
+   472
+  ],
+  "knee_f": [
+   302,
+   624
+  ],
+  "foot_f": [
+   294,
+   794
+  ],
+  "skirt": [
+   266,
+   456
+  ]
+ },
+ "weapon": "mace",
+ "order": [
+  "arm_b_up",
+  "arm_b_lo",
+  "thigh_b",
+  "shin_b",
+  "cape",
+  "torso",
+  "head",
+  "thigh_f",
+  "shin_f",
+  "skirt",
+  "arm_f_up",
+  "arm_f_lo"
+ ],
+ "notes": "Sapper (D-50 cycle 2): hunched dungeon engineer under a huge round pack (cape: pack, shovel, pickaxe, mallet, rope, and a lantern on a hooked pole arcing over the cap; amber glass + glow = the only warm light), leather cap with goggles, long nose and beard, tool belt, leather apron (skirt), long iron prybar through both hands (arm_f_lo, prying swing = mace). Canvas 800 at 12 px/unit: use h 67."
+}

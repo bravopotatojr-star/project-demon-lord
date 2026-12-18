@@ -45,6 +45,8 @@ const DATA = {
     villager: { name: '성난 농부', hp: 34, speed: 66, dmg: 5, cd: 1.1, range: 0,  reward: 4,  power: 1,  h: 66, mob: true, trait: '쇠스랑 든 마을 사람: 약하지만 떼로 온다' },   // D-52 사용자: 처음엔 동네 사람들이
     torchbearer: { name: '횃불잡이', hp: 40, speed: 62, dmg: 6, cd: 1.1, range: 0, reward: 5,  power: 1,  h: 78, mob: true, resist: { fire: 0.5 }, trait: '횃불: 불꽃 함정 피해 절반' },
     rogue:    { name: '도적',     hp: 46,  speed: 104, dmg: 8, cd: 0.7, range: 0,   reward: 10, power: 1,  h: 68, dodge: 1, steal: 25, trait: '그림자 걸음: 첫 함정 피함 · 왕좌에 닿으면 25G 훔침' },   // D-50 1바퀴
+    sapper:   { name: '공병',     hp: 72,  speed: 64, dmg: 6,  cd: 1.2, range: 0,   reward: 12, power: 1,  h: 67, disarm: 6, trait: '해체: 바닥 함정 앞에서 1.4초 멈춰 6초 동안 끈다 (함정마다 하루 한 번)' },
+    bard:     { name: '음유시인', hp: 60,  speed: 62, dmg: 0,  cd: 1.0, range: 0,   reward: 14, power: 1,  h: 73, aura: { r: 160, spd: 1.25 }, trait: '노래: 같은 층 160px 안의 용사가 25% 빨라진다 · 싸우지 않는다' },
     shieldbearer: { name: '방패병', hp: 170, speed: 50, dmg: 10, cd: 1.3, range: 0,  reward: 14, power: 2,  h: 76, resist: { crossbow: 0.25, eye: 0.4 }, cover: 0.55, trait: '탑 방패: 석궁·눈 포탑 피해 크게 줄임 · 뒤 동료도 가림' },
     champion: { name: '새벽의 용사', hp: 1900, speed: 46, dmg: 34, cd: 1.0, range: 0, reward: 0,  power: 12, h: 104, boss: true, noSlow: true, trait: '왕좌에 닿으면 즉시 패배!' },
   },
@@ -62,6 +64,8 @@ const DATA = {
     { id: 'arcane',  name: '마도 폭풍',     w: { warrior: 2, archer: 1, cleric: 1, mage: 5 } },
     { id: 'mob',     name: '성난 마을 사람들', w: { villager: 3, torchbearer: 2 }, need: 'villager', mob: true },
     { id: 'shadows', name: '그림자 습격',   w: { warrior: 2, archer: 1, rogue: 5 }, need: 'rogue' },
+    { id: 'sabotage', name: '해체 작업조',   w: { sapper: 4, warrior: 2, archer: 2 }, need: 'sapper' },
+    { id: 'song', name: '행진곡',        w: { bard: 2, warrior: 3, rogue: 2, archer: 1 }, need: 'bard' },
     { id: 'bulwark', name: '방패의 벽',     w: { shieldbearer: 3, archer: 3, cleric: 2, mage: 1 }, need: 'shieldbearer' },
   ],
   mobDay(d, wk) { return (wk || 1) === 1 && d <= 3 && DATA.heroReady('villager'); },   // D-52: 1주차 1~3일은 동네 사람들이 먼저
@@ -69,7 +73,7 @@ const DATA = {
     if (seed != null && this.mobDay(d, wk)) return this.waveThemes.find(t => t.id === 'mob');
     if (seed == null || d <= 1) return this.waveThemes[0];
     const r = DATA.rng(seed * 31 + d * 7919)();
-    const ok = this.waveThemes.filter(t => (t.id !== 'vigil' || d >= 3) && (t.id !== 'arcane' || d >= 4) && (t.id !== 'shadows' || d >= 3) && (t.id !== 'bulwark' || d >= 5) && (!t.need || DATA.heroReady(t.need)) && !t.mob);
+    const ok = this.waveThemes.filter(t => (t.id !== 'vigil' || d >= 3) && (t.id !== 'arcane' || d >= 4) && (t.id !== 'shadows' || d >= 3) && (t.id !== 'bulwark' || d >= 5) && (t.id !== 'sabotage' || d >= 4) && (t.id !== 'song' || d >= 5) && (!t.need || DATA.heroReady(t.need)) && !t.mob);
     return ok[Math.floor(r * ok.length)];
   },
   heroReady(t) { return typeof IMG === 'undefined' || typeof document === 'undefined' || !document.createElement || !!(IMG[t] && IMG[t].ok) || !!(typeof RIGS !== 'undefined' && RIGS[t]); },   // 새 적은 그림이 들어온 뒤에만 나온다
@@ -80,7 +84,7 @@ const DATA = {
       for (let i = 0; i < n; i++) list.push(d === 3 && i % 2 === 1 ? (rnd() < 0.6 ? 'warrior' : 'archer') : (rnd() < 0.6 ? 'villager' : 'torchbearer'));
       return list;
     }
-    const allowed = { warrior: 1, archer: 2, cleric: 3, mage: 4, rogue: 3, shieldbearer: 5, villager: 1, torchbearer: 1 };
+    const allowed = { warrior: 1, archer: 2, cleric: 3, mage: 4, rogue: 3, shieldbearer: 5, villager: 1, torchbearer: 1, sapper: 4, bard: 5 };
     // 1~2일은 한 명 적게, 4일째부터 하루 2명씩 더
     const n = 3 + d * 2 - (d <= 2 ? 1 : 0) + Math.max(0, d - 3) * 2;
     const list = [];
@@ -131,6 +135,8 @@ const DATA = {
     torchbearer: ['불을 붙여라!', '어둠 따위 무섭지 않아… 아마도.', '횃불을 높이 들어!'],
     rogue:    ['쉿… 금고는 어디지?', '함정? 나한텐 안 통해.', '왕좌 밑에 금화가 있다던데.'],
     shieldbearer: ['방패 뒤로 붙어!', '화살쯤이야.', '한 걸음씩, 천천히.'],
+    sapper: ['함정은 내게 맡겨.', '설계가 엉망이군.', '나사 하나만 풀면…'],
+    bard: ['라~ 용사들의 노래를!', '박자 맞춰, 진군!', '이 곡은 마왕을 위한 진혼곡~'],
     archer:   ['조용히… 조용히…', '저 눈, 날 보고 있어?', '화살 몇 개 남았지?'],
     mage:     ['이 던전, 냄새가 지독하군.', '함정 따위 다 보인다!', '마나가… 부족해…'],
     cleric:   ['다들 다치지 마세요~', '빛이 함께하길!', '저 치료 말고도 할 줄 알아요!'],
