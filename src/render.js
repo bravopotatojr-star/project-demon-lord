@@ -422,14 +422,14 @@ function drawHud() {
     const ih = { spike: 26, fire: 40, crossbow: 36, eye: 36, skeleton: 44, golem: 44, tentacle: 40 }[it.id];
     if (it.id === 'tentacle' && !(IMG.icon_tentacle && IMG.icon_tentacle.ok)) { ctx.save(); ctx.translate(ix, y + 42); ctx.scale(0.7, 0.7); ctx.translate(-ix, -(y + 42)); crackShape(ix, y + 42, 5, G.time); drawTentacle(ix, y + 30, ix + 16, y + 20, 4, 4, 0); drawTentacle(ix, y + 54, ix - 16, y + 62, 4, 4, 2); ctx.restore(); }
     drawSprite(it.id, ix, y + 42 + ih * 0.85 / 2, ih * 0.85, false, { eye: '#50ff80', maxW: 38 }); ctx.restore(); }
-    ctx.textAlign = 'left'; ctx.fillStyle = '#e9dcc0'; ctx.font = (ctx.measureText(it.name).width > UI.cardW - 54 ? 'bold 11px ' : 'bold 12px ') + FONT; ctx.font = 'bold ' + (it.name.length > 5 ? 11 : 12) + 'px ' + FONT; ctx.fillText(it.name, x + 46, y + 26);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#e9dcc0'; ctx.font = (ctx.measureText(it.name).width > UI.cardW - 54 ? 'bold 11px ' : 'bold 12px ') + FONT; ctx.font = 'bold ' + (it.name.length > 5 ? 11 : 12) + 'px ' + FONT; ctx.fillText(it.name, x + 46, y + 26, UI.cardW - 50);
     const pr = DATA.price(it, G.slots);
     ctx.fillStyle = G.gold >= pr ? '#ffd36b' : '#a05050'; ctx.font = 'bold 15px ' + FONT; ctx.fillText(pr + ' G' + (pr > it.cost ? ' ▲' : ''), x + 48, y + 48);
-    ctx.fillStyle = '#a69eb4'; ctx.font = '12px ' + FONT; ctx.fillText('[' + (i + 1) + '] ' + (it.slot === 'wall' ? '벽 칸' : '바닥 칸'), x + 48, y + 70);
+    ctx.fillStyle = '#a69eb4'; ctx.font = '12px ' + FONT; ctx.fillText(G.touch ? (it.slot === 'wall' ? '벽' : '바닥') : '[' + (i + 1) + '] ' + (it.slot === 'wall' ? '벽 칸' : '바닥 칸'), x + 48, y + 72, UI.cardW - 50);
   });
   if (G.phase === 'day') { ctx.fillStyle = 'rgba(6,4,12,0.55)'; ctx.fillRect(UI.cardX(0) - 4, UI.shopY - 4, UI.cardX(DATA.shop.length - 1) + UI.cardW - UI.cardX(0) + 8, UI.cardH + 8); }   // QA2: 낮엔 살 수 없으니 상점을 어둡게
   // 정보 패널
-  const P = UI.info; infoBtns = [];
+  const P = UI.info; infoBtns = []; ctx.save(); ctx.beginPath(); ctx.rect(P.x, P.y, P.w, P.h); ctx.clip();   // 큰 글씨(터치)에서도 패널 밖으로 넘치지 않게
   if (!draw9('ui_panel', P.x, P.y, P.w, P.h)) { ctx.fillStyle = '#120e19'; roundRect(P.x, P.y, P.w, P.h, 8); ctx.fill(); }
   const s = G.slots[G.cursor]; ctx.textAlign = 'left';
   if (s && s.unit) {
@@ -438,24 +438,25 @@ function drawHud() {
     if (night) {
       const canUp = u.lv < (( G.week || 1) < 2 ? 3 : DATA.maxLv); const c = canUp ? DATA.upgradeCost(it.cost, u.lv) : 0;
       const b1 = { x: P.x + 8, y: P.y + 36, w: 116, h: 40, fn: () => upgrade(s) };
-      const b2 = { x: P.x + 130, y: P.y + 36, w: 98, h: 40, fn: () => sell(s) };
-      btn(b1, canUp ? '강화 ' + c + 'G' : '최고 레벨', canUp && G.gold >= c, '[U / X버튼]');
-      btn(b2, '판매 +' + Math.floor(u.invested / 2), true, '[X키 / Y버튼]');
+      const b2 = { x: P.x + 130, y: P.y + 36, w: 98, h: 40, fn: () => sell(s), sell: true };
+      btn(b1, canUp ? '강화 ' + c + 'G' : '최고 레벨', canUp && G.gold >= c, G.touch ? '' : '[U / X버튼]');
+      btn(b2, G.touch && typeof TOUCH !== 'undefined' && TOUCH.sellArm === G.cursor ? '정말 판매?' : '판매 +' + Math.floor(u.invested / 2), true, G.touch ? '' : '[X키 / Y버튼]');
       infoBtns.push(b1, b2);
     } else { ctx.fillStyle = '#8a7fa0'; ctx.font = '13px ' + FONT; fillWrap(it.desc, P.x + 10, P.y + 46, 212, 15); }
   } else {
     const it = DATA.shop[G.shopSel];
     ctx.fillStyle = '#eee'; ctx.font = 'bold 15px ' + FONT; ctx.fillText(it.name, P.x + 10, P.y + 22);
     ctx.fillStyle = '#b8aacc'; ctx.font = '13px ' + FONT; fillWrap(it.desc, P.x + 10, P.y + 40, 212, 15);
-    ctx.fillStyle = '#8a7fa0'; ctx.fillText(night ? '클릭 / Enter / A로 배치' : '밤에 배치할 수 있어요', P.x + 10, P.y + 74);
+    ctx.fillStyle = '#8a7fa0'; if (!G.touch) ctx.fillText(night ? '클릭 / Enter / A로 배치' : '밤에 배치할 수 있어요', P.x + 10, P.y + 74);
   }
+  ctx.restore();
   // 낮 시작 버튼
   const B = UI.btn; const hover = inRect(mouse.x, mouse.y, B);
   if (night) {
     if (draw9('ui_panel', B.x, B.y, B.w, B.h, hover ? 1.5 : 1.15)) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = hover ? '#d89a3a' : '#a86a1a'; roundRect(B.x + 4, B.y + 4, B.w - 8, B.h - 8, 8); ctx.fill(); ctx.restore(); }
     else { ctx.fillStyle = hover ? '#c98a2a' : '#a86a1a'; roundRect(B.x, B.y, B.w, B.h, 10); ctx.fill(); }
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = 'bold 18px ' + FONT; ctx.fillText('☀ 해 뜨게 하기', B.x + B.w / 2, B.y + 38);
-    ctx.font = '12px ' + FONT; ctx.fillStyle = '#ffe9c0'; ctx.fillText('Space / Start', B.x + B.w / 2, B.y + 62);
+    ctx.font = '12px ' + FONT; ctx.fillStyle = '#ffe9c0'; ctx.fillText(G.touch ? '눌러서 시작' : 'Space / Start', B.x + B.w / 2, B.y + 62);
   } else {
     const S = UI.stompBtn, P2 = UI.speedBtn;
     if (draw9('ui_panel', S.x, S.y, S.w, S.h, G.stompArmed ? 1.5 : G.stompReady ? 1.15 : 0.7)) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = G.stompArmed ? '#d04030' : G.stompReady ? '#9a3028' : '#5a5068'; roundRect(S.x + 4, S.y + 4, S.w - 8, S.h - 8, 8); ctx.fill(); ctx.restore(); } else { ctx.fillStyle = G.stompArmed ? '#c03020' : G.stompReady ? '#7a2018' : '#2a2238'; roundRect(S.x, S.y, S.w, S.h, 10); ctx.fill(); }
@@ -505,12 +506,14 @@ function drawTitle() {
   const bg = ctx.createLinearGradient(0, 500, 0, H); bg.addColorStop(0, 'rgba(0,0,0,0)'); bg.addColorStop(0.3, 'rgba(0,0,0,0.78)'); bg.addColorStop(1, 'rgba(0,0,0,0.9)');
   ctx.fillStyle = bg; ctx.fillRect(0, 500, W, H - 500);
   const a = 0.6 + Math.sin(G.time * 4) * 0.4; ctx.globalAlpha = a;
-  ctx.font = 'bold 26px ' + FONT; ctx.fillStyle = '#fff'; ctx.fillText('클릭 / Enter / A 버튼으로 시작', 640, 560); ctx.globalAlpha = 1;
+  ctx.font = 'bold 26px ' + FONT; ctx.fillStyle = '#fff'; ctx.fillText(G.touch ? '화면을 눌러 시작' : '클릭 / Enter / A 버튼으로 시작', 640, 560); ctx.globalAlpha = 1;
   if (typeof bestScore === 'function' && (bestScore() || souls())) { ctx.font = 'bold 18px ' + FONT; ctx.fillStyle = '#ffe9a8'; ctx.fillText('BEST ' + bestScore() + '   ·   모은 영혼 ' + souls(), 640, 592); }
   ctx.font = '15px ' + FONT; ctx.fillStyle = '#b8aacc';
   ctx.fillText('🌙 밤: 상점에서 함정·터렛·몬스터를 사서 배치   ☀ 낮: 용사들의 침공을 지켜보기', 640, 618);
+  if (G.touch) { ctx.fillText('카드를 칸으로 끌어 놓기 · 칸을 두 번 눌러 설치 · 길게 눌러 정보 · 발구르기 버튼 → 층 누르기', 640, 650); }
+  else {
   ctx.fillText('마우스 · 방향키/WASD + Enter · 1~7 고르기 · U 강화 · X 판매 · Space 해 뜨게 · T 발구르기 · F 배속 · P 멈춤 · G 피 · M 소리', 640, 644);
-  ctx.fillText('게임패드: 십자키 이동 · A 배치/강화 · X 강화 · Y 판매 · LB/RB 고르기 · Start 해 뜨게 · Select 배속', 640, 660);
+  ctx.fillText('게임패드: 십자키 이동 · A 배치/강화 · X 강화 · Y 판매 · LB/RB 고르기 · Start 해 뜨게 · Select 배속', 640, 660); }
 }
 function drawEnd() {
   const win = G.screen === 'victory';
@@ -567,7 +570,7 @@ function render() {
   ctx.save();
   if (G.zoomFx) { const z = G.zoomFx, u = z.t / z.dur, k = 1 + (z.k - 1) * (u < 0.12 ? u / 0.12 : (1 - (u - 0.12) / 0.88) ** 2); ctx.translate(z.x, z.y); ctx.scale(k, k); ctx.translate(-z.x, -z.y); }
   const tr = (G.trauma || 0) ** 2; if (tr > 0) ctx.translate((Math.random() * 2 - 1) * 14 * tr, (Math.random() * 2 - 1) * 14 * tr);
-  if (G.screen === 'title') { drawTitle(); ctx.restore(); return; }
+  if (G.screen === 'title') { drawTitle(); ctx.restore(); if (typeof drawTouchOverlay === 'function') drawTouchOverlay(); return; }
   drawWorld(); drawGoreBack(); drawMeltPools(); drawEyes(); drawSlots(); drawCage(); drawLord(); drawFeed(); drawCaptures(); drawBossIntro(); drawHeroes(); drawCameos(); drawGoreFront(); drawGlimpse(); drawShots(); drawWorldFront();
   ctx.restore();
   drawHud();
@@ -577,6 +580,7 @@ function render() {
   if (G.whiteF > 0) { const k = Math.min(1, G.whiteF / 6); const fx = G.bossKillAt ? G.bossKillAt.x : 640, fy2 = G.bossKillAt ? G.bossKillAt.y : 360; const g = ctx.createRadialGradient(fx, fy2, 40, fx, fy2, 760); g.addColorStop(0, 'rgba(255,248,225,' + 0.55 * k + ')'); g.addColorStop(1, 'rgba(255,230,190,' + 0.12 * k + ')'); ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = g; ctx.fillRect(0, SKY_H, W, 618 - SKY_H); ctx.restore(); }   // QA: HUD까지 덮는 70% 흰 판 대신 세상에만 퍼지는 빛
   if (G.screen === 'victory' || G.screen === 'defeat') drawEnd();
   if (G.screen === 'boon') drawBoon();
+  if (typeof drawTouchOverlay === 'function') drawTouchOverlay();
 }
 
 

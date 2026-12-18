@@ -10,11 +10,12 @@ window.addEventListener('error', e => { window.__lastError = String(e.message ||
 
 // ---------- 화면 맞추기 ----------
 function fit() {
-  const s = Math.min(innerWidth / W, innerHeight / H);
+  const sab = (document.getElementById('sab') || {}).offsetHeight || 0;   // 아이폰 홈 막대 여백
+  const s = Math.min(innerWidth / W, (innerHeight - sab) / H);
   cv.style.width = (W * s) + 'px';
   cv.style.height = (H * s) + 'px';
 }
-addEventListener('resize', fit); fit();
+addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 120)); if (window.visualViewport) visualViewport.addEventListener('resize', fit); fit();
 
 // ---------- 에셋 ----------
 const IMG = {};
@@ -56,7 +57,7 @@ function audInit() {
   for (const n of SFX_NAMES) { load(n, 'assets/sfx/' + n + '.mp3'); if (SFX_VAR.includes(n)) for (let i = 1; i <= 3; i++) load(n + '_' + i, 'assets/sfx/' + n + '_' + i + '.mp3'); }
   return ac;
 }
-if (typeof window !== 'undefined' && window.addEventListener) ['pointerdown', 'keydown'].forEach(e => window.addEventListener(e, () => { const ac = audInit(); if (ac && ac.state !== 'running') ac.resume(); }));
+if (typeof window !== 'undefined' && window.addEventListener) ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(e => window.addEventListener(e, () => { const ac = audInit(); if (ac && ac.state !== 'running') ac.resume(); }));
 const SFX_HI = { boss_enter: 1, boss_fall: 1, stomp_boom: 1, lord_hurt: 1, cage_slam: 1, day_start: 1, night_start: 1, victory: 1, defeat: 1, click: 1, place: 1, upgrade: 1, sell: 1 };
 const SFX_WIN = [];
 function sfx(n, o) {

@@ -115,6 +115,7 @@ const inRect = (x, y, r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y +
 let infoBtns = [];
 cv.addEventListener('mousemove', e => { mouse = toCanvas(e); if (G.stompArmed && mouse.y > SKY_H && mouse.y < 610) G.stompFloor = mouse.y < FLOOR_Y[0] + 8 ? 0 : mouse.y < FLOOR_Y[1] + 8 ? 1 : 2; const s = slotAt(mouse.x, mouse.y); G.hover = s ? s.id : -1; });
 cv.addEventListener('mousedown', e => {
+  if (typeof TOUCH !== 'undefined' && performance.now() - TOUCH.lastT < 900) return;   // 터치 뒤에 따라오는 가짜 마우스 클릭은 무시
   const { x, y } = toCanvas(e);
   if (G.screen === 'boon') { boonRects().forEach((r, i) => { if (inRect(x, y, r)) { G.boonSel = i; pickBoon(i); } }); return; }
   if (G.screen !== 'play') { confirmAction(); return; }
