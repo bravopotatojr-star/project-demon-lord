@@ -4,7 +4,7 @@ const DATA = {
   startGold: 170,
   lordHp: 20,
   days: 7,
-  nightIncome: d => 50 + 10 * d,
+  nightIncome: d => 45 + 8 * d,   // FUN-c1 #2: 돈 조이기 (전 50+10d; 40+7d는 1주차 보스에 너무 빡빡)
 
   // 상점: slot 'floor' = 바닥 칸(함정·몬스터), 'wall' = 벽 칸(터렛)
   shop: [
@@ -100,7 +100,7 @@ const DATA = {
     if (d === 7) list.push('champion');
     return list;
   },
-  spawnGap: 1.7,
+  spawnGap: 1.7, spawnGapEarly: 1.2,   // FUN-c1 #7: 1~3일은 더 빨리 몰려온다
 
   // 포로 우리 (docs/wp/HORROR/spec.md A)
   prison: { chance: 0.50, max: 3, ransom: 12, energy: 3, drainEvery: 60, drainHp: 1, drainTime: 1.6 },   // 사용자: 마왕이 주기적으로 포로의 생기를 빨고, 다 빨린 포로는 해골병이 된다   // 협의체 R3

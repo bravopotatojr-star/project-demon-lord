@@ -64,6 +64,8 @@ function touchTap(x, y) {
   const si = shopIndexAt(x, y);
   if (si >= 0) { G.shopSel = si; TOUCH.pendSlot = -1; sfx('click'); return; }
   if (G.phase === 'night' && inRect(x, y, UI.btn)) { startDay(); return; }
+  if (typeof prisonerClick === 'function' && prisonerClick(x, y)) return;
+  if (G.phase === 'day' && G.time - (G.dayStartT || 0) < 0.5 && inRect(x, y, UI.stompBtn)) return;   /* FUN-c1 버그 a */
   if (G.phase === 'day' && inRect(x, y, UI.stompBtn)) { if (G.stompReady) { G.stompArmed = !G.stompArmed; G.stompFloor = G.slots[G.cursor].floor; if (G.stompArmed) toast('발구를 층을 누르세요'); } else toast('발구르기는 하루에 한 번!'); return; }
   if (G.phase === 'day' && inRect(x, y, UI.speedBtn)) { toggleSpeed(); return; }
   for (const b of infoBtns) if (inRect(x, y, b)) {

@@ -398,8 +398,12 @@ function drawHud() {
   ctx.fillText((G.phase === 'night' ? '🌙 ' : '☀ ') + (G.week || 1) + '주차 ' + G.day + '일째 ' + (G.phase === 'night' ? '밤' : '낮') + '  (' + G.day + '/' + DATA.days + ')', 16, 27);
   ctx.font = 'bold 18px ' + FONT; ctx.fillStyle = '#ffe9c0'; ctx.textAlign = 'left'; ctx.fillText('SCORE ' + (G.score || 0), Math.max(700, 640 + ctx.measureText('💰 ' + G.gold + ' G').width * 0.6 + 24), 27); ctx.font = 'bold 20px ' + FONT;
   ctx.fillStyle = '#ffd36b'; ctx.textAlign = 'center'; ctx.fillText('💰 ' + G.gold + ' G', 640, 27);
+  if (G.phase === 'day' && !G.bellRung && typeof bellAt === 'function' && G.screen === 'play') {   // FUN-c1 #3: 새벽 막대 — 낮 내내 종까지 남은 시간
+    const k = Math.min(1, (G.dayClock || 0) / bellAt()); ctx.fillStyle = 'rgba(10,6,18,0.7)'; ctx.fillRect(440, 44, 400, 6); ctx.fillStyle = k > 0.85 ? '#ffcf70' : '#a88a60'; ctx.fillRect(440, 44, 400 * k, 6);
+    ctx.font = '12px ' + FONT; ctx.fillStyle = '#d8c8a0'; ctx.textAlign = 'right'; ctx.fillText('🔔', 438, 51);
+  }
   if (G.phase === 'day' && G.bellWarn && !G.bellRung) {   // QA7v: 새벽 종 카운트다운 (깜빡임)
-    const left = Math.max(0, Math.ceil(85 - G.dayClock)), on = Math.sin(G.time * 10) > -0.2;
+    const left = Math.max(0, Math.ceil(bellAt() - G.dayClock)), on = Math.sin(G.time * 10) > -0.2;
     ctx.save(); ctx.textAlign = 'center'; ctx.font = 'bold 26px ' + FONT; ctx.fillStyle = 'rgba(10,6,18,0.85)'; roundRect(640 - 92, 50, 184, 40, 10); ctx.fill();
     ctx.strokeStyle = on ? '#ffcf70' : '#7a5a30'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = on ? '#ffd98a' : '#b89060'; ctx.fillText('🔔 새벽 종 ' + left, 640, 79); ctx.restore();
@@ -468,7 +472,7 @@ function drawHud() {
     const S = UI.stompBtn, P2 = UI.speedBtn;
     if (draw9('ui_panel', S.x, S.y, S.w, S.h, G.stompArmed ? 1.5 : G.stompReady ? 1.15 : 0.7)) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = G.stompArmed ? '#d04030' : G.stompReady ? '#9a3028' : '#5a5068'; roundRect(S.x + 4, S.y + 4, S.w - 8, S.h - 8, 8); ctx.fill(); ctx.restore(); } else { ctx.fillStyle = G.stompArmed ? '#c03020' : G.stompReady ? '#7a2018' : '#2a2238'; roundRect(S.x, S.y, S.w, S.h, 10); ctx.fill(); }
     ctx.fillStyle = G.stompReady ? '#fff' : '#777'; ctx.textAlign = 'center'; ctx.font = 'bold 15px ' + FONT; ctx.fillText('발구르기', S.x + S.w / 2, S.y + 30);
-    ctx.font = '12px ' + FONT; ctx.fillStyle = '#ffcfc0'; ctx.fillText(G.stompReady ? '층 기절 · HP-1' : '오늘은 끝', S.x + S.w / 2, S.y + 50); ctx.fillText('T / B버튼', S.x + S.w / 2, S.y + 68);
+    ctx.font = '12px ' + FONT; ctx.fillStyle = '#ffcfc0'; ctx.fillText(G.stompReady ? '층 기절 · ' + (G.stompCh || 0) + '/2' : '충전 ' + (G.stompK || 0) + '/12', S.x + S.w / 2, S.y + 50); ctx.fillText('T / B버튼', S.x + S.w / 2, S.y + 68);
     if (!draw9('ui_panel', P2.x, P2.y, P2.w, P2.h)) { ctx.fillStyle = '#2a2238'; roundRect(P2.x, P2.y, P2.w, P2.h, 10); ctx.fill(); }
     ctx.fillStyle = '#fff'; ctx.font = 'bold 18px ' + FONT; ctx.fillText('×' + G.speed, P2.x + P2.w / 2, P2.y + 40);
     ctx.font = '12px ' + FONT; ctx.fillStyle = '#ccc'; ctx.fillText('F 배속', P2.x + P2.w / 2, P2.y + 62);

@@ -13,6 +13,10 @@ const BOONS = [
   { id: 'tongue', name: '장사꾼의 혀', desc: '상점 가격 -15%', apply: u => { u.price *= 0.85; } },
   { id: 'regen', name: '밤의 재생', desc: '밤마다 마왕 HP +3', apply: u => { u.regen += 3; } },
   { id: 'gold', name: '용의 보물', desc: '지금 골드 +250', apply: u => { G.gold += 250; } },
+  // FUN-c1 #6: 규칙을 바꾸는 축복
+  { id: 'stun', name: '마비의 가시', desc: '가시에 찔린 용사는 0.5초 굳는다', apply: u => { u.spikeStun = true; } },
+  { id: 'captor', name: '간수의 기쁨', desc: '포로 한 명마다 모든 함정 공격력 +8%', apply: u => { u.captor = true; } },
+  { id: 'harvest', name: '피의 수확', desc: '용사를 죽일 때마다 마왕 HP +1 (하루 3번)', apply: u => { u.harvest = true; } },
 ];
 function weekInit() {
   G.week = 1; G.score = 0; G.boonSel = 0; G.boonOpts = null; G.boonsTaken = [];
@@ -32,7 +36,9 @@ function saveBest() { try { if (G.score > bestScore()) { localStorage.setItem('p
 function weekClear() {
   addScore(500); G.weekClearT = 0;
   const pool = BOONS.slice(); G.boonOpts = [];
+  for (const id of ['stun', 'captor', 'harvest']) if ((G.boonsTaken || []).includes(id)) pool.splice(pool.findIndex(b => b.id === id), 1);   // 규칙 축복은 한 번씩만
   while (G.boonOpts.length < (G.boonCards || 3)) G.boonOpts.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  if (G.lordHp <= (G.up ? G.up.lordMax : DATA.lordHp) / 2 && !G.boonOpts.some(b => b.id === 'lord')) G.boonOpts[0] = BOONS[0];   // FUN-c1 #6: HP 절반 이하면 회복 카드를 꼭
   G.boonSel = 0; G.screen = 'boon'; G.endLock = 1.0;
   playVoice('nar_victory', { force: true }); sfx('victory');
   G.lordBubble = { text: G.week + '주를 버텼다! 더 강해져 주마…', t: 5 };
@@ -120,7 +126,7 @@ const CROSS = [
   { name: '용병 해골', desc: '해골병 하나 공짜', apply: () => { G.freeSkel = true; } },
   { name: '검은 미사', desc: '마왕 HP +4 · 골드 -30', apply: () => { G.lordHp = Math.min(G.up.lordMax, G.lordHp + 4); G.gold = Math.max(0, G.gold - 30); } },
   { name: '저주받은 대장간', desc: '함정 하나 무료 강화(가장 싼 것)', apply: () => { const s = G.slots.filter(s => s.unit && !s.unit.maxHp && s.unit.lv < DATA.maxLv).sort((a, b) => a.unit.lv - b.unit.lv)[0]; if (s) { s.unit.lv++; floatText(s.x, s.y - 40, '강화!', '#ffd36b'); } else G.gold += 40; } },
-  { name: '고요한 밤', desc: '아무 일 없음 · 이자를 한 번 더 (최대 +30G)', apply: () => { G.gold += Math.min(30, Math.floor(G.gold * 0.1)); } },
+  { name: '고요한 밤', desc: '아무 일 없음 · 이자를 한 번 더 (최대 +15G)', apply: () => { G.gold += Math.min(15, Math.floor(G.gold * 0.1)); } },
   { name: '공포의 소문', desc: '내일 용사 체력 -15% · 골드 -40', apply: () => { G.gold = Math.max(0, G.gold - 40); G.fearT = G.day; } },
   { name: '도굴된 무덤', desc: '골드 +60 · 내일 정예 +1', apply: () => { G.gold += 60; G.eliteBonus = (G.eliteBonus || 0) + 1; } },
 ];

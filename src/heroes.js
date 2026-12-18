@@ -82,7 +82,7 @@ function updateHeroes(dt) {
     if (h.hsSim > 0) { h.hsSim -= dt; h.moving = false; continue; }   // 시뮬 시간 기준(시뮬·배속에서도 끝남)
     const slowF = (h.slowT > 0 && !d.noSlow) ? (1 - h.slow) : 1;
     const v = (h.rush || (h.slipT > 0 ? 0.6 : 1)) * d.speed * slowF * (G.hm ? G.hm.spd : 1) * (h.sv || 1) * emptyRush(h);   // QA: 빈 층은 서둘러 지나간다 (볼거리 없는 34초 줄이기)
-    if (h.qi >= 3 && !(h.slipT > 0) && h.floor >= 0 && !d.boss && !h.elite) { h.jamT = (h.jamT || 0) + dt; if (h.jamT > 4) { h.jamT = 0; h.slipT = 2.2; h.bubble = h.bubble || { text: pick(['비켜!', '먼저 간다!', '틈이 있다!']), t: 1.4 }; } } else if (!(h.slipT > 0)) h.jamT = 0;   // QA5: 1층 정체(24명) — 넷째부터는 4초 뒤 비집고 지나간다
+    if (h.qi >= 2 && !(h.slipT > 0) && h.floor >= 0 && !d.boss && !h.elite) { h.jamT = (h.jamT || 0) + dt; if (h.jamT > 1.5) { h.jamT = 0; h.slipT = 1.4;   /* FUN-c1 #1: 몬스터 하나가 막는 건 2명까지 — 나머지는 비집고 아래층으로 */ h.bubble = h.bubble || { text: pick(['비켜!', '먼저 간다!', '틈이 있다!']), t: 1.4 }; } } else if (!(h.slipT > 0)) h.jamT = 0;   // QA5: 1층 정체(24명) — 넷째부터는 4초 뒤 비집고 지나간다
     const maxS = me && !(h.slipT > 0) ? me.s - (me.moving ? HERO_GAP : (h.gapR || (h.gapR = 28 + Math.random() * 12))) : Infinity;   /* QA6: 20px 클론 울타리 → 28~40 */   // QA2: 앞사람이 막혀 서면 바짝 붙어 같이 싸운다 (한 줄 13명 정체 풀기)
     const ns = Math.min(h.s + v * dt, Math.max(h.s, maxS));
     const step = ns - h.s;

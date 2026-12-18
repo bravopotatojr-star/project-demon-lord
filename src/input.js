@@ -30,23 +30,21 @@ function confirmAction() {
 // 규칙 비틀기: 마왕 발구르기 — 낮에 한 번, 한 층의 용사 모두 기절 + 피해, 대신 마왕 HP -1
 function stomp(floor) {
   if (G.screen !== 'play' || G.phase !== 'day') return;
-  if (!G.stompReady) { toast('발구르기는 하루에 한 번!'); return; }
-  if (G.lordHp <= 1) { toast('마왕이 너무 지쳤다… (HP 1)'); return; }
-  G.stompReady = false; G.stompArmed = false; G.toast = null;
+  if (!G.stompReady) { toast('발구르기 충전 중 — 용사 ' + (12 - (G.stompK || 0)) + '명 더'); return; }
+  G.stompCh = Math.max(0, (G.stompCh || 0) - 1); G.stompReady = G.stompCh > 0;   // FUN-c1 #4: 충전식, HP 비용 없음 G.stompArmed = false; G.toast = null;
   G.stompWind = { floor, t: 0.2 }; G.lordStomp = 0.45;   // 12프레임 예비동작(마왕이 발을 든다) → 쾅
 }
 function stompImpact(floor) {
-  G.lordHp -= 1; setTimeout(() => { G.lordHit = Math.max(G.lordHit, 0.2); }, 140);   // QA6: 쾅 자세가 빨강에 덮이지 않게 8프레임 뒤
+  /* FUN-c1 #4: HP 비용 없앰 */
   for (const h of G.heroes) if (!h.dead && h.floor === floor) { h.stunT = 3.0; damageHero(h, Math.min(h.maxHp * 0.3, 150)); fxHit(h, 6, 0, -10, 10); }
   fxGlobal(6); fxTrauma(0.6, true); sfx('stomp_boom'); sfx('hit_heavy'); if (!G.stompSaid) { G.stompSaid = true; setTimeout(() => playVoice('nar_stomp'), 600); } fxZoom(1.06, 640, FLOOR_Y[floor] - 60, 0.5);
-  setTimeout(() => sfx('lord_hurt'), 300);
   for (let x = 80; x < 1220; x += 40) G.parts.push({ x, y: FLOOR_Y[floor] - 135, vx: (Math.random() - 0.5) * 40, vy: 60 + Math.random() * 120, t: 0.9, color: '#6a5a50', r: 3 + Math.random() * 4 });
   G.stompFx = { floor, t: 0.5 };
-  setTimeout(() => { G.lordBubble = { text: '…아야. 계획대로다.', t: 2.5 }; playVoice('lord_stomp', { force: true }); }, 500);
+  setTimeout(() => { G.lordBubble = { text: '…쿵. 계획대로다.', t: 2.5 }; playVoice('lord_stomp', { force: true }); }, 500);
 }
 function armOrStomp() {
   if (G.phase !== 'day') return;
-  if (!G.stompReady) { toast('발구르기는 하루에 한 번!'); return; }
+  if (!G.stompReady) { toast('발구르기 충전 중 — 용사 ' + (12 - (G.stompK || 0)) + '명 더'); return; }
   if (!G.stompArmed) { G.stompArmed = true; G.stompFloor = G.slots[G.cursor].floor; toast('↑↓로 층 고르고 다시 T / B로 쾅!'); return; }
   stomp(G.stompFloor);
 }
@@ -124,6 +122,8 @@ cv.addEventListener('mousedown', e => {
   if (inRect(x, y, UI.goreBtn)) { toggleGore(); return; }
   for (let i = 0; i < DATA.shop.length; i++) if (inRect(x, y, { x: UI.cardX(i), y: UI.shopY, w: UI.cardW, h: UI.cardH })) { G.shopSel = i; sfx('click'); return; }
   if (G.phase === 'night' && inRect(x, y, UI.btn)) { startDay(); return; }
+  if (typeof prisonerClick === 'function' && prisonerClick(x, y)) return;
+  if (G.phase === 'day' && G.time - (G.dayStartT || 0) < 0.5 && inRect(x, y, UI.stompBtn)) return;   /* FUN-c1 버그 a: 「해 뜨게 하기」 두 번 탭이 발구르기를 장전 */
   if (G.phase === 'day' && inRect(x, y, UI.stompBtn)) { if (G.stompReady) { G.stompArmed = !G.stompArmed; G.stompFloor = G.slots[G.cursor].floor; if (G.stompArmed) toast('발구를 층을 클릭하세요'); } else toast('발구르기는 하루에 한 번!'); return; }
   if (G.phase === 'day' && inRect(x, y, UI.speedBtn)) { toggleSpeed(); return; }
   for (const b of infoBtns) if (inRect(x, y, b)) { b.fn(); return; }

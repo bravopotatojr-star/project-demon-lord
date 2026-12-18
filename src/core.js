@@ -155,7 +155,7 @@ function newGame() {
     toast: null, lordBubble: { text: '후후… 감히 내 던전에 오겠다고?', t: 4 }, kills: 0, lordHit: 0,
     corpses: [], endT: 0, endReason: '', seed: Math.floor(Math.random() * 1e9),
     prisoners: [], captures: [], eyeFx: [], nightT: 0, lectureT: 0, glimpseT: null, creep: null, creepOld: null, creepFade: 1, eyesNightAt: null, saidEyes: false,
-    hover: -1, stompReady: true, stompArmed: false, freeze: 0, phaseT: 1, endLock: 0,
+    hover: -1, stompReady: true, stompCh: 1, stompK: 0, stompArmed: false, freeze: 0, phaseT: 1, endLock: 0,
   };
   G.cursor = G.slots.findIndex(s => s.floor === 0 && s.kind === 'floor');
   if (typeof weekInit === 'function') weekInit();
