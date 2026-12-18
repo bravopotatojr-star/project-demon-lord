@@ -25,7 +25,7 @@ function weekInit() {
   if (typeof localStorage !== 'undefined') legacyApply();
 }
 function heroMods(w) {
-  const m = { hp: 1 + 0.75 * (w - 1) + 0.15 * (w - 1) * (w - 1), dmg: 1 + 0.15 * (w - 1), spd: 1, armor: 1, heal: 1, col: null, names: [] };
+  const m = { hp: 1 + 0.9 * (w - 1) + 0.15 * (w - 1) * (w - 1), dmg: 1 + 0.15 * (w - 1), spd: 1, armor: 1, heal: 1, col: null, names: [] };
   for (let k = 0; k < w - 1; k++) { const a = WEEK_AFFIX[k % WEEK_AFFIX.length]; if (a.spd) m.spd *= a.spd; if (a.dmg) m.dmg *= a.dmg; if (a.armor) m.armor *= a.armor; if (a.heal) m.heal *= a.heal; m.col = a.col; m.names.push(a.name); }
   m.spd = Math.min(m.spd, 1.6); m.armor = Math.max(m.armor, 0.5);
   return m;
@@ -108,11 +108,11 @@ function maybeElite(h) {
 // ── 판 사이 성장 「마왕의 유산」 (V2R1 게임감독: 판 사이 해금): 판이 끝날 때 SCORE/400 만큼 영혼을 모은다 ──
 const LEGACY = [   // FUN-c1 #8: 유산은 숫자보다 「새 선택지」 — 규칙 축복은 영혼으로 해금된다
   { at: 5, name: '시작 골드 +40', apply: () => { G.gold += 40; } },
-  { at: 12, name: '축복 해금: 피의 수확', unlock: 'harvest', apply: () => {} },
+  { at: 4, name: '축복 해금: 피의 수확', unlock: 'harvest', apply: () => {} },
   { at: 20, name: '마왕 최대 HP +3', apply: () => { G.up.lordMax += 3; G.lordHp = G.up.lordMax; } },
-  { at: 30, name: '축복 해금: 마비의 가시', unlock: 'stun', apply: () => {} },
+
   { at: 40, name: '레벨업 카드 4장', apply: () => { G.boonCards = 4; } },
-  { at: 55, name: '축복 해금: 간수의 기쁨', unlock: 'captor', apply: () => {} },
+  { at: 9, name: '축복 해금: 간수의 기쁨', unlock: 'captor', apply: () => {} },
   { at: 70, name: '첫 밤 무료 해골병', apply: () => { G.freeSkel = true; } },
   { at: 90, name: '발구르기 최대 충전 3', apply: () => { G.stompMax = 3; } },
 ];
@@ -120,7 +120,7 @@ function boonLocked(id) { const L = LEGACY.find(l => l.unlock === id); return !!
 function souls() { try { return +localStorage.getItem('pdl_souls') || 0; } catch (e) { return 0; } }
 function legacyApply() { const s = souls(), on = []; for (const L of LEGACY) if (s >= L.at) { L.apply(); on.push(L.name); } G.legacyOn = on; if (on.length) G.legacyNote = { t: 6 }; }   // QA4: 유산이 적용돼도 아무 표시가 없었다
 function legacyEarn() {
-  if (G.soulsEarned != null) return; G.soulsEarned = Math.floor((G.score || 0) / 400);   // QA4: /150이면 한 판에 유산 전부 해금
+  if (G.soulsEarned != null) return; G.soulsEarned = Math.floor((G.score || 0) / 250);   /* fun-c1v #8: 한 판 약 5 → 8 */   // QA4: /150이면 한 판에 유산 전부 해금
   try { localStorage.setItem('pdl_souls', souls() + G.soulsEarned); } catch (e) {}
 }
 function legacyNext() { const s = souls(); return LEGACY.find(L => s < L.at) || null; }

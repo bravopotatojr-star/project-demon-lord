@@ -56,9 +56,9 @@ function updateFeed(dt) {
 function prisonerClick(x, y) {
   if (G.phase !== 'night' || G.screen !== 'play' || !G.prisoners.length || x < CAGE.x0 - 10 || x > CAGE.x1 + 10 || y < CAGE.y0 - 20 || y > CAGE.y1 + 10) return false;
   const p = G.prisoners.slice().sort((a, b) => Math.abs(CAGE.seats[a.seat] - x) - Math.abs(CAGE.seats[b.seat] - x))[0];
-  if (G.ransomPick !== p) { G.ransomPick = p; toast('한 번 더 누르면 몸값 +25G 받고 풀어 준다 (흡수·해골병 포기)', 2.4); sfx('click'); return true; }
+  if (G.ransomPick !== p) { G.ransomPick = p; toast('한 번 더 누르면 몸값 +' + (35 + 15 * (G.week || 1)) + 'G 받고 풀어 준다 (흡수·해골병 포기)', 2.4); sfx('click'); return true; }
   G.ransomPick = null; G.prisoners = G.prisoners.filter(q => q !== p); G.prisoners.forEach((q, i) => { q.seat = i; });
-  G.gold += 25; floatText(CAGE.seats[0] + 30, 470, '몸값 +25G — 포로를 풀어 줬다', '#ffd36b'); sfx('coin'); G.cageShake = 0.3;
+  const rv = 35 + 15 * (G.week || 1); G.gold += rv; floatText(CAGE.seats[0] + 30, 470, '몸값 +' + rv + 'G — 포로를 풀어 줬다', '#ffd36b');   /* fun-c1v #5: 25G는 지키는 것보다 못했다 */ sfx('coin'); G.cageShake = 0.3;
   G.lordBubble = { text: pick(['돈은 생기보다 오래 가지.', '가라. 가서 소문이나 내라.', '…다음엔 더 비싸게 받겠다.']), t: 2.6 };
   return true;
 }

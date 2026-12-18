@@ -66,7 +66,7 @@ addEventListener('keydown', e => {
   if (G.screen === 'boon') {
     if (k === 'ArrowLeft' || k === 'KeyA') moveCursor(-1, 0); else if (k === 'ArrowRight' || k === 'KeyD') moveCursor(1, 0);
     else if (/^Digit[1-4]$/.test(k) && +k.slice(5) <= G.boonOpts.length) { G.boonSel = +k.slice(5) - 1; pickBoon(G.boonSel); }
-    else if (k === 'Enter' || k === 'Space') confirmAction(); return; }
+    else if (k === 'Enter' || (k === 'Space' && G.choiceKind !== 'cross')) confirmAction(); return; }   /* fun-c1v: 갈림길이 열린 직후의 Space가 1번 카드를 집던 것 */
   if (G.screen !== 'play') { if (k === 'Enter' || k === 'Space') confirmAction(); return; }
   if (G.stompArmed && (k === 'ArrowUp' || k === 'KeyW' || k === 'ArrowDown' || k === 'KeyS')) { G.stompFloor = Math.max(0, Math.min(2, (G.stompFloor ?? 0) + (k === 'ArrowUp' || k === 'KeyW' ? -1 : 1))); G.kbStomp = true; return; }
   if (G.stompArmed && k === 'Enter') { stomp(G.stompFloor); return; }
