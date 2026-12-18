@@ -4,7 +4,7 @@
 const W = 1280, H = 720;
 const cv = document.getElementById('game');
 const ctx = cv.getContext('2d');
-const FONT = '"Malgun Gothic","Apple SD Gothic Neo",sans-serif';
+const FONT = '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Hiragino Sans","Yu Gothic","Meiryo","Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif';   // D-54: 일본어·중국어 글꼴도
 window.__lastError = null;
 window.addEventListener('error', e => { window.__lastError = String(e.message || e); });
 
@@ -161,10 +161,13 @@ const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
 // ---------- 상점·배치 ----------
 function canPlace(slot, item) { return slot && !slot.unit && item.slot === slot.kind; }
+function slotCap() { return 15 + 4 * ((G.week || 1) - 1); }
+function slotsUsed() { return G.slots.filter(s => s.unit && !s.unit.dead).length; }
 function place(slot, item) {
   if (G.phase !== 'night') { toast('낮에는 건설할 수 없어요. 밤을 기다리세요!'); return; }
   if (slot.unit) { return; }
   if (item.slot !== slot.kind) { toast(item.slot === 'wall' ? '터렛은 벽 칸(동그라미)에만!' : '함정·몬스터는 바닥 칸에만!'); sfx('click'); return; }
+  if (slotsUsed() >= slotCap()) { toast('이번 주 설치 한도 ' + slotCap() + '칸 — 강화하거나, 판 칸에 새로 지으세요 (주마다 +4)', 2.6); sfx('click'); return; }   // AAA-c1 #1: 칸을 다 채우는 게 정답이 아니게
   const price = DATA.price(item, G.slots);
   if (G.gold < price) { toast('골드가 모자라요!'); sfx('click'); return; }
   G.gold -= price; if (G.freeSkel && item.id === 'skeleton') G.freeSkel = false;

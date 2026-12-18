@@ -12,7 +12,7 @@ function endGame(kind, reason) {
 }
 function startDay() {
   if (G.phase !== 'night' || G.screen !== 'play') return;
-  G.leaks = {}; G.orgN = 0; G.dayClock = 0; G.bellRung = false; G.bellWarn = false; G.phase = 'day'; G.phaseT = 0; G.stompReady = true; G.stompArmed = false; G.paused = false;
+  G.leaks = {}; G.orgN = 0; G.dayClock = 0; G.bellRung = false; G.bellWarn = false; G.bellDmg = 0; G.phase = 'day'; G.phaseT = 0; G.stompReady = true; G.stompArmed = false; G.paused = false;
   const wk = G.week || 1, P = dayPlan(G.day, wk), wd = P.wd, ws = P.ws;
   G.spawnList = P.list.slice(); for (let i = 0; i < (G.extraHeroes || 0); i++) G.spawnList.push(G.spawnList[i % G.spawnList.length]); G.extraHeroes = 0;
   if (wk === 1 && G.day <= 3) for (let i = 0; i < 0; i++) G.spawnList.push(G.spawnList[i % G.spawnList.length]);   // (보류) QA2: 1주차가 너무 쉬웠다 (마왕 HP 20/20)
@@ -138,7 +138,7 @@ function damageHero(h, dmg, src, fx) {
 function update(dt) {
   updateGore(dt);
   G.time += dt;
-  if (G.toast) { G.toast.t -= dt; if (G.toast.t <= 0) G.toast = null; }
+  if (G.toast && !(typeof VO !== 'undefined' && VO.card && !(G.bellWarn && !G.bellRung && G.phase === 'day'))) { G.toast.t -= dt; if (G.toast.t <= 0) G.toast = null; }
   if (G.lordBubble) { G.lordBubble.t -= dt; if (G.lordBubble.t <= 0) G.lordBubble = null; }
   G.lordHit = Math.max(0, G.lordHit - dt);
   if (G.zoomFx) { G.zoomFx.t += (G.realDt || dt); if (G.zoomFx.t >= G.zoomFx.dur) G.zoomFx = null; }
@@ -174,11 +174,13 @@ function update(dt) {
   // 소환
   if (G.spawnList.length) {
     G.spawnT -= dt;
+    const crowd = G.heroes.filter(h => !h.dead && !h.gone && h.floor === 0).length;   // AAA-c1 #2·#3: 입구 층에 9명 넘으면 잠깐 기다린다 (한 덩어리 정체 줄이기)
+    if (G.spawnT <= 0 && crowd >= 9 && !G.bellRung) G.spawnT = 0.4;
     if (G.spawnT <= 0) { spawnHero(G.spawnList.shift()); G.spawnT = G.day === 1 ? 1.2 : DATA.spawnGap; }
   }
 
   if (G.phase === 'day' && G.screen === 'play') { G.dayClock = (G.dayClock || 0) + dt;
-    if (G.dayClock >= 75 && !G.bellWarn) { G.bellWarn = true; toast('🔔 10초 뒤 새벽 종 — 남은 용사들이 달려온다! 발구르기를 아껴 뒀다면 지금', 3.2); G.lordBubble = { text: '…저 종은 누가 단 거야?', t: 3 }; sfx('click'); }   // QA7: 경고 없는 종은 불공평
+    if (G.dayClock >= 75 && !G.bellWarn) { G.bellWarn = true; toast('🔔 10초 뒤 새벽 종 — 남은 용사들이 달려온다! 발구르기를 아껴 뒀다면 지금', 3.2); G.lordBubble = { text: '…저 종은 누가 단 거야?', t: 10 }; sfx('click'); }   // QA7: 경고 없는 종은 불공평
     if (G.dayClock >= 85 && !G.bellRung) { G.bellRung = true; toast('🔔 새벽 종 — 남은 용사들이 왕좌로 달린다!', 2.6); sfx('cage_slam'); fxTrauma(0.2); }   // QA6: 2~3주차 샌 용사 0명 → 늘어진 낮을 끝내는 압박
   }
   updateCameos(dt);

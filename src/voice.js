@@ -80,16 +80,16 @@ function drawSubtitle() {
   const s = VO.sub; if (!s) return;
   const a = Math.min(1, s.t / 0.15, (s.dur - s.t) / 0.3);
   ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center';
-  ctx.font = 'bold 19px ' + FONT; const w = Math.max(ctx.measureText(s.ko).width, 200) + 40;
+  ctx.font = 'bold 19px ' + FONT; const w = Math.max(ctx.measureText(s.ko).width, ctx.measureText(s.en || '').width * 0.75, 200) + 40;
   ctx.fillStyle = 'rgba(0,0,0,0.62)'; ctx.fillRect(640 - w / 2, 560, w, 50);
   ctx.fillStyle = s.who === 'lord' ? '#ffb0a0' : s.who === 'doctor' ? '#c8f0d8' : s.who === 'ronin' ? '#d0e4ff' : '#f4f0e6';
   ctx.fillText(s.ko, 640, 583);
-  ctx.font = 'italic 13px Georgia, serif'; ctx.fillStyle = 'rgba(230,225,210,0.75)'; ctx.fillText(s.en, 640, 602);
+  ctx.font = 'italic 13px Georgia, serif'; ctx.fillStyle = 'rgba(230,225,210,0.75)'; if (!(typeof I18N !== 'undefined' && I18N.lang === 'en')) ctx.fillText(s.en, 640, 602);   // 영어 화면에선 같은 줄 두 번 안 씀
   ctx.restore();
 }
 // 나레이션: 흑백 무성영화 자막 카드 (하늘 쪽, 장식 테두리, 필름 떨림)
 function drawCard() {
-  const c = VO.card; if (!c) return;
+  const c = VO.card; if (!c) return; if (G.bellWarn && !G.bellRung && G.phase === 'day') return;   // 새벽 종 카운트다운이 먼저
   const a = Math.min(1, c.t / 0.35, (c.dur - c.t) / 0.5); if (a <= 0) return;
   const jx = (Math.random() - 0.5) * 1.5, jy = (Math.random() - 0.5) * 1.5;
   ctx.save(); ctx.globalAlpha = a * (Math.random() < 0.06 ? 0.8 : 1); ctx.translate(jx, jy);

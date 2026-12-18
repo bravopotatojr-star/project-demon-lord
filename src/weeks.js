@@ -129,7 +129,7 @@ function maybeCrossroads() {
   if (G.crossWk !== G.week) { G.crossWk = G.week; G.crossUsed = []; }
   let pool = CROSS.filter(c => !G.crossUsed.includes(c.name)); if (pool.length < 3) pool = CROSS.slice(); G.boonOpts = [];   // QA7: 한 주에 같은 갈림길 두 번 금지
   while (G.boonOpts.length < 3) G.boonOpts.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-  G.boonSel = 0; G.choiceKind = 'cross'; G.screen = 'boon'; G.endLock = 1.0; sfx('organ_sting');
+  G.boonSel = 0; G.choiceKind = 'cross'; G.screen = 'boon'; G.endLock = 1.3;   /* QA7v: 설치 클릭이 카드를 집던 것 */ sfx('organ_sting');
 }
 
 // 패배 원인 한 줄 (V2R2 게임감독 2순위): 오늘 왕좌에 닿은 용사들

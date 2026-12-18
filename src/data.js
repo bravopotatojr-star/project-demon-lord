@@ -30,7 +30,7 @@ const DATA = {
       case 'golem':    return { hp: 308 * m, dmg: 17.6 * m, cd: 1.3 };  // 사용자: +10%
     }
   },
-  upgradeCost: (base, lv) => Math.round(base * [0.9, 1.6, 2.6, 3.6][lv - 1]),   // QA4: Lv4·5 — 칸이 다 찬 2주차부터 골드 쓸 곳
+  upgradeCost: (base, lv) => Math.round(base * [1.3, 2.4, 3.9, 5.4][lv - 1]),   // QA4: Lv4·5 — 칸이 다 찬 2주차부터 골드 쓸 곳
   // 같은 것을 또 사면 비싸짐 (협의체 L3: 한 가지만 도배하는 정답 조합 깨기)
   copyMarkup: 0.08, copyFree: 2,   // 3번째부터 한 개마다 +8%
   price(item, slots) { const n = slots.filter(s => s.unit && s.unit.type === item.id).length; return Math.round(item.cost * (1 + this.copyMarkup * Math.max(0, n - this.copyFree + 1))); },
@@ -49,7 +49,7 @@ const DATA = {
     champion: { name: '새벽의 용사', hp: 1900, speed: 46, dmg: 34, cd: 1.0, range: 0, reward: 0,  power: 12, h: 104, boss: true, noSlow: true, trait: '왕좌에 닿으면 즉시 패배!' },
   },
   // 초반은 완만, 후반은 가파르게 (R1 시뮬로 정함)
-  hpMult: d => 1 + 0.17 * (d - 1) + 0.085 * (d - 1) * (d - 1),   // QA6 난이도
+  hpMult: d => 1 + 0.2 * (d - 1) + 0.11 * (d - 1) * (d - 1),   // AAA-c1 #1: 4~6일째에도 새는 용사가 있게 (전엔 7일째 보스 한 방뿐)   // QA6 난이도
 
   // 하루치 용사 목록 (결정적: 같은 날은 늘 같은 구성)
   // 판마다 다른 웨이브: 런 시드 + 날짜로 그날의 「행군 테마」를 뽑는다 (협의체 L3, 상용화 1순위)

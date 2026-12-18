@@ -58,6 +58,7 @@ function touchTap(x, y) {
       else { G.boonSel = i; G.touchPick = i; sfx('click'); toast('한 번 더 누르면 이 카드를 골라요', 1.4); } });
     return;
   }
+  if (G.screen === 'title' && typeof LANG_BTN !== 'undefined' && inRect(x, y, LANG_BTN)) { cycleLang(1); return; }
   if (G.screen !== 'play') { confirmAction(); return; }
   if (inRect(x, y, UI.goreBtn)) { toggleGore(); return; }
   const si = shopIndexAt(x, y);

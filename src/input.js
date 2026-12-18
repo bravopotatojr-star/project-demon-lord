@@ -64,6 +64,7 @@ addEventListener('keydown', e => {
   if (keys[e.code]) return; keys[e.code] = true;
   const k = e.code;
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(k)) e.preventDefault();
+  if (G.screen === 'title' && k === 'KeyL' && typeof cycleLang === 'function') { cycleLang(e.shiftKey ? -1 : 1); return; }   // D-54: 타이틀에서 L = 언어
   if (G.screen === 'boon') {
     if (k === 'ArrowLeft' || k === 'KeyA') moveCursor(-1, 0); else if (k === 'ArrowRight' || k === 'KeyD') moveCursor(1, 0);
     else if (/^Digit[1-4]$/.test(k) && +k.slice(5) <= G.boonOpts.length) { G.boonSel = +k.slice(5) - 1; pickBoon(G.boonSel); }
@@ -118,6 +119,7 @@ cv.addEventListener('mousedown', e => {
   if (typeof TOUCH !== 'undefined' && performance.now() - TOUCH.lastT < 900) return;   // 터치 뒤에 따라오는 가짜 마우스 클릭은 무시
   const { x, y } = toCanvas(e);
   if (G.screen === 'boon') { boonRects().forEach((r, i) => { if (inRect(x, y, r)) { G.boonSel = i; pickBoon(i); } }); return; }
+  if (G.screen === 'title' && typeof LANG_BTN !== 'undefined' && inRect(x, y, LANG_BTN)) { cycleLang(x < LANG_BTN.x + LANG_BTN.w * 0.75 ? 1 : 1); return; }
   if (G.screen !== 'play') { confirmAction(); return; }
   if (inRect(x, y, UI.goreBtn)) { toggleGore(); return; }
   for (let i = 0; i < DATA.shop.length; i++) if (inRect(x, y, { x: UI.cardX(i), y: UI.shopY, w: UI.cardW, h: UI.cardH })) { G.shopSel = i; sfx('click'); return; }
