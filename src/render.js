@@ -28,6 +28,10 @@ function lightAt(x, floor) {
   return out;
 }
 function torchCarriers(floor) { return G.heroes.filter(h => h.type === 'torchbearer' && h.floor === floor && !h.dead).slice(0, 4).map(h => ({ x: h.x + (h.dir || 1) * 10, y: h.y - 104, a: h.dead ? Math.max(0, 1 - (h.deadT || 0) / 0.4) : 1 })); }
+function drawDayVignette() {   // mise-c2 #8: 낮도 안전하지 않다
+  if (G.phase !== 'day' || G.screen !== 'play') return;
+  const v = ctx.createRadialGradient(W / 2, H / 2, W * 0.45, W / 2, H / 2, W * 0.85); v.addColorStop(0, 'rgba(10,6,20,0)'); v.addColorStop(1, 'rgba(10,6,20,' + (G.day >= 4 ? 0.36 : 0.28) + ')'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+}
 function drawCarriedLight() {
   if (!G.heroes.some(h => h.type === 'torchbearer')) return;
   const night = G.phase === 'night'; ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -159,7 +163,7 @@ function drawWorld() {
   ctx.globalAlpha = 0.16; ctx.fillStyle = 'rgb(60,60,100)'; ctx.fillRect(40, FLOOR_Y[1] - CEIL, 1200, CEIL); ctx.fillRect(40, FLOOR_Y[0] - CEIL, 1200, CEIL);
   ctx.restore();
   { const g = ctx.createLinearGradient(0, 0, 0, 40); g.addColorStop(0, 'rgba(6,4,14,0.55)'); g.addColorStop(1, 'rgba(6,4,14,0)'); ctx.fillStyle = g; for (let f = 0; f < 3; f++) { ctx.save(); ctx.translate(0, FLOOR_Y[f] - CEIL); ctx.fillRect(40, 0, 1200, 40); ctx.restore(); } }   // 천장 어둠
-  drawCreep(); if (typeof drawDread === 'function') drawDread(); drawCarriedLight();
+  drawCreep(); if (typeof drawDread === 'function') drawDread(); drawCarriedLight(); drawDayVignette();
   // 빛 웅덩이 (더하기 합성: 색이 보정에 묻히지 않음)
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (let f = 0; f < 3; f++) {
@@ -171,6 +175,7 @@ function drawWorld() {
       g.addColorStop(0, 'rgba(255,168,72,' + (night ? 0.62 : 0.40) * fl * dim + ')'); g.addColorStop(1, 'rgba(255,168,72,0)');
       ctx.fillStyle = g; ctx.fillRect(x - 310, y - 310, 620, 620);
       const c = ctx.createRadialGradient(x, y, 2, x, y, 38 * fl); c.addColorStop(0, 'rgba(255,225,160,' + (night ? 0.55 : 0.35) * fl * dim + ')'); c.addColorStop(1, 'rgba(255,190,100,0)'); ctx.fillStyle = c; ctx.fillRect(x - 40, y - 40, 80, 80);   // 뜨거운 심지
+      if (night) { ctx.fillStyle = 'rgba(255,170,90,' + 0.28 * fl * dim + ')'; ctx.beginPath(); ctx.ellipse(x, FLOOR_Y[f] - 2, 120, 14, 0, 0, 7); ctx.fill(); }   // mise-c2 #6: 발밑 빛
     }
     ctx.restore();
   }
@@ -219,7 +224,7 @@ function drawSlots() {
       ctx.save();
       ctx.strokeStyle = ok ? 'rgba(220,180,255,0.55)' : s.kind === 'wall' ? 'rgba(200,190,255,0.42)' : 'rgba(255,255,255,0.22)';   // QA2: 벽 칸은 늘 보이게 ctx.setLineDash([5, 5]); ctx.lineWidth = 2;
       if (s.kind === 'wall') { ctx.beginPath(); ctx.arc(s.x, s.y, 22, 0, 7); ctx.stroke(); }
-      else { ctx.strokeRect(s.x - 44, s.y - 64, 88, 62); }
+      else { ctx.setLineDash([]); ctx.strokeStyle = ok ? 'rgba(230,190,140,0.7)' : 'rgba(230,190,140,0.45)'; const x0 = s.x - 44, y0 = s.y - 64, x1 = s.x + 44, y1 = s.y - 2, L = 12; ctx.beginPath(); for (const [cx, cy, dx, dy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) { ctx.moveTo(cx + dx * L, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + dy * L); } ctx.stroke(); }   // mise-c2 #7: 보라 격자 대신 모서리
       ctx.restore();
     }
     if (cur) {
@@ -314,9 +319,9 @@ function drawCorpses() {
 function drawHeroFx() {   // AAA-c2 #6: 음유시인 노래·공병 해체가 보이게
   for (const h of G.heroes) {
     if (h.dead || h.floor < 0) continue;
-    if (h.type === 'bard') { const R = DATA.heroes.bard.aura.r; ctx.save(); ctx.strokeStyle = 'rgba(240,160,255,0.38)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(h.x, h.y, R, 14, 0, 0, 7); ctx.stroke();
+    if (h.type === 'bard') { const R = DATA.heroes.bard.aura.r; ctx.save(); ctx.strokeStyle = 'rgba(255,214,140,0.34)'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -G.time * 20; ctx.beginPath(); ctx.ellipse(h.x, h.y, R, 14, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
       ctx.font = 'bold 18px ' + FONT; ctx.textAlign = 'center'; for (let i = 0; i < 3; i++) { const p = (G.time * 0.6 + i / 3) % 1; ctx.globalAlpha = Math.sin(p * Math.PI) * 0.9; ctx.fillStyle = '#ffe2a0'; ctx.fillText(i % 2 ? '♫' : '♪', h.x + Math.sin((p + i) * 6) * 14 + (i - 1) * 12, h.y - 80 - p * 40); } ctx.restore();
-      for (const o of G.heroes) if (o !== h && !o.dead && o.floor === h.floor && Math.abs(o.x - h.x) < R) { ctx.save(); ctx.globalAlpha = 0.7 + 0.3 * Math.sin(G.time * 6 + o.x); ctx.fillStyle = '#f0a0ff'; ctx.font = 'bold 14px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('♪', o.x, o.y - (DATA.heroes[o.type].h || 70) - 16); ctx.restore(); } }
+      for (const o of G.heroes) if (o !== h && !o.dead && o.floor === h.floor && Math.abs(o.x - h.x) < R) { ctx.save(); ctx.globalAlpha = 0.7 + 0.3 * Math.sin(G.time * 6 + o.x); ctx.fillStyle = '#ffd88a'; ctx.font = 'bold 14px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('♪', o.x, o.y - (DATA.heroes[o.type].h || 70) - 16); ctx.restore(); } }
     if (h.workT > 0) { const k = 1 - h.workT / 1.4, y = h.y - (DATA.heroes[h.type].h || 67) - 34; ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.arc(h.x, y, 11, 0, 7); ctx.stroke(); ctx.strokeStyle = '#ffb040'; ctx.beginPath(); ctx.arc(h.x, y, 11, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke(); ctx.restore(); }
   }
 }
@@ -363,11 +368,12 @@ function drawHeroes() {
     }
     // 관절 실루엣이 있으면 그걸로 (D-36: 몸 전체 기울이기 없음. 미침·흡혈 같은 특수 상태만 통째로 움직임)
     const special = !!(h.mad || ds);
-    if (!drawHeroRig(h, d, bx, by - jump - (h.slipT > 0 ? 8 * Math.sin(Math.PI * Math.min(1, h.slipT / 2.2)) : 0), h.dir < 0, walking, { light: h.floor >= 0 ? lightAt(bx, h.floor) : null, flash: h.hurt > 0 ? 0.7 * Math.pow(Math.min(1, h.hurt / 0.12), 2) : 0, alpha: fade * (h.slipT > 0 ? 0.8 : 1), rot: special ? rot : 0, squash: special ? sq : 1, sx: pinch }))
+    if (!drawHeroRig(h, d, bx + swing, by - jump - (h.slipT > 0 ? 8 * Math.sin(Math.PI * Math.min(1, h.slipT / 2.2)) : 0), h.dir < 0, walking, { light: h.floor >= 0 ? lightAt(bx, h.floor) : null, flash: h.hurt > 0 ? 0.7 * Math.pow(Math.min(1, h.hurt / 0.12), 2) : 0, alpha: fade * (h.slipT > 0 ? 0.8 : 1), rot: special ? rot : 0, squash: special ? sq : 1, sx: pinch }))
     drawSprite(h.type, bx + swing, by - bob - jump, d.h, h.dir < 0, { light: h.floor >= 0 ? lightAt(bx, h.floor) : null, flash: h.hurt > 0 ? 0.7 : 0, eye: '#e0f0ff', alpha: fade, rot, squash: sq, sx: pinch, stride: wb > 0.5 ? Math.sin(ph) * wb : 0, cycle: wb > 0.5 ? beat : null });
     if (h.stunT > 0 && !h.mad) { ctx.fillStyle = '#ffe080'; ctx.font = 'bold 16px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('✦ ✦', h.x + Math.sin(G.time * 12) * 6, h.y - headH(h, d) - 2); }
     if (h.slowT > 0 && !d.noSlow) { ctx.fillStyle = 'rgba(190,90,255,0.5)'; ctx.beginPath(); ctx.arc(h.x, h.y - headH(h, d) - 6, 4, 0, 7); ctx.fill(); }
     if (h.hp < h.maxHp) bar(h.x, h.y - headH(h, d) - 10, d.boss ? 80 : 40, h.hp / h.maxHp, d.boss ? '#ffd36b' : '#ff6b6b');
+    if (h.floor < 0) continue;   // mise-c2 #9: 입구에선 이름표·말풍선 끄기
     if (h.elite && !h.bubble) { ctx.font = 'bold 12px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = h.elite.col; ctx.fillText('☠ ' + h.elite.name, h.x, h.y - d.h * 1.35 - 22); }
     if (h.bubble) speech(h.x, h.y - headH(h, d) - 20, h.bubble.text);
   }
@@ -519,6 +525,10 @@ function drawHud() {
       ctx.fillStyle = '#eee'; ctx.font = 'bold 14px ' + FONT; ctx.fillText(d.name + ' ×' + cnt[t], x + 34, 86, cw - 40);
       ctx.fillStyle = '#a8c8ff'; ctx.font = '12px ' + FONT; if (!G.touch) ctx.fillText(d.trait || '', x + 34, 103, cw - 40);   /* i18n-c1v #8: 폰에선 특성 줄이 35%로 눌려 못 읽음 → 길게 눌러 보기 */
     });
+    if (typeof affixOn === 'function') { const on = WEEK_AFFIX.filter(a => affixOn(a.id)); if (on.length) { const ax = 12 + Math.min(pw, 900) + 6, aw = on.length * 30 + 12;   // mise-c2 #1: 주 효과 아이콘
+      ctx.fillStyle = 'rgba(8,6,14,0.6)'; roundRect(ax, 46, Math.max(aw, 70), 66, 8); ctx.fill();
+      on.forEach((a, i) => { const im = IMG['affix_' + a.id]; if (im && im.ok) ctx.drawImage(im, ax + 7 + i * 30, 52, 28, 28); });
+      ctx.font = 'bold 12px ' + FONT; ctx.fillStyle = '#ffb0a0'; ctx.textAlign = 'left'; ctx.fillText('주 효과 ×' + on.length, ax + 7, 100, Math.max(aw, 70) - 10); } }
   }
 
   if (G.toast && G.screen !== 'boon' && !(typeof VO !== 'undefined' && VO.card && !(G.bellWarn && !G.bellRung && G.phase === 'day'))) {   /* AAA-c2v: 갈림길 제목과 겹치지 않게 */   // AAA-c1 #6: 해설 카드가 떠 있으면 알림은 기다렸다가
