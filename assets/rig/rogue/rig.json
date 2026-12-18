@@ -1,0 +1,73 @@
+{
+ "w": 520,
+ "h": 820,
+ "joints": {
+  "neck": [
+   298,
+   214
+  ],
+  "sh_b": [
+   270,
+   252
+  ],
+  "el_b": [
+   232,
+   350
+  ],
+  "sh_f": [
+   292,
+   256
+  ],
+  "el_f": [
+   332,
+   348
+  ],
+  "cape": [
+   268,
+   236
+  ],
+  "pelvis": [
+   234,
+   446
+  ],
+  "hip_b": [
+   224,
+   456
+  ],
+  "knee_b": [
+   202,
+   624
+  ],
+  "foot_b": [
+   170,
+   814
+  ],
+  "hip_f": [
+   244,
+   456
+  ],
+  "knee_f": [
+   292,
+   612
+  ],
+  "foot_f": [
+   274,
+   814
+  ]
+ },
+ "weapon": "sword",
+ "order": [
+  "arm_b_up",
+  "arm_b_lo",
+  "thigh_b",
+  "shin_b",
+  "cape",
+  "torso",
+  "head",
+  "thigh_f",
+  "shin_f",
+  "arm_f_up",
+  "arm_f_lo"
+ ],
+ "notes": "Rogue (D-50 cycle 1): lean, crouched forward, long pointed hood swept back, ragged cloak tail (cape), twin daggers: front one thrust forward-up (arm_f_lo), back one reversed low (arm_b_lo); cold blue eye + blade tips. Canvas 0.95x warrior at the same px density: use h 68."
+}

@@ -1,0 +1,77 @@
+{
+ "w": 420,
+ "h": 796,
+ "joints": {
+  "neck": [
+   198,
+   152
+  ],
+  "sh_b": [
+   186,
+   188
+  ],
+  "el_b": [
+   170,
+   296
+  ],
+  "sh_f": [
+   206,
+   190
+  ],
+  "el_f": [
+   236,
+   288
+  ],
+  "cape": [
+   184,
+   176
+  ],
+  "pelvis": [
+   194,
+   410
+  ],
+  "hip_b": [
+   184,
+   420
+  ],
+  "knee_b": [
+   176,
+   598
+  ],
+  "foot_b": [
+   166,
+   790
+  ],
+  "hip_f": [
+   206,
+   420
+  ],
+  "knee_f": [
+   218,
+   598
+  ],
+  "foot_f": [
+   226,
+   790
+  ],
+  "skirt": [
+   196,
+   404
+  ]
+ },
+ "weapon": "sword",
+ "order": [
+  "arm_b_up",
+  "arm_b_lo",
+  "thigh_b",
+  "shin_b",
+  "torso",
+  "head",
+  "thigh_f",
+  "shin_f",
+  "skirt",
+  "arm_f_up",
+  "arm_f_lo"
+ ],
+ "notes": "Angry villager (D-50 mob): gaunt hunched farmer, frayed straw hat, ragged tunic (skirt = front hem), rag-wrapped knees, pitchfork in the front hand (poke = sword attack), warm ember glints on the prongs, pale eye. Canvas height = 0.92x warrior at the same px density: use h 66."
+}

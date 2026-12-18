@@ -22,6 +22,7 @@ const IMG = {};
 const SPRITES = ['glimpse', 'glimpse_stain', 'lord', 'warrior', 'archer', 'mage', 'cleric', 'champion', 'skeleton', 'golem',
   'spike', 'fire', 'crossbow', 'eye', 'torch', 'doctor', 'doctor_atk', 'ronin', 'ronin_atk',
   'warrior_walk', 'archer_walk', 'mage_walk', 'cleric_walk', 'champion_walk',
+  'villager', 'torchbearer', 'rogue', 'shieldbearer', 'villager_walk', 'torchbearer_walk', 'rogue_walk', 'shieldbearer_walk',   // D-50·D-52 새 적
   ];   // _lit 그림(옛 방식)은 없어서 404만 났다 — 리그가 대신한다
 const BGS = ['sky_night', 'sky_day', 'rock', 'title', 'floor1', 'floor2', 'floor3', 'floor1_mid', 'floor2_mid', 'floor3_mid', 'frame'];
 const UIS = ['boon_card', 'cross_card', 'cage_front', 'card', 'panel', 'icon_spike', 'icon_fire', 'icon_crossbow', 'icon_eye', 'icon_tentacle', 'icon_skeleton', 'icon_golem'];

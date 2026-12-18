@@ -1,0 +1,78 @@
+{
+ "w": 440,
+ "h": 840,
+ "joints": {
+  "neck": [
+   208,
+   206
+  ],
+  "sh_b": [
+   198,
+   240
+  ],
+  "el_b": [
+   188,
+   344
+  ],
+  "sh_f": [
+   224,
+   236
+  ],
+  "el_f": [
+   262,
+   162
+  ],
+  "cape": [
+   204,
+   224
+  ],
+  "pelvis": [
+   210,
+   440
+  ],
+  "hip_b": [
+   200,
+   450
+  ],
+  "knee_b": [
+   194,
+   636
+  ],
+  "foot_b": [
+   184,
+   834
+  ],
+  "hip_f": [
+   220,
+   450
+  ],
+  "knee_f": [
+   230,
+   636
+  ],
+  "foot_f": [
+   240,
+   834
+  ],
+  "skirt": [
+   210,
+   420
+  ]
+ },
+ "weapon": "mace",
+ "order": [
+  "arm_b_up",
+  "arm_b_lo",
+  "thigh_b",
+  "shin_b",
+  "cape",
+  "torso",
+  "head",
+  "thigh_f",
+  "shin_f",
+  "skirt",
+  "arm_f_up",
+  "arm_f_lo"
+ ],
+ "notes": "Torch-bearing townswoman (D-50 mob): headscarf with knot tails, shawl (cape), long skirt + apron (skirt), lit torch held HIGH in the front hand (the only warm colour, flame painted orange/yellow + glow), sickle reversed in the back hand. Body 0.9x warrior; canvas includes the torch: use h 70 (840/12)."
+}

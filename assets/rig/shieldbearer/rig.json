@@ -1,0 +1,77 @@
+{
+ "w": 560,
+ "h": 908,
+ "joints": {
+  "neck": [
+   256,
+   222
+  ],
+  "sh_b": [
+   226,
+   262
+  ],
+  "el_b": [
+   200,
+   378
+  ],
+  "sh_f": [
+   290,
+   262
+  ],
+  "el_f": [
+   326,
+   362
+  ],
+  "cape": [
+   250,
+   240
+  ],
+  "pelvis": [
+   258,
+   474
+  ],
+  "hip_b": [
+   236,
+   486
+  ],
+  "knee_b": [
+   222,
+   684
+  ],
+  "foot_b": [
+   206,
+   902
+  ],
+  "hip_f": [
+   280,
+   486
+  ],
+  "knee_f": [
+   296,
+   684
+  ],
+  "foot_f": [
+   306,
+   902
+  ],
+  "skirt": [
+   258,
+   470
+  ]
+ },
+ "weapon": "mace",
+ "order": [
+  "arm_b_up",
+  "arm_b_lo",
+  "thigh_b",
+  "shin_b",
+  "torso",
+  "head",
+  "thigh_f",
+  "shin_f",
+  "skirt",
+  "arm_f_up",
+  "arm_f_lo"
+ ],
+ "notes": "Shieldbearer (D-50 cycle 1): broad plate infantry, great helm with cold blue visor slit, big pauldrons, tassets (skirt), knee cops; TOWER SHIELD in arm_f_lo covering chin to shin (front arm), flanged mace low behind in arm_b_lo. Canvas 1.05x warrior at the same px density: use h 76."
+}

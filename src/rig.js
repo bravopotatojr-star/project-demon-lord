@@ -1,7 +1,7 @@
 // rig: 관절 실루엣 (D-36). 조각 그림(assets/rig/<name>/) + rig.json 관절 → 코드로 걷기·공격·피격을 만든다.
 // 종이 인형 금지: 몸 전체를 기울이지 않고, 골반·몸통·머리·팔·다리를 각각 돌린다.
 'use strict';
-const RIG_NAMES = ['warrior', 'archer', 'mage', 'cleric', 'champion', 'skeleton', 'golem', 'lord', 'lord_paint', 'doctor', 'ronin'];
+const RIG_NAMES = ['warrior', 'archer', 'mage', 'cleric', 'champion', 'skeleton', 'golem', 'lord', 'lord_paint', 'doctor', 'ronin', 'villager', 'torchbearer', 'rogue', 'shieldbearer'];
 const RIGS = {};
 const RIG_SCALE = 1.32;   // 마리오네트는 가늘어서 키를 키운다 (천장 140 안에서 최대 128)
 function loadRigs() {
