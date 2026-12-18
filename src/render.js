@@ -350,7 +350,7 @@ function drawHeroes() {
 }
 function speech(x, y, text) {
   ctx.font = '14px ' + FONT; const w = ctx.measureText(text).width + 16;
-  const m = ctx.getTransform(), k = m.a || 1, L = (0 - m.e) / k, R = (W - m.e) / k, T = (0 - m.f) / k;   // i18n-c1 #6: 줌·흔들림 뒤 화면 기준으로 맞춘다
+  const m = ctx.getTransform(), k = m.a || 1, L = (40 - m.e) / k, R = (1230 - m.e) / k, T = (0 - m.f) / k;   // i18n-c1v #6: 돌 테두리(x≈1240) 안쪽까지   // i18n-c1 #6: 줌·흔들림 뒤 화면 기준으로 맞춘다
   x = Math.max(L + w / 2 + 4, Math.min(R - w / 2 - 4, x)); y = Math.max(T + 28, y);
   I18N.free = true;
   ctx.fillStyle = 'rgba(245,240,230,0.92)'; roundRect(x - w / 2, y - 22, w, 24, 8); ctx.fill();
@@ -391,7 +391,7 @@ function drawShots() {
 }
 function drawHud() {
   if (G.legacyNote && G.legacyNote.t > 0 && G.screen === 'play' && G.phase === 'night') { G.legacyNote.t -= 1 / 60; const a = Math.min(1, G.legacyNote.t);
-    ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(10,6,16,0.78)'; roundRect(390, 126, 500, 30 + 20 * G.legacyOn.length, 10); ctx.fill();
+    ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(10,6,16,0.78)'; roundRect(390, 126, 500, 54 + 20 * G.legacyOn.length, 10); ctx.fill();
     ctx.font = 'bold 15px ' + FONT; ctx.fillStyle = '#c9a0ff'; ctx.fillText('마왕의 유산 — 이번 판에 적용됨', 640, 148);
     ctx.font = '14px ' + FONT; ctx.fillStyle = '#eee'; freeText(() => G.legacyOn.forEach((n, i) => ctx.fillText('· ' + n, 640, 170 + i * 20, 480)));   /* i18n-c1 #10: 줄마다 크기 같게 */ ctx.restore(); }
   // 위 막대
@@ -458,12 +458,12 @@ function drawHud() {
       btn(b1, canUp ? '강화 ' + c + 'G' : '최고 레벨', canUp && G.gold >= c, G.touch ? '' : '[U / X버튼]');
       btn(b2, G.touch && typeof TOUCH !== 'undefined' && TOUCH.sellArm === G.cursor ? '정말 판매?' : '판매 +' + Math.floor(u.invested / 2), true, G.touch ? '' : '[X키 / Y버튼]');
       infoBtns.push(b1, b2);
-    } else { ctx.fillStyle = '#8a7fa0'; ctx.font = '13px ' + FONT; fillWrap(it.desc, P.x + 10, P.y + 46, 212, 15); }
+    } else { ctx.fillStyle = '#8a7fa0'; ctx.font = '13px ' + FONT; fillWrap(it.desc, P.x + 10, P.y + 46, 212, 15, 2); }
   } else {
     const it = DATA.shop[G.shopSel];
     ctx.fillStyle = '#eee'; ctx.font = 'bold 15px ' + FONT; ctx.fillText(it.name, P.x + 10, P.y + 22);
-    ctx.fillStyle = '#b8aacc'; ctx.font = '13px ' + FONT; fillWrap(it.desc, P.x + 10, P.y + 40, 212, 15);
-    ctx.fillStyle = '#8a7fa0'; if (!G.touch) ctx.fillText(night ? '클릭 / Enter / A로 배치' : '밤에 배치할 수 있어요', P.x + 10, P.y + 74);
+    ctx.fillStyle = '#b8aacc'; ctx.font = '13px ' + FONT; fillWrap(it.desc, P.x + 10, P.y + 40, 212, 15, 2);
+    ctx.fillStyle = '#8a7fa0'; if (!G.touch) ctx.fillText(night ? '클릭 / Enter / A로 배치' : '밤에 배치할 수 있어요', P.x + 10, P.y + 72);   /* #15 */
   }
   ctx.restore();
   // 낮 시작 버튼
@@ -493,7 +493,7 @@ function drawHud() {
       ctx.fillStyle = 'rgba(220,210,240,0.35)'; ctx.beginPath(); ctx.arc(x + 14, 90, 15, 0, 7); ctx.fill();
       drawSprite(t, x + 14, 104, 30, false, { eye: '#e0f0ff' });
       ctx.fillStyle = '#eee'; ctx.font = 'bold 14px ' + FONT; ctx.fillText(d.name + ' ×' + cnt[t], x + 34, 86, cw - 40);
-      ctx.fillStyle = '#a8c8ff'; ctx.font = '12px ' + FONT; ctx.fillText(d.trait || '', x + 34, 103, cw - 40);
+      ctx.fillStyle = '#a8c8ff'; ctx.font = '12px ' + FONT; if (!G.touch) ctx.fillText(d.trait || '', x + 34, 103, cw - 40);   /* i18n-c1v #8: 폰에선 특성 줄이 35%로 눌려 못 읽음 → 길게 눌러 보기 */
     });
   }
 
