@@ -1,7 +1,7 @@
 // 게임 데이터 (밸런스는 여기서만 고친다)
 'use strict';
 const DATA = {
-  startGold: 170,
+  startGold: 140,   /* fun-c2v: 1~4일 피해 0 → 처음 함정을 덜 깔게 */
   lordHp: 20,
   days: 7,
   nightIncome: d => 45 + 8 * d,   // FUN-c1 #2: 돈 조이기 (전 50+10d; 40+7d는 1주차 보스에 너무 빡빡)
@@ -73,7 +73,7 @@ const DATA = {
     if (seed != null && this.mobDay(d, wk)) return this.waveThemes.find(t => t.id === 'mob');
     if (seed == null || d <= 1) return this.waveThemes[0];
     { const fx = (wk || 1) === 1 && d === 5 ? 'sabotage' : (wk || 1) === 2 && d === 3 ? 'song' : null; if (fx) { const t = this.waveThemes.find(t => t.id === fx); if (t && (!t.need || DATA.heroReady(t.need))) return t; } }   // fun-c2 #4: 새 적이 꼭 나오는 날
-    const r = DATA.rng(seed * 31 + d * 7919)();
+    const r = DATA.rng(seed * 31 + d * 7919 + (wk || 1) * 104729)();   /* fun-c2v: 주마다 같은 웨이브가 반복되던 것 */
     const ok = this.waveThemes.filter(t => (t.id !== 'vigil' || d >= 3) && (t.id !== 'arcane' || d >= 4) && (t.id !== 'shadows' || d >= 3) && (t.id !== 'bulwark' || d >= 5) && (t.id !== 'sabotage' || d >= 4) && (t.id !== 'song' || d >= 5) && (!t.need || DATA.heroReady(t.need)) && !t.mob);
     return ok[Math.floor(r * ok.length)];
   },
@@ -85,7 +85,7 @@ const DATA = {
       for (let i = 0; i < n; i++) list.push(d === 3 && i % 2 === 1 ? (rnd() < 0.6 ? 'warrior' : 'archer') : (rnd() < 0.6 ? 'villager' : 'torchbearer'));
       return list;
     }
-    const allowed = { warrior: 1, archer: 2, cleric: 3, mage: 4, rogue: 3, shieldbearer: 5, villager: 1, torchbearer: 1, sapper: 4, bard: 5 };
+    const allowed = { warrior: 1, archer: 2, cleric: 3, mage: 4, rogue: 3, shieldbearer: 5, villager: 1, torchbearer: 1, sapper: 4, bard: 3 };   /* fun-c2v: 2주 3일 음유시인이 막혀 있었다 */
     // 1~2일은 한 명 적게, 4일째부터 하루 2명씩 더
     const n = 3 + d * 2 - (d <= 2 ? 1 : 0) + Math.max(0, d - 3) * 2;
     const list = [];

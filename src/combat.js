@@ -31,7 +31,7 @@ function startNight() {
   if (G.phase === 'day' && G.screen === 'play' && !Object.keys(G.leaks || {}).length) { const b = 50 * (G.week || 1); G.score = (G.score || 0) + b; G.perfectB = b; }   // FUN-c1 #8
   G.phase = 'night'; G.phaseT = 0; G.stompArmed = false; G.slots.forEach(s => { if (s.unit) { s.unit.hurt = 0; s.unit.sapped = false; s.unit.disarmT = 0; } });   /* FUN-c1 버그 b: 밤새 하얗게 남던 몬스터 */ G.risen = []; if (G.goreS) Object.assign(G.goreS, { blood: [], stains: [], slices: [], swallows: [], blades: [] }); G.cameos = []; G.fog = null; G.filmT = 1.2; sfx('reel_flicker');
   const ransom = DATA.prison.ransom * G.prisoners.length;
-  const inc = Math.round((DATA.nightIncome(G.day - 1) * (1 + 0.15 * ((G.week || 1) - 1)) + ransom) * (G.up ? G.up.income : 1));   // QA: 주차마다 수입 +35% (용사 HP 곡선에 맞춤)
+  const inc = Math.round((DATA.nightIncome(G.day - 1) * (1 + 0.06 * ((G.week || 1) - 1)) + ransom) * (G.up ? G.up.income : 1));   // QA: 주차마다 수입 +35% (용사 HP 곡선에 맞춤)
   if (G.up && G.up.regen) G.lordHp = Math.min(G.up.lordMax, G.lordHp + G.up.regen);
   const interest = Math.min(15, Math.floor(G.gold * 0.1));   // FUN-c1 #2: 이자 상한 30 → 15 (매일 400~650G 남던 것)
   G.gold += inc + interest;   /* AAA-c2 #3: 이자·완벽·수입은 토스트 한 줄 */
@@ -109,7 +109,7 @@ function fxTick(real) {
 const kbOff = o => (o.kbT > 0 ? { x: o.kbx * (o.kbT / o.kbF) ** 2, y: o.kby * (o.kbT / o.kbF) ** 2 } : { x: 0, y: 0 });
 function resistOf(h, src) { const r = DATA.heroes[h.type].resist; return r && r[src] != null ? r[src] : 1; }
 function damageHero(h, dmg, src, fx) {
-  if (DATA.heroes[h.type].boss && !G.spawnList.length && !G.heroes.some(o => o !== h && !o.dead)) { dmg *= 1.5; if (!G.bossAloneCh) { G.bossAloneCh = true; G.stompCh = Math.min(G.stompMax || 2, (G.stompCh || 0) + 1); G.stompReady = true; floatText(h.x, h.y - 140, '홀로 남은 용사 — 발구르기 +1', '#ffb0a0'); } }   // fun-c2 #5: 보스 혼자 60초 → 빨리
+  if (DATA.heroes[h.type].boss && !G.spawnList.length && !G.heroes.some(o => o !== h && !o.dead)) { dmg *= 1.5; if (!G.bossAloneCh) { G.bossAloneCh = true; G.stompCh = (G.stompCh || 0) + 1;   /* fun-c2v: 가득 차 있어도 버리지 않는다 */ G.stompReady = true; floatText(h.x, h.y - 140, '홀로 남은 용사 — 발구르기 +1', '#ffb0a0'); } }   // fun-c2 #5: 보스 혼자 60초 → 빨리
   if (src === 'fire' && typeof affixOn === 'function' && affixOn('torch') && G.heroes.some(t => t.type === 'torchbearer' && !t.dead && t.floor === h.floor && Math.abs(t.x - h.x) < 90)) dmg *= 0.5;   // AAA-c2 #7 횃불 행렬
   if (h.dead) return; SFX_POS = { x: h.x, f: h.floor };
   if (G.up && G.up.captor && G.prisoners && G.prisoners.length && /^(spike|fire|crossbow|eye)$/.test(src)) dmg *= 1 + 0.08 * G.prisoners.length;
