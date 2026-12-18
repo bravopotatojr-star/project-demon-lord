@@ -426,7 +426,7 @@ function drawHud() {
     if (!draw9('ui_card', x, y, UI.cardW, UI.cardH, sel ? 1.35 : 1)) { ctx.fillStyle = sel ? '#3b2758' : '#17121f'; roundRect(x, y, UI.cardW, UI.cardH, 8); ctx.fill(); }
     if (sel) { ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 2; roundRect(x + 1, y + 1, UI.cardW - 2, UI.cardH - 2, 8); ctx.stroke(); }
     const icon = IMG['ui_icon_' + it.id];
-    if (icon && icon.ok) { ctx.drawImage(icon, ix - 22, y + 20, 44, 44); const cc = it.kind === 'monster' ? '#3aa860' : it.slot === 'wall' ? '#8a4ad8' : '#d0482a'; ctx.save(); ctx.beginPath(); ctx.arc(ix, y + 42, 21, 0, 7); ctx.clip(); ctx.globalCompositeOperation = 'color'; ctx.globalAlpha = 0.75; ctx.fillStyle = cc; ctx.fillRect(ix - 22, y + 20, 44, 44); ctx.restore(); } else {   // QA2: 함정=붉은, 벽=보라, 몬스터=초록 원 (일곱 개가 다 같은 파랑이었다)
+    if (icon && icon.ok) { ctx.drawImage(icon, ix - 22, y + 20, 44, 44); }   /* AAA-c1 #6: 새 실루엣 아이콘은 제 색이 있다 — 덧칠 없앰 */ else {   // QA2: 함정=붉은, 벽=보라, 몬스터=초록 원 (일곱 개가 다 같은 파랑이었다)
     // 아이콘 (실루엣이 보이도록 밝은 원 위에)
     ctx.fillStyle = 'rgba(190,170,220,0.35)'; ctx.beginPath(); ctx.arc(ix, y + 42, 20, 0, 7); ctx.fill();
     ctx.save(); ctx.beginPath(); ctx.arc(ix, y + 42, 20, 0, 7); ctx.clip();
