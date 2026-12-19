@@ -432,7 +432,7 @@ function drawHud() {
     ctx.font = 'bold 15px ' + FONT; ctx.fillStyle = '#c9a0ff'; ctx.fillText('마왕의 유산 — 이번 판에 적용됨', 640, 148);
     ctx.font = '14px ' + FONT; ctx.fillStyle = '#eee'; freeText(() => G.legacyOn.forEach((n, i) => ctx.fillText('· ' + n, 640, 170 + i * (G.touch ? 26 : 20), 480)));   /* i18n-c1 #10: 줄마다 크기 같게 */ ctx.restore(); }
   // 위 막대
-  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, W, 40);
+  if (!draw9('ui_bar', -8, -6, W + 16, 52, 0.95)) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, W, 40); }   // 레이아웃: 고딕 철 막대
   ctx.font = 'bold 20px ' + FONT; ctx.textAlign = 'left'; ctx.fillStyle = '#f2e6ff';
   ctx.fillText((G.phase === 'night' ? '🌙 ' : '☀ ') + (G.week || 1) + '주차 ' + G.day + '일째 ' + (G.phase === 'night' ? '밤' : '낮') + '  (' + G.day + '/' + DATA.days + ')', 16, 27);
   ctx.font = 'bold 18px ' + FONT; ctx.fillStyle = '#ffe9c0'; ctx.textAlign = 'left'; { const sx = Math.max(700, 640 + ctx.measureText('💰 ' + G.gold + ' G').width * 0.6 + 24); ctx.fillText('SCORE ' + (G.score || 0), sx, 27, Math.max(60, 866 - sx)); }   /* fun-c1v 버그 c: 고어 버튼(x850)과 겹치지 않게 */ ctx.font = 'bold 20px ' + FONT;
@@ -442,12 +442,12 @@ function drawHud() {
     ctx.font = '12px ' + FONT; ctx.fillStyle = '#d8c8a0'; ctx.textAlign = 'right'; ctx.fillText('🔔', 438, 51);
   }
   if (typeof canHurry === 'function' && canHurry()) { const B = HURRY_BTN, pul = 0.5 + 0.5 * Math.sin(G.time * 3);
-    ctx.save(); ctx.fillStyle = 'rgba(10,6,18,0.8)'; roundRect(B.x, B.y, B.w, B.h, 8); ctx.fill(); ctx.strokeStyle = 'rgba(255,180,90,' + (0.4 + 0.4 * pul) + ')'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.save(); if (!draw9('ui_button', B.x - 4, B.y - 4, B.w + 8, B.h + 8, 1 + 0.25 * pul)) { ctx.fillStyle = 'rgba(10,6,18,0.8)'; roundRect(B.x, B.y, B.w, B.h, 8); ctx.fill(); } ctx.strokeStyle = 'rgba(255,180,90,' + (0.3 + 0.4 * pul) + ')'; ctx.lineWidth = 1.5; roundRect(B.x, B.y, B.w, B.h, 8); ctx.stroke();
     ctx.fillStyle = '#ffd08a'; ctx.textAlign = 'center'; ctx.font = 'bold 14px ' + FONT; ctx.fillText('⏩ 몰아오기 +15%' + (G.touch ? '' : ' [H]'), B.x + B.w / 2, B.y + 18); ctx.restore(); }
   if (G.phase === 'day' && G.bellWarn && !G.bellRung && G.screen === 'play') {   // QA7v: 새벽 종 카운트다운 (깜빡임)
     const left = Math.max(0, Math.ceil(bellAt() - G.dayClock)), on = Math.sin(G.time * 10) > -0.2;
-    ctx.save(); ctx.textAlign = 'center'; ctx.font = 'bold 26px ' + FONT; ctx.fillStyle = 'rgba(10,6,18,0.85)'; roundRect(640 - 92, 50, 184, 40, 10); ctx.fill();
-    ctx.strokeStyle = on ? '#ffcf70' : '#7a5a30'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); ctx.textAlign = 'center'; ctx.font = 'bold 26px ' + FONT; if (!draw9('ui_plaque', 640 - 100, 46, 200, 48, on ? 1.2 : 0.9)) { ctx.fillStyle = 'rgba(10,6,18,0.85)'; roundRect(640 - 92, 50, 184, 40, 10); ctx.fill(); }
+    ctx.strokeStyle = on ? '#ffcf70' : '#7a5a30'; ctx.lineWidth = 2; roundRect(640 - 92, 50, 184, 40, 10); ctx.stroke();
     ctx.fillStyle = on ? '#ffd98a' : '#b89060'; ctx.fillText('🔔 새벽 종 ' + left, 640, 79); ctx.restore();
   }
   if (G.phase === 'night' && typeof slotCap === 'function') { const u = slotsUsed(), c = slotCap(); ctx.font = 'bold 15px ' + FONT; ctx.fillStyle = u >= c ? '#ff9a7a' : '#cbb8e8'; ctx.textAlign = 'right'; const gw = (ctx.font = 'bold 18px ' + FONT, ctx.measureText('💰 ' + G.gold + ' G').width); ctx.font = 'bold 15px ' + FONT; ctx.fillText('설치 ' + u + ' / ' + c, 640 - gw / 2 - 18, 27); }
@@ -456,12 +456,12 @@ function drawHud() {
   ctx.font = '14px ' + FONT; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(G.lordHp + ' / ' + LM, 1180, 36);
   if (G.phase === 'day') { ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(8,5,16,0.7)'; roundRect(332, 10, 210, 24, 8); ctx.fill(); ctx.fillStyle = '#f0e6d0'; ctx.fillText('×' + G.speed + (G.paused ? '  ⏸ 일시정지' : '') + '   남은 용사 ' + (G.spawnList.length + G.heroes.length), 340, 27, 196); }   /* i18n-c1 #11 */
 
-  { const B = UI.goreBtn, on = DATA.gore.on; ctx.fillStyle = on ? 'rgba(120,10,16,0.75)' : 'rgba(60,60,60,0.6)'; roundRect(B.x, B.y, B.w, B.h, 6); ctx.fill();
-    ctx.strokeStyle = on ? '#ff6a6a' : '#999'; ctx.lineWidth = 1; ctx.stroke();
+  { const B = UI.goreBtn, on = DATA.gore.on; if (!draw9('ui_button', B.x - 2, B.y - 3, B.w + 4, B.h + 6, on ? 1.1 : 0.75)) { ctx.fillStyle = on ? 'rgba(120,10,16,0.75)' : 'rgba(60,60,60,0.6)'; roundRect(B.x, B.y, B.w, B.h, 6); ctx.fill();
+    ctx.strokeStyle = on ? '#ff6a6a' : '#999'; ctx.lineWidth = 1; ctx.stroke(); } else if (on) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#d05050'; roundRect(B.x + 3, B.y + 2, B.w - 6, B.h - 4, 5); ctx.fill(); ctx.restore(); }
     ctx.font = 'bold 13px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = on ? '#ffd0d0' : '#ccc'; ctx.fillText((on ? '🩸 고어 켬' : '고어 끔') + (G.touch ? '' : ' [G]'), B.x + B.w / 2, B.y + 18, B.w - 6); }   /* final #6 */
   // 아래 상점 (ART2: 고딕 철 프레임)
   ctx.fillStyle = '#0c0a10'; ctx.fillRect(0, 618, W, 102);
-  ctx.fillStyle = 'rgba(201,162,74,0.5)'; ctx.fillRect(0, 618, W, 2);
+  if (!draw9('ui_bar', -8, 614, W + 16, 128)) { ctx.fillStyle = 'rgba(201,162,74,0.5)'; ctx.fillRect(0, 618, W, 2); }
   const night = G.phase === 'night';
   DATA.shop.forEach((it, i) => {
     const x = UI.cardX(i), y = UI.shopY, sel = i === G.shopSel, ix = x + 24;
@@ -508,23 +508,23 @@ function drawHud() {
   if (night) {
     if (draw9('ui_panel', B.x, B.y, B.w, B.h, hover ? 1.5 : 1.15)) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = hover ? '#d89a3a' : '#a86a1a'; roundRect(B.x + 4, B.y + 4, B.w - 8, B.h - 8, 8); ctx.fill(); ctx.restore(); }
     else { ctx.fillStyle = hover ? '#c98a2a' : '#a86a1a'; roundRect(B.x, B.y, B.w, B.h, 10); ctx.fill(); }
-    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = 'bold 18px ' + FONT; ctx.fillText('☀ 해 뜨게 하기', B.x + B.w / 2, B.y + 38);
-    ctx.font = '12px ' + FONT; ctx.fillStyle = '#ffe9c0'; ctx.fillText(G.touch ? '눌러서 시작' : 'Space / Start', B.x + B.w / 2, B.y + 62);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = 'bold 18px ' + FONT; ctx.fillText('☀ 해 뜨게 하기', B.x + B.w / 2, B.y + (G.touch ? 50 : 38), B.w - 16);
+    ctx.font = '12px ' + FONT; ctx.fillStyle = '#ffe9c0'; if (!G.touch) ctx.fillText('Space / Start', B.x + B.w / 2, B.y + 62);
   } else {
     const S = UI.stompBtn, P2 = UI.speedBtn;
     if (draw9('ui_panel', S.x, S.y, S.w, S.h, G.stompArmed ? 1.5 : G.stompReady ? 1.15 : 0.7)) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = G.stompArmed ? '#d04030' : G.stompReady ? '#9a3028' : '#5a5068'; roundRect(S.x + 4, S.y + 4, S.w - 8, S.h - 8, 8); ctx.fill(); ctx.restore(); } else { ctx.fillStyle = G.stompArmed ? '#c03020' : G.stompReady ? '#7a2018' : '#2a2238'; roundRect(S.x, S.y, S.w, S.h, 10); ctx.fill(); }
     ctx.fillStyle = G.stompReady ? '#fff' : '#777'; ctx.textAlign = 'center'; ctx.font = 'bold 15px ' + FONT; ctx.fillText('발구르기', S.x + S.w / 2, S.y + 30, S.w - 8);
-    ctx.font = '12px ' + FONT; ctx.fillStyle = '#ffcfc0'; ctx.fillText(G.stompReady ? '층 기절 · ' + (G.stompCh || 0) + '/' + (G.stompMax || 2) : '충전 ' + (G.stompK || 0) + '/12', S.x + S.w / 2, S.y + 50, S.w - 8); ctx.fillText('T / B버튼', S.x + S.w / 2, S.y + 68);
+    ctx.font = '12px ' + FONT; ctx.fillStyle = '#ffcfc0'; ctx.fillText(G.stompReady ? '층 기절 · ' + (G.stompCh || 0) + '/' + (G.stompMax || 2) : '충전 ' + (G.stompK || 0) + '/12', S.x + S.w / 2, S.y + 50, S.w - 8); if (!G.touch) ctx.fillText('T / B버튼', S.x + S.w / 2, S.y + 68);
     if (!draw9('ui_panel', P2.x, P2.y, P2.w, P2.h)) { ctx.fillStyle = '#2a2238'; roundRect(P2.x, P2.y, P2.w, P2.h, 10); ctx.fill(); }
     ctx.fillStyle = '#fff'; ctx.font = 'bold 18px ' + FONT; ctx.fillText('×' + G.speed, P2.x + P2.w / 2, P2.y + 40);
-    ctx.font = '12px ' + FONT; ctx.fillStyle = '#ccc'; ctx.fillText('F 배속', P2.x + P2.w / 2, P2.y + 62);
+    ctx.font = '12px ' + FONT; ctx.fillStyle = '#ccc'; if (!G.touch) ctx.fillText('F 배속', P2.x + P2.w / 2, P2.y + 62);
   }
   // 밤: 내일의 용사 미리보기
   if (night && G.screen === 'play') {
     const PL = dayPlan(G.day, G.week), list = PL.list.slice(); if (G.day >= DATA.days) list.push('champion'); const cnt = {}; list.forEach(t => cnt[t] = (cnt[t] || 0) + 1);
     const types = Object.keys(cnt), cw = Math.min(210, Math.floor(876 / Math.max(1, types.length))); const pw = 24 + types.length * cw;   // i18n-c1 #8: 5종이면 칸을 좁힌다
     const FC = VIEW.fill, bh = FC ? 46 : 66;   // 레이아웃: 폰 채우기 모드는 두 줄짜리 작은 예보판 (1층을 덜 가림)
-    ctx.fillStyle = 'rgba(8,6,14,0.6)'; roundRect(12, 46, Math.min(pw, 900), bh, 8); ctx.fill();
+    if (!draw9('ui_plaque', 8, 44, Math.min(pw, 900) + 8, bh + 4)) { ctx.fillStyle = 'rgba(8,6,14,0.6)'; roundRect(12, 46, Math.min(pw, 900), bh, 8); ctx.fill(); }   // 레이아웃: 예보판 틀
     ctx.textAlign = 'left'; ctx.font = 'bold 13px ' + FONT; ctx.fillStyle = '#ffcf9a'; ctx.fillText('내일 올 용사 — ' + PL.theme.name + (list.length > 1 ? '  (' + list.length + '명)' : ''), 22, 63);
     types.forEach((t, i) => {
       const x = 24 + i * cw, d = DATA.heroes[t];
@@ -535,7 +535,7 @@ function drawHud() {
       ctx.fillStyle = '#a8c8ff'; ctx.font = '12px ' + FONT; if (!G.touch) ctx.fillText(d.trait || '', x + 34, 103, cw - 40);   /* i18n-c1v #8: 폰에선 특성 줄이 35%로 눌려 못 읽음 → 길게 눌러 보기 */
     });
     if (typeof affixOn === 'function') { const on = WEEK_AFFIX.filter(a => affixOn(a.id)); if (on.length) { const ax = 12 + Math.min(pw, 900) + 6, aw = on.length * 30 + 12;   // mise-c2 #1: 주 효과 아이콘
-      ctx.fillStyle = 'rgba(8,6,14,0.6)'; roundRect(ax, 46, Math.max(aw, FC ? 40 : 70), bh, 8); ctx.fill();
+      if (!draw9('ui_plaque', ax - 2, 44, Math.max(aw, FC ? 40 : 70) + 4, bh + 4)) { ctx.fillStyle = 'rgba(8,6,14,0.6)'; roundRect(ax, 46, Math.max(aw, FC ? 40 : 70), bh, 8); ctx.fill(); }
       on.forEach((a, i) => { const im = IMG['affix_' + a.id]; if (im && im.ok) ctx.drawImage(im, ax + 7 + i * 30, FC ? 55 : 52, 28, 28); });
       if (!FC) { ctx.font = 'bold 12px ' + FONT; ctx.fillStyle = '#ffb0a0'; ctx.textAlign = 'left'; ctx.fillText('주 효과 ×' + on.length, ax + 7, 100, Math.max(aw, 70) - 10); } } }
   }
@@ -543,7 +543,7 @@ function drawHud() {
   if (G.toast && G.screen !== 'boon' && !(typeof cardShown === 'function' && cardShown())) {   /* AAA-c2v: 갈림길 제목과 겹치지 않게 */   // AAA-c1 #6: 해설 카드가 떠 있으면 알림은 기다렸다가
     ctx.globalAlpha = Math.min(1, G.toast.t * 2); ctx.font = 'bold 22px ' + FONT; let w = ctx.measureText(G.toast.msg).width + 40; if (w > 1240) { ctx.font = 'bold ' + Math.floor(22 * 1200 / (w - 40)) + 'px ' + FONT; w = 1240; }   /* final #10 */
     const ty = VIEW.fill ? 100 : 148;   // 레이아웃: 폰은 예보판 바로 밑
-    ctx.fillStyle = 'rgba(10,6,18,0.85)'; roundRect(640 - w / 2, ty, w, 40, 10); ctx.fill();
+    if (!draw9('ui_plaque', 640 - w / 2 - 6, ty - 4, w + 12, 48)) { ctx.fillStyle = 'rgba(10,6,18,0.85)'; roundRect(640 - w / 2, ty, w, 40, 10); ctx.fill(); }
     ctx.fillStyle = '#ffe9c0'; ctx.textAlign = 'center'; freeText(() => ctx.fillText(G.toast.msg, 640, ty + 28, W - 40)); ctx.globalAlpha = 1;
   }
 }
