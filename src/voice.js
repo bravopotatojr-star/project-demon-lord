@@ -123,7 +123,7 @@ if (typeof Audio === 'function' && typeof document !== 'undefined' && document.c
 
 // ── 음악: WebAudio 버퍼 루프 (mp3 앞 지연 없이 이음매 없는 반복). 장면마다 곡, 1.2초 교차, 나레이션 때 낮춤 ──
 const MUS = { ac: null, buf: {}, nodes: {}, want: null, vol: 0.55, stingDone: null, master: null, loading: {} };
-const MUSIC_LOOP = { title: 1, night: 1, day: 1, boss: 1, victory: 0, defeat: 0 };
+const MUSIC_LOOP = { title: 1, night: 1, night2: 1, day: 1, day2: 1, day3: 1, boss: 1, victory: 0, defeat: 0 };
 function musInit() {
   if (MUS.ac || typeof window === 'undefined') return MUS.ac;
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
@@ -141,9 +141,13 @@ function musicScene() {
   if (G.screen === 'title') return 'title';
   if (G.screen === 'victory' || G.screen === 'defeat') return G.screen;
   if (G.screen === 'boon') return 'title';   // QA: 승리곡은 반복이 안 돼 10초 뒤 조용해짐 → 반복되는 타이틀곡
-  if (G.phase === 'night') return 'night';
+  const has = n => !!MUS.buf[n];   // 사용자: 매일 같은 곡이라 졸리다 → 날이 갈수록 긴장되는 곡으로 (파일이 없으면 예전 곡)
+  if (G.phase === 'night') return G.day >= 4 && has('night2') ? 'night2' : 'night';
   if (G.hush != null) return 'hush';   // 7일째 아침 3초 정적
-  return G.day >= DATA.days ? 'boss' : 'day';
+  if (G.day >= DATA.days) return 'boss';
+  if (G.day >= 5 && has('day3')) return 'day3';
+  if (G.day >= 3 && has('day2')) return 'day2';
+  return 'day';
 }
 function musStart(name) {
   const b = MUS.buf[name]; if (!b) return null;
