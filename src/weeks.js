@@ -77,7 +77,7 @@ function drawCards() {
     else { if (!draw9('ui_card', r.x, r.y, r.w, r.h, sel ? 1.45 : 1)) { ctx.fillStyle = '#17121f'; ctx.fillRect(r.x, r.y, r.w, r.h); } if (sel) { ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 3; ctx.strokeRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4); } }
     ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 24px ' + FONT; ctx.fillText(b.name, r.x + r.w / 2, r.y + r.h * 0.40, r.w * 0.72);
     ctx.fillStyle = '#e9dcc0'; ctx.font = '17px ' + FONT; fillWrap(b.desc, r.x + r.w / 2, r.y + r.h * 0.55, r.w * 0.74, 22, G.touch ? 2 : 3);   /* i18n-c1v N1: 폰에서 3째 줄이 번호와 겹침 */   // QA4: 긴 설명이 한 줄로 찌그러지던 것
-    ctx.fillStyle = '#8a8296'; ctx.font = '14px ' + FONT; ctx.fillText('[' + (i + 1) + ']', r.x + r.w / 2, r.y + r.h * 0.76);
+    if (!G.touch) { ctx.fillStyle = '#8a8296'; ctx.font = '14px ' + FONT; ctx.fillText('[' + (i + 1) + ']', r.x + r.w / 2, r.y + r.h * 0.76); }   /* 폰엔 키보드 번호가 필요 없고 설명과 겹쳤다 */
   });
   ctx.textAlign = 'left';
 }

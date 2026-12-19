@@ -10,12 +10,14 @@ function cleanRock() {
   return c;
 }
 // 피격 번쩍임용: 실루엣 모양 그대로 칠한 캐시 캔버스
+// D-47 성능: 다 만든 캐시 그림은 ImageBitmap(GPU 텍스처)으로 바꿔 둔다 — 캔버스 수백 장이 GPU 한도를 넘어 매 프레임 다시 올라가던 것
+function toBmp(set, c) { set(c); if (typeof createImageBitmap === 'function') createImageBitmap(c).then(b => set(b)).catch(() => {}); return c; }
 const TINT = {};
 function tintOf(key, im) {
   if (TINT[key]) return TINT[key];
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
   const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#ffe2d0'; x.fillRect(0, 0, c.width, c.height);
-  return (TINT[key] = c);
+  return toBmp(v => TINT[key] = v, c);
 }
 // 횃불 빛 (사용자: 횃불 근처에선 실루엣만 보이면 안 된다)
 // 가장 가까운 횃불까지 거리로 세기 k(0~1)와 빛이 오는 쪽 side(+1 = 오른쪽)
@@ -48,7 +50,7 @@ function warmOf(key, im) {
   if (WARM[key]) return WARM[key];
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
   const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#ffb060'; x.fillRect(0, 0, c.width, c.height);
-  return (WARM[key] = c);
+  return toBmp(v => WARM[key] = v, c);
 }
 function drawSprite(key, x, footY, h, flip, opts = {}) {
   const im = IMG[key];
@@ -430,7 +432,7 @@ function drawHud() {
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, W, 40);
   ctx.font = 'bold 20px ' + FONT; ctx.textAlign = 'left'; ctx.fillStyle = '#f2e6ff';
   ctx.fillText((G.phase === 'night' ? '🌙 ' : '☀ ') + (G.week || 1) + '주차 ' + G.day + '일째 ' + (G.phase === 'night' ? '밤' : '낮') + '  (' + G.day + '/' + DATA.days + ')', 16, 27);
-  ctx.font = 'bold 18px ' + FONT; ctx.fillStyle = '#ffe9c0'; ctx.textAlign = 'left'; { const sx = Math.max(700, 640 + ctx.measureText('💰 ' + G.gold + ' G').width * 0.6 + 24); ctx.fillText('SCORE ' + (G.score || 0), sx, 27, Math.max(60, 842 - sx)); }   /* fun-c1v 버그 c: 고어 버튼(x850)과 겹치지 않게 */ ctx.font = 'bold 20px ' + FONT;
+  ctx.font = 'bold 18px ' + FONT; ctx.fillStyle = '#ffe9c0'; ctx.textAlign = 'left'; { const sx = Math.max(700, 640 + ctx.measureText('💰 ' + G.gold + ' G').width * 0.6 + 24); ctx.fillText('SCORE ' + (G.score || 0), sx, 27, Math.max(60, 866 - sx)); }   /* fun-c1v 버그 c: 고어 버튼(x850)과 겹치지 않게 */ ctx.font = 'bold 20px ' + FONT;
   ctx.fillStyle = '#ffd36b'; ctx.textAlign = 'center'; ctx.fillText('💰 ' + G.gold + ' G', 640, 27);
   if (G.phase === 'day' && !G.bellRung && typeof bellAt === 'function' && G.screen === 'play') {   // FUN-c1 #3: 새벽 막대 — 낮 내내 종까지 남은 시간
     const k = Math.min(1, (G.dayClock || 0) / bellAt()); ctx.fillStyle = 'rgba(10,6,18,0.7)'; ctx.fillRect(440, 44, 400, 6); ctx.fillStyle = k > 0.85 ? '#ffcf70' : '#a88a60'; ctx.fillRect(440, 44, 400 * k, 6);
@@ -470,10 +472,10 @@ function drawHud() {
     const ih = { spike: 26, fire: 40, crossbow: 36, eye: 36, skeleton: 44, golem: 44, tentacle: 40 }[it.id];
     if (it.id === 'tentacle' && !(IMG.icon_tentacle && IMG.icon_tentacle.ok)) { ctx.save(); ctx.translate(ix, y + 42); ctx.scale(0.7, 0.7); ctx.translate(-ix, -(y + 42)); crackShape(ix, y + 42, 5, G.time); drawTentacle(ix, y + 30, ix + 16, y + 20, 4, 4, 0); drawTentacle(ix, y + 54, ix - 16, y + 62, 4, 4, 2); ctx.restore(); }
     drawSprite(it.id, ix, y + 42 + ih * 0.85 / 2, ih * 0.85, false, { eye: '#50ff80', maxW: 38 }); ctx.restore(); }
-    ctx.textAlign = 'left'; ctx.fillStyle = '#e9dcc0'; ctx.font = (ctx.measureText(it.name).width > UI.cardW - 54 ? 'bold 11px ' : 'bold 12px ') + FONT; ctx.font = 'bold ' + (it.name.length > 5 ? 11 : 12) + 'px ' + FONT; ctx.fillText(it.name, x + 46, y + 26, UI.cardW - 50);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#e9dcc0'; ctx.font = (ctx.measureText(it.name).width > UI.cardW - 54 ? 'bold 11px ' : 'bold 12px ') + FONT; ctx.font = 'bold ' + (G.touch ? 17 : it.name.length > 5 ? 11 : 12) + 'px ' + FONT; ctx.fillText(it.name, x + 46, y + (G.touch ? 28 : 26), UI.cardW - 50);   /* 폰: 화면에서 9px 넘게 */
     const pr = DATA.price(it, G.slots);
-    ctx.fillStyle = G.gold >= pr ? '#ffd36b' : '#a05050'; ctx.font = 'bold 15px ' + FONT; ctx.fillText(pr + ' G' + (pr > it.cost ? ' ▲' : ''), x + 48, y + 48);
-    ctx.fillStyle = '#a69eb4'; ctx.font = '12px ' + FONT; ctx.fillText(G.touch ? (it.slot === 'wall' ? '벽' : '바닥') : '[' + (i + 1) + '] ' + (it.slot === 'wall' ? '벽 칸' : '바닥 칸'), x + 48, y + 72, UI.cardW - 50);
+    ctx.fillStyle = G.gold >= pr ? '#ffd36b' : '#a05050'; ctx.font = 'bold ' + (G.touch ? 20 : 15) + 'px ' + FONT; ctx.fillText(pr + ' G' + (pr > it.cost ? ' ▲' : ''), x + 48, y + (G.touch ? 54 : 48), UI.cardW - 50);
+    ctx.fillStyle = '#a69eb4'; ctx.font = (G.touch ? 'bold 16px ' : '12px ') + FONT; ctx.fillText(G.touch ? (it.slot === 'wall' ? '벽' : '바닥') : '[' + (i + 1) + '] ' + (it.slot === 'wall' ? '벽 칸' : '바닥 칸'), x + 48, y + 72, UI.cardW - 50);
   });
   if (G.phase === 'day') { ctx.fillStyle = 'rgba(6,4,12,0.55)'; ctx.fillRect(UI.cardX(0) - 4, UI.shopY - 4, UI.cardX(DATA.shop.length - 1) + UI.cardW - UI.cardX(0) + 8, UI.cardH + 8); }   // QA2: 낮엔 살 수 없으니 상점을 어둡게
   // 정보 패널

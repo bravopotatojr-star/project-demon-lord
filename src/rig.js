@@ -171,19 +171,25 @@ function drawRig(R, x, footY, hWorld, flip, pose, st, opts = {}) {
   if (opts.rot) ctx.rotate(opts.rot);
   ctx.scale(sc * (opts.sx || 1), sc * (opts.squash || 1) * pose.squash);
   ctx.translate(-J.pelvis[0], -R.groundY - lift);
+  const MF = mipF(sc);   // D-47 성능: 조각을 화면 크기에 맞춰 미리 줄인 그림으로 (모양 그대로)
+  const DI = (img, dx, dy) => { const m = mipOf(img, MF); ctx.drawImage(m, dx, dy, img.width, img.height); };
   const L = opts.light, flash = opts.flash || 0; let PASS = 0;   // QA3: 두 번에 나눠 그린다 — 0: 모든 조각의 테두리 빛, 1: 몸통 (관절마다 테두리가 끼어 생기던 이음새 없애기)
   const part = (name) => {
     const im = R.parts[name]; if (!im || !im.complete) return;
     const key = 'rig:' + R.name + ':' + name;
-    if (PASS === 0) { if (opts.outline) { const ga = ctx.globalAlpha, o = opts.outline / sc, pl = paleOf(key, im); ctx.globalAlpha = ga * 0.12; ctx.drawImage(pl, -o * 0.7, 0); ctx.drawImage(pl, o * 0.7, 0);   // V2R1 미술: 순수 실루엣 — 사방 선은 아주 옅게만
+    if (PASS === 0) { if (opts.outline) { const ga = ctx.globalAlpha, o = opts.outline / sc;
+      { const B = rimBake(key, im, o, opts, flip, MF); ctx.drawImage(B.c, -B.m, -B.m, B.c.width / MF, B.c.height / MF); }   // D-47: 테두리·가장자리 빛을 한 장으로 구워 한 번에
+      if (L && L.k > 0.05) { ctx.globalAlpha = ga * Math.min(0.7, L.k * 0.9); DI(paleOf(key, im, '#ffd08a'), o * 1.6 * L.side * (flip ? -1 : 1), -o * 0.4); }
+      ctx.globalAlpha = ga; } return; }
+    if (false) { if (opts.outline) { const ga = ctx.globalAlpha, o = opts.outline / sc, pl = paleOf(key, im); ctx.globalAlpha = ga * 0.12; ctx.drawImage(pl, -o * 0.7, 0); ctx.drawImage(pl, o * 0.7, 0);   // V2R1 미술: 순수 실루엣 — 사방 선은 아주 옅게만
       ctx.globalAlpha = ga * (opts.rimCol ? 0.55 : 0.35); ctx.drawImage(paleOf(key, im, opts.rimCol || '#8fb2ff'), 0, -o * 1.5);
       if (opts.rimSide) { const pr = paleOf(key, im, opts.rimCol); ctx.globalAlpha = ga * opts.rimSide; ctx.drawImage(pr, (flip ? 1 : -1) * o * 1.3, -o * 0.3); }   // AAA-c1 #3: 직업마다 뒤쪽 가장자리 빛 색 — 몰려도 누가 누군지
       if (opts.rimAll) { const pr = paleOf(key, im, opts.rimCol); ctx.globalAlpha = ga * 0.8; ctx.drawImage(pr, -o * 1.2, 0); ctx.drawImage(pr, o * 1.2, 0); ctx.drawImage(pr, 0, o * 1.2); }   // QA4: 노예 해골은 사방 붉은 테두리
       if (L && L.k > 0.05) { ctx.globalAlpha = ga * Math.min(0.7, L.k * 0.9); ctx.drawImage(paleOf(key, im, '#ffd08a'), o * 1.6 * L.side * (flip ? -1 : 1), -o * 0.4); }
       ctx.globalAlpha = ga; } return; }
-    if (L && L.k > 0.02) { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * Math.min(0.45, L.k * 1.25); ctx.drawImage(warmOf(key, im), 4 * L.side * (flip ? -1 : 1), -2); ctx.globalAlpha = ga; }
-    ctx.drawImage(im, 0, 0);
-    if (flash > 0) { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * Math.min(1, flash); ctx.drawImage(opts.flashCol ? paleOf(key, im, opts.flashCol) : tintOf(key, im), 0, 0); ctx.globalAlpha = ga; }
+    if (L && L.k > 0.02) { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * Math.min(0.45, L.k * 1.25); DI(warmOf(key, im), 4 * L.side * (flip ? -1 : 1), -2); ctx.globalAlpha = ga; }
+    DI(im, 0, 0);
+    if (flash > 0) { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * Math.min(1, flash); DI(opts.flashCol ? paleOf(key, im, opts.flashCol) : tintOf(key, im), 0, 0); ctx.globalAlpha = ga; }
   };
   const around = (pt, a, fn) => { ctx.save(); ctx.translate(pt[0], pt[1]); ctx.rotate(a); ctx.translate(-pt[0], -pt[1]); fn(); ctx.restore(); };
   const leg = side => around(J['hip_' + side], pose['hip' + (side === 'f' ? 'F' : 'B')], () => {
@@ -214,13 +220,41 @@ function drawRig(R, x, footY, hWorld, flip, pose, st, opts = {}) {
 }
 
 // 역광 윤곽: 검은 조각 뒤에 옅은 빛 실루엣을 사방으로 1.6px 밀어 그려 가는 팔다리도 배경에서 떨어져 보이게
+// D-47 성능: 미리 줄인 그림(밉)과 테두리 빛 굽기. 화면에 그려지는 크기의 2배 이상 해상도를 남겨 모양은 그대로
+function mipF(sc) { const need = sc * 2.5; return need >= 0.5 ? (need >= 1 ? 1 : 0.5) : need >= 0.25 ? 0.25 : 0.125; }
+const MIP = new WeakMap();
+function mipOf(img, f) {
+  if (f >= 1) return img;
+  let m = MIP.get(img); if (!m) MIP.set(img, m = {});
+  if (m[f]) return m[f];
+  let src = img, w = img.width, h = img.height;
+  while (w * 0.5 >= img.width * f) {   // 반씩 줄여 내려가며 계단 없이 부드럽게
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * 0.5)); c.height = Math.max(1, Math.round(h * 0.5));
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height); src = c; w = c.width; h = c.height;
+  }
+  return src === img ? img : toBmp(v => m[f] = v, src);
+}
+const RIMB = {};
+function rimBake(key, im, o, opts, flip, f) {
+  const oq = Math.max(1, Math.round(o / 2) * 2), rc = opts.rimCol || '', rs = opts.rimSide || 0, ra = !!opts.rimAll;
+  const k = key + '|' + rc + '|' + rs + '|' + ra + '|' + (flip ? 1 : 0) + '|' + oq + '|' + f;
+  if (RIMB[k]) return RIMB[k];
+  const M = Math.ceil(oq * 1.7) + 2, c = document.createElement('canvas'); c.width = Math.ceil((im.width + 2 * M) * f); c.height = Math.ceil((im.height + 2 * M) * f);
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.scale(f, f); x.translate(M, M);
+  const D = (img, dx, dy, a) => { x.globalAlpha = a; x.drawImage(img, dx, dy); };
+  const pl = paleOf(key, im); D(pl, -oq * 0.7, 0, 0.12); D(pl, oq * 0.7, 0, 0.12);
+  D(paleOf(key, im, opts.rimCol || '#8fb2ff'), 0, -oq * 1.5, opts.rimCol ? 0.55 : 0.35);
+  if (rs) D(paleOf(key, im, opts.rimCol), (flip ? 1 : -1) * oq * 1.3, -oq * 0.3, rs);
+  if (ra) { const pr = paleOf(key, im, opts.rimCol); D(pr, -oq * 1.2, 0, 0.8); D(pr, oq * 1.2, 0, 0.8); D(pr, 0, oq * 1.2, 0.8); }
+  const e = (RIMB[k] = { c, m: M }); toBmp(v => e.c = v, c); return e;
+}
 const PALE = {};
 function paleOf(key, im, col) {
   col = col || '#e8dcc4'; const kk = key + col;
   if (PALE[kk]) return PALE[kk];
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
   const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height);
-  return (PALE[kk] = c);
+  return toBmp(v => PALE[kk] = v, c);
 }
 // 망토·치마 스프링 (화면 프레임마다, 실제 시간)
 function rigSpring(st, speed, hit, dt) {
