@@ -5,6 +5,7 @@ function endGame(kind, reason) {
   G.lordHp = Math.max(0, G.lordHp);
   G.toast = null; G.texts = [];   // QA7: 패배 화면 뒤로 옛 알림이 비치던 것
   G.screen = kind; G.endReason = reason; G.endT = 0; G.endLock = 1.6;
+  if (kind === 'defeat') { G.slowF = 30; G.lordHit = 0.4; }   // mise-c3 #5: 무너지는 박자 (반 속도 + 붉은 번쩍)
   playVoice(kind === 'victory' ? 'nar_victory' : 'nar_defeat', { force: true });
   G.heroes.forEach(h => { h.moving = false; h.cheer = Math.random() * 6; });
   G.lordBubble = kind === 'victory' ? { text: '후하하! 일곱 번의 아침을 이겼다!', t: 6 } : { text: '내… 왕좌가…', t: 6 };
@@ -111,7 +112,7 @@ function resistOf(h, src) { const r = DATA.heroes[h.type].resist; return r && r[
 function damageHero(h, dmg, src, fx) {
   if (DATA.heroes[h.type].boss && !G.spawnList.length && !G.heroes.some(o => o !== h && !o.dead)) { dmg *= 1.5; if (!G.bossAloneCh) { G.bossAloneCh = true; G.stompCh = (G.stompCh || 0) + 1;   /* fun-c2v: 가득 차 있어도 버리지 않는다 */ G.stompReady = true; floatText(h.x, h.y - 140, '홀로 남은 용사 — 발구르기 +1', '#ffb0a0'); } }   // fun-c2 #5: 보스 혼자 60초 → 빨리
   if (src === 'fire' && typeof affixOn === 'function' && affixOn('torch') && G.heroes.some(t => t.type === 'torchbearer' && !t.dead && t.floor === h.floor && Math.abs(t.x - h.x) < 90)) dmg *= 0.5;   // AAA-c2 #7 횃불 행렬
-  if (h.dead) return; SFX_POS = { x: h.x, f: h.floor };
+  if (h.dead) return; SFX_POS = { x: h.x, f: h.floor }; h.hitAt = G.time;
   if (G.up && G.up.captor && G.prisoners && G.prisoners.length && /^(spike|fire|crossbow|eye)$/.test(src)) dmg *= 1 + 0.08 * G.prisoners.length;
   if (G.up && G.up.spikeStun && src === 'spike' && !DATA.heroes[h.type].boss) h.stunT = Math.max(h.stunT || 0, 0.5);
   const isBoss = DATA.heroes[h.type].boss;

@@ -57,7 +57,7 @@ function pickBoon(i) {
   const a = WEEK_AFFIX[(G.week - 2) % WEEK_AFFIX.length];
   toast('⚔ ' + G.week + '주차 — 적이 변했다: 「' + a.name + '」 ' + a.desc + (G.weekHeal ? '  ·  마왕 HP +' + G.weekHeal : ''), 4.5); G.weekHeal = 0;
 }
-function boonRects() { const n = G.boonOpts ? G.boonOpts.length : 3, w = n > 3 ? 230 : 260, gap = n > 3 ? 250 : 290; return Array.from({ length: n }, (_, i) => ({ x: 640 - (gap * (n - 1) + w) / 2 + i * gap, y: 300, w, h: 220 })); }
+function boonRects() { const n = G.boonOpts ? G.boonOpts.length : 3, w = n > 3 ? 230 : 260, gap = n > 3 ? 250 : 290, wk = G.choiceKind !== 'cross'; return Array.from({ length: n }, (_, i) => ({ x: 640 - (gap * (n - 1) + w) / 2 + i * gap, y: wk ? 448 : 300, w, h: wk ? 190 : 220 })); }   // mise-c3 #9: 주 클리어는 카드를 내려 마왕이 보이게
 function drawBoon() {
   ctx.fillStyle = 'rgba(0,0,0,0.74)'; ctx.fillRect(0, 0, W, H);
   if (G.choiceKind !== 'cross' && IMG.ui_end_week && IMG.ui_end_week.ok) { ctx.globalAlpha = 0.85; ctx.drawImage(IMG.ui_end_week, 0, -60, W, H + 60); ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 90, W, 160); }   /* mise-c1v: 마왕이 카드에 가리지 않게 올림 */   // mise-c1 #2: 주 클리어엔 달밤의 마왕
@@ -67,7 +67,7 @@ function drawBoon() {
   ctx.fillText((G.week) + '주를 버텼다!', 640, 170); ctx.shadowBlur = 0;
   ctx.font = '22px ' + FONT; ctx.fillStyle = '#e8dcff'; ctx.fillText('마왕이 레벨업한다 — 축복 하나를 골라라   (SCORE ' + G.score + ')', 640, 222);
   ctx.font = '16px ' + FONT; ctx.fillStyle = '#ffb0a0'; const nx = WEEK_AFFIX[(G.week - 1) % WEEK_AFFIX.length];
-  ctx.fillText('다음 주의 적: 「' + nx.name + '」 ' + nx.desc + ' · 용사 체력 ×' + heroMods(G.week + 1).hp.toFixed(2), 640, 262);
+  { const s = '다음 주의 적: 「' + nx.name + '」 ' + nx.desc + ' · 용사 체력 ×' + heroMods(G.week + 1).hp.toFixed(2); const tw = Math.min(1180, ctx.measureText(s).width), ic = IMG['affix_' + nx.id]; if (ic && ic.ok) ctx.drawImage(ic, 640 - tw / 2 - 28, 246, 22, 22); ctx.fillText(s, 640, 262, 1180); }   // mise-c3 #9: 아이콘
   drawCards();
 }
 function drawCards() {
@@ -75,8 +75,10 @@ function drawCards() {
     const b = G.boonOpts[i], sel = i === G.boonSel, fr = IMG[G.choiceKind === 'cross' ? 'ui_cross_card' : 'ui_boon_card'];
     if (fr && fr.ok) { ctx.save(); const k = sel ? 1.04 : 1, cx = r.x + r.w / 2, cy = r.y + r.h / 2; ctx.translate(cx, cy); ctx.scale(k, k); ctx.translate(-cx, -cy); if (sel) { ctx.shadowColor = '#ffcf6a'; ctx.shadowBlur = 18; } else ctx.filter = 'brightness(0.72)'; ctx.drawImage(fr, r.x, r.y, r.w, r.h); ctx.restore(); }
     else { if (!draw9('ui_card', r.x, r.y, r.w, r.h, sel ? 1.45 : 1)) { ctx.fillStyle = '#17121f'; ctx.fillRect(r.x, r.y, r.w, r.h); } if (sel) { ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 3; ctx.strokeRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4); } }
+    if (G.choiceKind === 'cross' && IMG.ui_cross_door && IMG.ui_cross_door.ok) { ctx.save(); ctx.beginPath(); ctx.ellipse(r.x + r.w / 2, r.y + 30 + (r.h - 62) / 2, (r.w - 50) / 2, (r.h - 62) / 2, 0, 0, 7); ctx.clip(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = sel ? 0.8 : 0.55; ctx.drawImage(IMG.ui_cross_door, r.x + 25, r.y + 48, r.w - 50, r.h - 62); ctx.restore(); }   // mise-c3 #7: 반쯤 열린 문
+    ctx.shadowColor = '#000'; ctx.shadowBlur = 6;
     ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 24px ' + FONT; ctx.fillText(b.name, r.x + r.w / 2, r.y + r.h * 0.40, r.w * 0.72);
-    ctx.fillStyle = '#e9dcc0'; ctx.font = '15px ' + FONT; fillWrap(b.desc, r.x + r.w / 2, r.y + r.h * 0.52, r.w * 0.8, 19, 3);   /* final #7 */   /* i18n-c1v N1: 폰에서 3째 줄이 번호와 겹침 */   // QA4: 긴 설명이 한 줄로 찌그러지던 것
+    ctx.fillStyle = '#e9dcc0'; ctx.font = '15px ' + FONT; fillWrap(b.desc, r.x + r.w / 2, r.y + r.h * 0.52, r.w * 0.8, 19, 3); ctx.shadowBlur = 0;   /* final #7 */   /* i18n-c1v N1: 폰에서 3째 줄이 번호와 겹침 */   // QA4: 긴 설명이 한 줄로 찌그러지던 것
     if (!G.touch) { ctx.fillStyle = '#8a8296'; ctx.font = '14px ' + FONT; ctx.fillText('[' + (i + 1) + ']', r.x + r.w / 2, r.y + r.h * 0.84); }   /* 폰엔 키보드 번호가 필요 없고 설명과 겹쳤다 */
   });
   ctx.textAlign = 'left';

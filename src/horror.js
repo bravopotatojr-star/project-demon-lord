@@ -88,7 +88,9 @@ function drawFeed() {
     const x = u * u * u * sx + 3 * u * u * t * cx1 + 3 * u * t * t * cx2 + t * t * t * lx, y = u * u * u * sy + 3 * u * u * t * cy1 + 3 * u * t * t * cy2 + t * t * t * ly + (e.k - 0.5) * 10;
     ctx.fillStyle = 'rgba(255,' + (60 + 120 * e.k | 0) + ',60,' + (0.9 - 0.5 * t) + ')'; ctx.beginPath(); ctx.arc(x, y, 2 + 2 * e.k, 0, 7); ctx.fill();
   }
+  if (f && typeof glowAt === 'function') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowAt('warm', 1150, 510, 120, 90, 0.3); ctx.restore(); ctx.fillStyle = '#ff3030'; ctx.beginPath(); ctx.arc(1146, 506, 3, 0, 7); ctx.fill(); }   // mise-c3 #10: 흡수 중 마왕 눈
   if (G.raiseFx) { const r = G.raiseFx; r.t += G.realDt || 1 / 60; const k = Math.min(1, r.t / 0.6);
+    if (r.t < 0.5 && typeof glowAt === 'function') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowAt('cold', r.x1, r.y1 - 50, 40, 140, 0.5 * (1 - r.t / 0.5)); ctx.restore(); }   // 해골 기상 기둥
     ctx.fillStyle = 'rgba(200,255,210,' + (1 - k) * 0.8 + ')'; for (let i = 0; i < 6; i++) { const t = Math.max(0, Math.min(1, k * 1.3 - i * 0.05)); ctx.beginPath(); ctx.arc(r.x0 + (r.x1 - r.x0) * t, r.y0 + (r.y1 - r.y0) * t - Math.sin(Math.PI * t) * 60, 4 - i * 0.5, 0, 7); ctx.fill(); }
     if (r.t > 0.8) G.raiseFx = null; }
 }
@@ -206,7 +208,7 @@ function drawGlimpse() {
   const t = G.glimpseT; if (t == null || t < 0 || t > 0.4 || G.screen !== 'play') return;
   const pos = { 3: [1150, 300], 5: [330, 450], 7: [890, 600] }[G.day]; if (!pos) return;
   const [x, fy] = pos;
-  if (IMG.glimpse && IMG.glimpse.ok) { const a2 = t < 0.3 ? 0.95 : 0.12; ctx.save(); ctx.globalAlpha = a2; drawSprite('glimpse', x, fy, 128, false, { rot: 0.04 * Math.sin(t * 90) }); ctx.restore(); G.glimpseStain = G.glimpseStain || {}; G.glimpseStain[G.day] = { x, fy }; return; }   // QA: 그림 에셋
+  if (IMG.glimpse && IMG.glimpse.ok) { const a2 = t < 0.3 ? 0.95 : 0.12; ctx.save(); ctx.globalAlpha = a2; drawSprite('glimpse', x, fy, 128, false, { rot: 0.04 * Math.sin(t * 90), light: { k: 0.8, side: (glimpseTorch() || x) >= x ? 1 : -1 } }); ctx.restore(); G.glimpseStain = G.glimpseStain || {}; G.glimpseStain[G.day] = { x, fy }; return; }   // QA: 그림 에셋
   ctx.save(); ctx.globalAlpha = t < 0.3 ? 0.92 : 0.12; ctx.fillStyle = '#000'; ctx.strokeStyle = '#000';
   const top = fy - 136;
   ctx.save(); ctx.translate(x, top + 15); ctx.rotate(0.26); ctx.beginPath(); ctx.ellipse(0, 0, 11, 15, 0, 0, 7); ctx.fill();
@@ -282,6 +284,8 @@ function drawPrisoner(p) {
 function drawCaptures() {
   for (const c of G.captures) {
     const t = c.t; if (t >= 2.0) continue;
+    if (t < 0.35 && typeof glowAt === 'function') glowAt('dark', c.x, c.y - 40, 360, 220, 0.5 * (1 - t / 0.35));   // mise-c3 #10: 주변을 눌러 스포트
+    if (t >= 0.5 && t < 1.6 && typeof glowAt === 'function') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowAt('cold', c.x - c.dir * 28, c.y - 30, 80, 80, 0.35); ctx.restore(); }
     const fy = c.y; const lie = Math.min(1, t / 0.3), ease = 1 - (1 - lie) ** 2;
     const drag = t < 0.8 ? 0 : Math.min(1, (t - 0.8) / 0.8) * 40 * -c.dir;
     const sink = t < 1.6 ? 0 : Math.min(1, (t - 1.6) / 0.4) * 60;
@@ -303,5 +307,7 @@ function drawCreep() {   // QA3: 어둠·안개 층 위에 그려야 보인다 (
   if (!DATA.horror.on) return;
   if (G.creepOld) { ctx.globalAlpha = 1 - G.creepFade; ctx.drawImage(G.creepOld, 0, 0); }
   if (G.creep) { ctx.globalAlpha = G.creepFade; ctx.drawImage(G.creep, 0, 0); }
+  { const t = G.glimpseT, gf = typeof glimpseFloor === 'function' ? glimpseFloor() : null; if (G.creep && t != null && t >= 0 && t < 0.3 && gf != null && G.screen === 'play') {   // mise-c3 #6: 그 층의 나선이 0.3초 번쩍
+    ctx.save(); ctx.beginPath(); ctx.rect(40, FLOOR_Y[gf] - CEIL, 1200, CEIL); ctx.clip(); ctx.globalAlpha = Math.min(0.5, 0.5 * (1 - t / 0.3)); ctx.drawImage(G.creep, 0, 0); ctx.drawImage(G.creep, 0, 0); ctx.restore(); } }
   ctx.globalAlpha = 1;
 }

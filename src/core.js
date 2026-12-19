@@ -57,7 +57,8 @@ function loadImg(key, src) {
 SPRITES.forEach(k => loadImg(k, 'assets/sprites/' + k + '.png'));
 BGS.forEach(k => loadImg(k, 'assets/bg/' + k + '.png'));
 UIS.forEach(k => loadImg('ui_' + k, 'assets/ui/' + k + '.png'));
-['end_defeat', 'end_week'].forEach(k => loadImg('ui_' + k, 'assets/ui/' + k + '.jpg'));
+['end_defeat', 'end_week', 'cross_door'].forEach(k => loadImg('ui_' + k, 'assets/ui/' + k + '.jpg'));
+['warm', 'core', 'cold', 'dark'].forEach(k => loadImg('glow_' + k, 'assets/fx/glow_' + k + '.png'));   // mise-c3: 미리 그린 빛 (프레임마다 그라디언트 대신)
 ['torch', 'holy', 'iron', 'blood'].forEach(k => loadImg('affix_' + k, 'assets/ui/affix_' + k + '@2x.png'));   // mise-c2 #1   // mise-c1: 끝 화면 그림
 // 스프라이트가 바라보는 방향(1 = 오른쪽). 다르면 여기서 고친다.
 const FACE = { skeleton: 1, golem: 1 };

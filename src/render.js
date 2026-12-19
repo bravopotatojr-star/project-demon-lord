@@ -21,11 +21,25 @@ function tintOf(key, im) {
 }
 // 횃불 빛 (사용자: 횃불 근처에선 실루엣만 보이면 안 된다)
 // 가장 가까운 횃불까지 거리로 세기 k(0~1)와 빛이 오는 쪽 side(+1 = 오른쪽)
+const BRAZIER = { x: 790, y: 410 };
+let DARKM = null;   // mise-c3 #1: 층마다 어둠을 깔고 빛 자리만 뚫은 마스크 한 장 (한 번만 그림)
+function darkMask() {
+  if (DARKM) return DARKM; const gw = IMG.glow_warm; if (!gw || !gw.ok) return null;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.fillStyle = 'rgba(6,4,16,0.55)'; for (let f = 0; f < 3; f++) x.fillRect(40, FLOOR_Y[f] - CEIL, 1200, CEIL + 8);
+  x.globalCompositeOperation = 'destination-out';
+  for (let f = 0; f < 3; f++) for (const tx of TORCH_X[f]) x.drawImage(gw, tx - 180, FLOOR_Y[f] - 82 - 150, 360, 300);
+  x.drawImage(gw, BRAZIER.x - 130, BRAZIER.y - 130, 260, 260); x.drawImage(gw, 1150 - 200, FLOOR_Y[2] - 20 - 150, 400, 300);
+  x.drawImage(gw, 70 - 160, 160 - 160, 320, 320);   // 입구 달빛
+  return toBmp(b => { DARKM = b; }, c);
+}
+function glowAt(key, x, y, w, h, a) { const im = IMG['glow_' + key]; if (!im || !im.ok || a <= 0.005) return false; const ga = ctx.globalAlpha; ctx.globalAlpha = ga * Math.min(1, a); ctx.drawImage(im, x - w / 2, y - h / 2, w, h); ctx.globalAlpha = ga; return true; }
 function lightAt(x, floor) {
   const xs = TORCH_X[floor]; if (!xs) return null;
   let best = 1e9, tx = x; for (const t of xs) if (Math.abs(t - x) < best) { best = Math.abs(t - x); tx = t; }
   const R = 175; let out = null;
   if (best < R) { const fl = 0.9 + 0.1 * Math.sin(G.time * 11 + tx * 0.07) * Math.sin(G.time * 7.3 + tx); out = { k: Math.pow(1 - best / R, 1.3) * fl, side: tx >= x ? 1 : -1 }; }
+  if (floor === 1) { const d = Math.abs(x - BRAZIER.x); if (d < 150) { const k = 0.6 * (1 - d / 150); if (!out || k > out.k) out = { k, side: BRAZIER.x >= x ? 1 : -1 }; } }   // mise-c3 #2: 2층 화로
   for (const m of torchCarriers(floor)) { const d = Math.abs(m.x - x); if (d < 1 || d >= 90) continue; const k = 0.3 * (1 - d / 90); if (!out || k > out.k) out = { k, side: m.x >= x ? 1 : -1 }; }   // mise-c1v #8: 횃불잡이가 들고 다니는 빛
   return out;
 }
@@ -127,6 +141,12 @@ function corridorShade(x, y, w, h) {
 }
 // ART2 (미술 감독 spec): 층마다 그린 배경 → 흑백 보정 → 빛 웅덩이(더하기) → 횃불. 앞쪽은 drawWorldFront
 const ok = k => IMG[k] && IMG[k].ok;
+function glimpseTorch() { const pos = { 3: [1150, 0], 5: [330, 1], 7: [890, 2] }[G.day]; if (!pos) return null; let b = null, bd = 1e9; for (const t of TORCH_X[pos[1]]) { const d = Math.abs(t - pos[0]); if (d < bd) { bd = d; b = t; } } return b; }
+let TORCH_ORDER = null;
+function torchOut(x, f) {   // mise-c3 #5: 패배 — 왕좌에서 먼 횃불부터 0.08초 간격으로 꺼진다 (각 0.15초)
+  if (!TORCH_ORDER) { TORCH_ORDER = []; for (let ff = 0; ff < 3; ff++) for (const tx of TORCH_X[ff]) TORCH_ORDER.push({ k: ff + ':' + tx, d: Math.hypot(tx - 1172, FLOOR_Y[ff] - 600) }); TORCH_ORDER.sort((a, b) => b.d - a.d); }
+  const i = TORCH_ORDER.findIndex(o => o.k === f + ':' + x); return Math.max(0, 1 - Math.max(0, G.endT - i * 0.08) / 0.15);
+}
 function drawWorld() {
   const night = G.phase === 'night';
   ctx.fillStyle = '#0a0a12'; ctx.fillRect(0, SKY_H, W, H - SKY_H);
@@ -139,7 +159,9 @@ function drawWorld() {
   const sky = night ? IMG.sky_night : IMG.sky_day;
   if (sky && sky.ok) { const sh = 128 * sky.width / 1024, sy = sky.height - sh - sky.height * 0.06, off = (G.time * 4) % W;   // 소용돌이 하늘이 천천히 흐른다
     ctx.drawImage(sky, 0, sy, sky.width, sh, -off, 0, W, SKY_H); ctx.drawImage(sky, 0, sy, sky.width, sh, W - off, 0, W, SKY_H);
-    if (!night && G.day >= DATA.days && G.screen === 'play') { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(150,30,16,0.55)'; ctx.fillRect(0, 0, W, SKY_H); ctx.restore(); } }   // mise-c1 #4: 보스 날은 피 노을   // QA: 이음새 없는 하늘이라 뒤집지 않고 이어 그린다
+    if (!night && G.day >= DATA.days && G.screen === 'play') { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(150,30,16,0.55)'; ctx.fillRect(0, 0, W, SKY_H); ctx.restore(); }
+    else if (!night && G.day >= 4 && G.screen === 'play') { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(150,70,60,' + 0.12 * (G.day - 3) + ')'; ctx.fillRect(0, 0, W, SKY_H); ctx.restore(); }   // mise-c3 #3: 날마다 붉고 어둡게
+    if (night) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(60,60,110,0.25)'; ctx.fillRect(0, 0, W, SKY_H); ctx.restore(); } }   // mise-c3 #1: 밤하늘이 던전보다 밝지 않게   // mise-c1 #4: 보스 날은 피 노을   // QA: 이음새 없는 하늘이라 뒤집지 않고 이어 그린다
   else { const g = ctx.createLinearGradient(0, 0, 0, SKY_H); g.addColorStop(0, night ? '#0b1a4a' : '#e8b860'); g.addColorStop(1, night ? '#24306b' : '#f0d79a'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, SKY_H); }
   // 세로 통로: 단순한 세로 그러데이션 (테두리 그림이 가장자리를 덮음)
   const shaft = (x, y, w, h) => { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#2a2338'); g.addColorStop(1, '#4a3a44'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h); };
@@ -151,7 +173,7 @@ function drawWorld() {
   }
   drawHorrorBack();
   // 흑백 영화 보정 (세상만, UI는 아님). 3층 장미창은 보정에서 뺀다
-  ctx.save(); ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = 'rgba(128,128,128,0.22)'; ctx.fillRect(0, SKY_H, W, 618 - SKY_H); ctx.restore();   // V2R1 미술: 크림슨·금·군청이 살아남게
+  ctx.save(); ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = 'rgba(128,128,128,' + (0.22 + (!night && G.day >= 4 && G.screen === 'play' ? 0.06 * (Math.min(G.day, 7) - 3) : 0)) + ')'; ctx.fillRect(0, SKY_H, W, 618 - SKY_H); ctx.restore();   // V2R1 미술: 크림슨·금·군청이 살아남게
   // 대기 안개: 배경 무늬의 대비를 낮춰 검은 실루엣이 앞으로 나오게 (값 30~55% 구간 유지)
   ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(58,58,98,0.20)'; for (let f = 0; f < 3; f++) ctx.fillRect(40, FLOOR_Y[f] - CEIL, 1200, CEIL); ctx.restore();   // 짙은 군청 곱하기
   // 캐릭터가 다니는 띠(바닥 위 0~130px): 밝고 평평한 안개로 무늬를 눌러 실루엣 뒤를 비운다
@@ -165,22 +187,24 @@ function drawWorld() {
   ctx.globalAlpha = 0.16; ctx.fillStyle = 'rgb(60,60,100)'; ctx.fillRect(40, FLOOR_Y[1] - CEIL, 1200, CEIL); ctx.fillRect(40, FLOOR_Y[0] - CEIL, 1200, CEIL);
   ctx.restore();
   { const g = ctx.createLinearGradient(0, 0, 0, 40); g.addColorStop(0, 'rgba(6,4,14,0.55)'); g.addColorStop(1, 'rgba(6,4,14,0)'); ctx.fillStyle = g; for (let f = 0; f < 3; f++) { ctx.save(); ctx.translate(0, FLOOR_Y[f] - CEIL); ctx.fillRect(40, 0, 1200, 40); ctx.restore(); } }   // 천장 어둠
-  drawCreep(); if (typeof drawDread === 'function') drawDread(); drawCarriedLight(); drawDayVignette();
+  drawCreep(); if (typeof drawDread === 'function') drawDread(); { const M = darkMask(), a = night ? 1 : G.screen === 'play' && G.day >= 4 ? [0.10, 0.16, 0.22, 0.30][Math.min(G.day, 7) - 4] / 0.55 : 0; if (M && a > 0) { ctx.globalAlpha = a; ctx.drawImage(M, 0, 0); ctx.globalAlpha = 1; } }   // mise-c3 #1·#3
+  drawCarriedLight(); drawDayVignette();
   // 빛 웅덩이 (더하기 합성: 색이 보정에 묻히지 않음)
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (let f = 0; f < 3; f++) {
     const y0 = FLOOR_Y[f] - CEIL; ctx.save(); ctx.beginPath(); ctx.rect(40, y0, 1200, CEIL); ctx.clip();
     for (const x of TORCH_X[f]) {
       const y = FLOOR_Y[f] - 112, fl = 0.85 + Math.sin(G.time * 9 + x) * 0.08 + Math.sin(G.time * 23 + x * 3) * 0.05;
-      const dim = G.glimpseT != null && G.glimpseT >= 0 && G.glimpseT < 0.3 && glimpseFloor() === f ? 0.35 : 1;
-      const g = ctx.createRadialGradient(x, y, 6, x, y, (night ? 175 : 210) * fl);   // mise-c1 #3: 밤엔 작고 진한 빛 웅덩이
-      g.addColorStop(0, 'rgba(255,168,72,' + (night ? 0.62 : 0.40) * fl * dim + ')'); g.addColorStop(1, 'rgba(255,168,72,0)');
-      ctx.fillStyle = g; ctx.fillRect(x - 310, y - 310, 620, 620);
-      const c = ctx.createRadialGradient(x, y, 2, x, y, 38 * fl); c.addColorStop(0, 'rgba(255,225,160,' + (night ? 0.55 : 0.35) * fl * dim + ')'); c.addColorStop(1, 'rgba(255,190,100,0)'); ctx.fillStyle = c; ctx.fillRect(x - 40, y - 40, 80, 80);   // 뜨거운 심지
+      let dim = G.glimpseT != null && G.glimpseT >= 0 && G.glimpseT < 0.3 && glimpseFloor() === f ? (x === glimpseTorch() ? 1.0 : 0.15) : 1;   // mise-c3 #6: 가장 가까운 횃불만 → 형체가 역광
+      if (G.screen === 'defeat') dim *= torchOut(x, f);
+      const R = (night ? 175 : 210) * fl;   // mise-c1 #3: 밤엔 작고 진한 빛 웅덩이 — mise-c3: 미리 그린 빛 이미지로
+      if (!glowAt('warm', x, y, R * 2, R * 2, (night ? 0.62 : 0.40) * fl * dim)) { const g = ctx.createRadialGradient(x, y, 6, x, y, R); g.addColorStop(0, 'rgba(255,168,72,' + (night ? 0.62 : 0.40) * fl * dim + ')'); g.addColorStop(1, 'rgba(255,168,72,0)'); ctx.fillStyle = g; ctx.fillRect(x - 310, y - 310, 620, 620); }
+      glowAt('core', x, y, 80 * fl, 80 * fl, (night ? 0.55 : 0.35) * fl * dim);   // 뜨거운 심지
       if (night) { const fy = FLOOR_Y[f] - 8; ctx.save(); ctx.translate(x, fy); ctx.scale(1, 14 / 120); const eg = ctx.createRadialGradient(0, 0, 0, 0, 0, 120); eg.addColorStop(0, 'rgba(255,170,90,' + 0.28 * fl * dim + ')'); eg.addColorStop(1, 'rgba(255,170,90,0)'); ctx.fillStyle = eg; ctx.fillRect(-120, -120, 240, 240); ctx.restore(); }   /* mise-c2v: 단색 접시 → 부드러운 빛 */   // mise-c2 #6: 발밑 빛
     }
     ctx.restore();
   }
+  { const fl = 1 + Math.sin(G.time * 9) * 0.08; glowAt('warm', BRAZIER.x, BRAZIER.y, 240 * fl, 200 * fl, (night ? 0.45 : 0.25) * fl); }   // mise-c3 #2: 2층 화로
   if (night) { const br = 0.20 * (1 + 0.3 * Math.sin(G.time * Math.PI / 3)); const g = ctx.createRadialGradient(70, 160, 4, 70, 160, 260); g.addColorStop(0, 'rgba(110,150,235,' + br + ')'); g.addColorStop(1, 'rgba(110,150,235,0)'); ctx.fillStyle = g; ctx.fillRect(0, 140, 330, 260); }
   { const g = ctx.createRadialGradient(1150, 520, 8, 1150, 520, 240); g.addColorStop(0, 'rgba(255,70,40,' + (0.22 + G.lordHit * 0.5) + ')'); g.addColorStop(1, 'rgba(255,70,40,0)'); ctx.fillStyle = g; ctx.fillRect(910, 460, 330, 150); }
   { const g = ctx.createLinearGradient(1240, 0, 1000, 0); g.addColorStop(0, 'rgba(255,215,130,0.18)'); g.addColorStop(1, 'rgba(255,215,130,0)'); ctx.fillStyle = g; ctx.fillRect(1000, 585, 240, 15); }   // 장미창 빛이 바닥에 닿는다
@@ -377,7 +401,7 @@ function drawHeroes() {
     drawSprite(h.type, bx + swing, by - bob - jump, d.h, h.dir < 0, { light: h.floor >= 0 ? lightAt(bx, h.floor) : null, flash: h.hurt > 0 ? 0.7 : 0, eye: '#e0f0ff', alpha: fade, rot, squash: sq, sx: pinch, stride: wb > 0.5 ? Math.sin(ph) * wb : 0, cycle: wb > 0.5 ? beat : null });
     if (h.stunT > 0 && !h.mad) { ctx.fillStyle = '#ffe080'; ctx.font = 'bold 16px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('✦ ✦', h.x + Math.sin(G.time * 12) * 6, h.y - headH(h, d) - 2); }
     if (h.slowT > 0 && !d.noSlow) { ctx.fillStyle = 'rgba(190,90,255,0.5)'; ctx.beginPath(); ctx.arc(h.x, h.y - headH(h, d) - 6, 4, 0, 7); ctx.fill(); }
-    if (h.hp < h.maxHp) bar(h.x, h.y - headH(h, d) - 10, d.boss ? 80 : 40, h.hp / h.maxHp, d.boss ? '#ffd36b' : '#ff6b6b');
+    if (h.hp < h.maxHp && (d.boss || h.elite || G.time - (h.hitAt || -9) < 2.5)) { ctx.globalAlpha = 0.75; bar(h.x, h.y - headH(h, d) - 10, d.boss ? 80 : 40, h.hp / h.maxHp, d.boss ? '#ffd36b' : '#ff6b6b'); ctx.globalAlpha = 1; }   // mise-c3 #8: 혼전 정리
     if (h.floor < 0) continue;   // mise-c2 #9: 입구에선 이름표·말풍선 끄기
     if (h.elite && !h.bubble) { ctx.font = 'bold 12px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = h.elite.col; ctx.fillText('☠ ' + h.elite.name, h.x, h.y - d.h * 1.35 - 22); }
     if (h.bubble) speech(h.x, h.y - headH(h, d) - 20, h.bubble.text);
@@ -400,9 +424,9 @@ function drawLord() {
   const sq = G.lordStomp > 0 ? (G.stompWind ? -0.5 * (1 - G.stompWind.t / 0.2) : Math.sin(Math.PI * Math.min(1, G.lordStomp / 0.25))) : 0;   // 예비동작: 몸을 들어 올렸다가 내려찍기
   const shudder = G.lordHit > 0 ? Math.sin(G.time * 60) * 0.03 * G.lordHit : 0;
   const slump = G.screen === 'defeat' ? Math.min(1, G.endT / 1.2) : 0;
-  if (!drawLordRig(x, y + sq * 6, 166 - sq * 9, { light: { k: 0.55 + 0.08 * Math.sin(G.time * 9), side: -1 }, flash: G.lordHit > 0 ? Math.min(0.35, G.lordHit * 1.2) : 0, flashCol: '#ff2a2a' }))
+  if (!drawLordRig(x, y + sq * 6 + slump * 12, 166 - sq * 9, { light: { k: 0.55 + 0.08 * Math.sin(G.time * 9), side: -1 }, flash: G.lordHit > 0 ? Math.min(0.35, G.lordHit * 1.2) : 0, flashCol: '#ff2a2a' }))
   drawSprite('lord', x, y + sq * 6, 166 + breathe - sq * 9 - slump * 20, true, { light: { k: 0.55 + 0.08 * Math.sin(G.time * 9), side: -1 }, flash: G.lordHit > 0 ? G.lordHit : 0, eye: '#ff2020', rot: shudder + slump * 0.12 });
-  G.lordBubblePos = G.lordBubble && G.screen !== 'boon' ? { x: x - 60, y: y - 150 } : null;   // final #14: 말풍선은 용사 위에 (drawHeroFx 뒤에 그림)
+  G.lordBubblePos = G.lordBubble && G.screen !== 'boon' ? { x: 1080, y: FLOOR_Y[1] + 34 } : null;   // mise-c3 #4: 3층 안   // final #14: 말풍선은 용사 위에 (drawHeroFx 뒤에 그림)
 }
 function drawShots() {
   for (const sh of G.shots) {
@@ -577,7 +601,7 @@ function drawTitle() {
 }
 function drawEnd() {
   const win = G.screen === 'victory';
-  const a = Math.min(1, Math.max(0, (G.endT - 0.8) / 1.2)); // 0.8초 동안 장면을 보여 준 뒤 천천히 어두워짐
+  const a = Math.min(1, Math.max(0, (G.endT - (win ? 0.8 : 1.2)) / 1.2)); // 장면을 보여 준 뒤 천천히 어두워짐 (mise-c3 #5: 패배는 횃불이 다 꺼질 때까지)
   if (a <= 0) return;
   ctx.globalAlpha = a;
   { const im = IMG[win ? 'ui_end_week' : 'ui_end_defeat']; if (im && im.ok) { ctx.drawImage(im, 0, 0, W, H); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 200, W, 220); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, 524, W, 34); }   /* mise-c1v: 「클릭/Enter」 줄 밑 띠 */ else { ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(0, 0, W, H); } }   // mise-c1 #2: 검은 막 대신 그림
@@ -632,7 +656,7 @@ function render() {
   if (G.zoomFx) { const z = G.zoomFx, u = z.t / z.dur, k = 1 + (z.k - 1) * (u < 0.12 ? u / 0.12 : (1 - (u - 0.12) / 0.88) ** 2); ctx.translate(z.x, z.y); ctx.scale(k, k); ctx.translate(-z.x, -z.y); }
   const tr = (G.trauma || 0) ** 2; if (tr > 0) ctx.translate((Math.random() * 2 - 1) * 14 * tr, (Math.random() * 2 - 1) * 14 * tr);
   if (G.screen === 'title') { drawTitle(); ctx.restore(); if (typeof drawLangBtn === 'function') drawLangBtn(); if (typeof drawTouchOverlay === 'function') drawTouchOverlay(); return; }
-  drawWorld(); drawGoreBack(); drawMeltPools(); drawEyes(); drawSlots(); drawCage(); drawLord(); drawFeed(); drawCaptures(); drawBossIntro(); drawLordBubble(); drawHeroes(); drawHeroFx(); drawCameos(); drawGoreFront(); drawGlimpse(); drawShots(); drawWorldFront();
+  drawWorld(); drawGoreBack(); drawMeltPools(); drawEyes(); drawSlots(); drawCage(); drawLord(); drawFeed(); drawCaptures(); drawBossIntro(); drawHeroes(); drawHeroFx(); drawLordBubble(); drawCameos(); drawGoreFront(); drawGlimpse(); drawShots(); drawWorldFront();
   ctx.restore();
   if (VIEW.fill) {   // 레이아웃: 위 묶음(y<300)과 아래 독(y≥560)을 따로 안전 영역에 그린다
     ctx.save(); hudTop(); ctx.beginPath(); ctx.rect(-80, 0, W + 160, 300); ctx.clip(); HUD_PASS = 0; drawHud(); if (G.screen !== 'boon') drawCard(); ctx.restore();
