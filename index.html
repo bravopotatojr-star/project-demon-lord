@@ -32,6 +32,12 @@
 <body>
 <div id="sab"></div>
 <canvas id="game" width="1280" height="720"></canvas>
+<script>/* D-238 ① (D-242 fix: pointerup, because a touch pointerdown is not a user activation and fullscreen was refused): Android — fullscreen + landscape on the very first tap (the Tap to Start tap). Registered before the intro's input blocker. Not inside an iframe or an installed app. */
+(function(){ try{ if(!/Android/i.test(navigator.userAgent||'')||window.top!==window) return; var sa=function(){ try{ return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches; }catch(e){ return false; } };
+  var once=function(){ removeEventListener('pointerup',once,true); if(sa()) return; try{ var d=document.documentElement, rq=d.requestFullscreen||d.webkitRequestFullscreen; if(!rq||document.fullscreenElement) return; var q=rq.call(d,{navigationUI:'hide'}); var lock=function(){ try{ var o=screen.orientation; if(o&&o.lock){ var r=o.lock('landscape'); if(r&&r.catch) r.catch(function(){}); } }catch(e){} }; if(q&&q.then) q.then(lock).catch(function(){}); else lock(); }catch(e){} };
+  addEventListener('pointerup',once,true); }catch(e){} })();</script>
+<script src="intro/gamjas-intro.js"></script><!-- Gamjas studio intro, same as the other Gamjas games (input blocker registers first) -->
+<script>GamjasIntro.gate({base:'intro/'});</script>
 <script src="src/data.js"></script>
 <script src="src/core.js"></script>
 <script src="src/i18n_data.js"></script>
