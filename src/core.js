@@ -9,11 +9,33 @@ window.__lastError = null;
 window.addEventListener('error', e => { window.__lastError = String(e.message || e); });
 
 // ---------- 화면 맞추기 ----------
+// 레이아웃(docs/wp/LAYOUT/layout.md): 폰 가로는 화면 폭을 꽉 채우고 하늘 위·독 아래만 잘라 좌우 검은 띠를 없앤다.
+// 위 HUD 묶음과 아래 독 묶음은 안전 영역 안으로 따로 옮겨 그린다 (VIEW.k 배율, VIEW.T·B 잘린 만큼).
+const VIEW = { fill: false, s: 1, T: 0, B: 0, k: 1 };
 function fit() {
   const sab = (document.getElementById('sab') || {}).offsetHeight || 0;   // 아이폰 홈 막대 여백
-  const s = Math.min(innerWidth / W, (innerHeight - sab) / H);
-  cv.style.width = (W * s) + 'px';
-  cv.style.height = (H * s) + 'px';
+  const touchDev = (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) || (typeof window !== 'undefined' && 'ontouchstart' in window);
+  const sw = innerWidth / W, crop = H - (innerHeight - sab) / sw;
+  if (touchDev && crop > 0 && crop <= 150) {
+    const B = Math.min(8, crop), T = crop - B;
+    Object.assign(VIEW, { fill: true, s: sw, T, B, k: 0.8875 });
+    cv.style.width = innerWidth + 'px'; cv.style.height = (H * sw) + 'px'; cv.style.marginTop = (-T * sw) + 'px'; cv.style.marginBottom = (-B * sw) + 'px';
+    document.body.style.alignItems = 'flex-start';
+  } else {
+    const s = Math.min(innerWidth / W, (innerHeight - sab) / H);
+    Object.assign(VIEW, { fill: false, s, T: 0, B: 0, k: 1 });
+    cv.style.width = (W * s) + 'px'; cv.style.height = (H * s) + 'px'; cv.style.marginTop = cv.style.marginBottom = '0px';
+    document.body.style.alignItems = 'center';
+  }
+}
+function hudTop() { if (VIEW.fill) { ctx.translate(640, VIEW.T); ctx.scale(VIEW.k, VIEW.k); ctx.translate(-640, 0); } }   // 위 묶음: 잘린 하늘 아래로, 노치 안쪽으로
+function hudBot() { if (VIEW.fill) { ctx.translate(640, H - VIEW.B); ctx.scale(VIEW.k, VIEW.k); ctx.translate(-640, -H); } }   // 아래 묶음: 독 바닥이 화면 끝에
+function uiXY(x, y) {   // 화면 좌표 → HUD 배치 좌표 (누르기 판정용)
+  if (!VIEW.fill) return { x, y };
+  const k = VIEW.k, lx = 640 + (x - 640) / k;
+  if (y >= H - VIEW.B - 170 * k) return { x: lx, y: H + (y - (H - VIEW.B)) / k };
+  if (y <= VIEW.T + 300 * k) return { x: lx, y: (y - VIEW.T) / k };
+  return { x, y };
 }
 addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 120)); if (window.visualViewport) visualViewport.addEventListener('resize', fit); fit();
 

@@ -425,8 +425,9 @@ function drawShots() {
     ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.strokeText(t.msg, t.x, t.y); ctx.fillStyle = t.color; ctx.fillText(t.msg, t.x, t.y); ctx.globalAlpha = 1;
   }
 }
+let HUD_PASS = 0;   // 폰 채우기 모드에선 drawHud를 두 번 부른다 — 시간 줄이기는 한 번만
 function drawHud() {
-  if (G.legacyNote && G.legacyNote.t > 0 && G.screen === 'play' && G.phase === 'night') { G.legacyNote.t -= 1 / 60; const a = Math.min(1, G.legacyNote.t);
+  if (G.legacyNote && G.legacyNote.t > 0 && G.screen === 'play' && G.phase === 'night') { if (!HUD_PASS) G.legacyNote.t -= 1 / 60; const a = Math.min(1, G.legacyNote.t);
     ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(10,6,16,0.78)'; roundRect(390, 126, 500, 54 + (G.touch ? 26 : 20) * G.legacyOn.length, 10); ctx.fill();
     ctx.font = 'bold 15px ' + FONT; ctx.fillStyle = '#c9a0ff'; ctx.fillText('마왕의 유산 — 이번 판에 적용됨', 640, 148);
     ctx.font = '14px ' + FONT; ctx.fillStyle = '#eee'; freeText(() => G.legacyOn.forEach((n, i) => ctx.fillText('· ' + n, 640, 170 + i * (G.touch ? 26 : 20), 480)));   /* i18n-c1 #10: 줄마다 크기 같게 */ ctx.restore(); }
@@ -522,25 +523,28 @@ function drawHud() {
   if (night && G.screen === 'play') {
     const PL = dayPlan(G.day, G.week), list = PL.list.slice(); if (G.day >= DATA.days) list.push('champion'); const cnt = {}; list.forEach(t => cnt[t] = (cnt[t] || 0) + 1);
     const types = Object.keys(cnt), cw = Math.min(210, Math.floor(876 / Math.max(1, types.length))); const pw = 24 + types.length * cw;   // i18n-c1 #8: 5종이면 칸을 좁힌다
-    ctx.fillStyle = 'rgba(8,6,14,0.6)'; roundRect(12, 46, Math.min(pw, 900), 66, 8); ctx.fill();
+    const FC = VIEW.fill, bh = FC ? 46 : 66;   // 레이아웃: 폰 채우기 모드는 두 줄짜리 작은 예보판 (1층을 덜 가림)
+    ctx.fillStyle = 'rgba(8,6,14,0.6)'; roundRect(12, 46, Math.min(pw, 900), bh, 8); ctx.fill();
     ctx.textAlign = 'left'; ctx.font = 'bold 13px ' + FONT; ctx.fillStyle = '#ffcf9a'; ctx.fillText('내일 올 용사 — ' + PL.theme.name + (list.length > 1 ? '  (' + list.length + '명)' : ''), 22, 63);
     types.forEach((t, i) => {
       const x = 24 + i * cw, d = DATA.heroes[t];
+      if (FC) { drawSprite(t, x + 10, 90, 22, false, { eye: '#e0f0ff' }); ctx.fillStyle = '#eee'; ctx.font = 'bold 13px ' + FONT; ctx.fillText(d.name + ' ×' + cnt[t], x + 24, 84, cw - 28); return; }
       ctx.fillStyle = 'rgba(220,210,240,0.35)'; ctx.beginPath(); ctx.arc(x + 14, 90, 15, 0, 7); ctx.fill();
       drawSprite(t, x + 14, 104, 30, false, { eye: '#e0f0ff' });
       ctx.fillStyle = '#eee'; ctx.font = 'bold 14px ' + FONT; ctx.fillText(d.name + ' ×' + cnt[t], x + 34, 86, cw - 40);
       ctx.fillStyle = '#a8c8ff'; ctx.font = '12px ' + FONT; if (!G.touch) ctx.fillText(d.trait || '', x + 34, 103, cw - 40);   /* i18n-c1v #8: 폰에선 특성 줄이 35%로 눌려 못 읽음 → 길게 눌러 보기 */
     });
     if (typeof affixOn === 'function') { const on = WEEK_AFFIX.filter(a => affixOn(a.id)); if (on.length) { const ax = 12 + Math.min(pw, 900) + 6, aw = on.length * 30 + 12;   // mise-c2 #1: 주 효과 아이콘
-      ctx.fillStyle = 'rgba(8,6,14,0.6)'; roundRect(ax, 46, Math.max(aw, 70), 66, 8); ctx.fill();
-      on.forEach((a, i) => { const im = IMG['affix_' + a.id]; if (im && im.ok) ctx.drawImage(im, ax + 7 + i * 30, 52, 28, 28); });
-      ctx.font = 'bold 12px ' + FONT; ctx.fillStyle = '#ffb0a0'; ctx.textAlign = 'left'; ctx.fillText('주 효과 ×' + on.length, ax + 7, 100, Math.max(aw, 70) - 10); } }
+      ctx.fillStyle = 'rgba(8,6,14,0.6)'; roundRect(ax, 46, Math.max(aw, FC ? 40 : 70), bh, 8); ctx.fill();
+      on.forEach((a, i) => { const im = IMG['affix_' + a.id]; if (im && im.ok) ctx.drawImage(im, ax + 7 + i * 30, FC ? 55 : 52, 28, 28); });
+      if (!FC) { ctx.font = 'bold 12px ' + FONT; ctx.fillStyle = '#ffb0a0'; ctx.textAlign = 'left'; ctx.fillText('주 효과 ×' + on.length, ax + 7, 100, Math.max(aw, 70) - 10); } } }
   }
 
   if (G.toast && G.screen !== 'boon' && !(typeof cardShown === 'function' && cardShown())) {   /* AAA-c2v: 갈림길 제목과 겹치지 않게 */   // AAA-c1 #6: 해설 카드가 떠 있으면 알림은 기다렸다가
     ctx.globalAlpha = Math.min(1, G.toast.t * 2); ctx.font = 'bold 22px ' + FONT; let w = ctx.measureText(G.toast.msg).width + 40; if (w > 1240) { ctx.font = 'bold ' + Math.floor(22 * 1200 / (w - 40)) + 'px ' + FONT; w = 1240; }   /* final #10 */
-    ctx.fillStyle = 'rgba(10,6,18,0.85)'; roundRect(640 - w / 2, 148, w, 40, 10); ctx.fill();
-    ctx.fillStyle = '#ffe9c0'; ctx.textAlign = 'center'; freeText(() => ctx.fillText(G.toast.msg, 640, 176, W - 40)); ctx.globalAlpha = 1;
+    const ty = VIEW.fill ? 100 : 148;   // 레이아웃: 폰은 예보판 바로 밑
+    ctx.fillStyle = 'rgba(10,6,18,0.85)'; roundRect(640 - w / 2, ty, w, 40, 10); ctx.fill();
+    ctx.fillStyle = '#ffe9c0'; ctx.textAlign = 'center'; freeText(() => ctx.fillText(G.toast.msg, 640, ty + 28, W - 40)); ctx.globalAlpha = 1;
   }
 }
 function btn(b, label, on, hint) {
@@ -630,9 +634,13 @@ function render() {
   if (G.screen === 'title') { drawTitle(); ctx.restore(); if (typeof drawLangBtn === 'function') drawLangBtn(); if (typeof drawTouchOverlay === 'function') drawTouchOverlay(); return; }
   drawWorld(); drawGoreBack(); drawMeltPools(); drawEyes(); drawSlots(); drawCage(); drawLord(); drawFeed(); drawCaptures(); drawBossIntro(); drawLordBubble(); drawHeroes(); drawHeroFx(); drawCameos(); drawGoreFront(); drawGlimpse(); drawShots(); drawWorldFront();
   ctx.restore();
-  drawHud();
-  if (G.screen !== 'boon') { drawCard(); drawSubtitle(); }   // V2R2: 카드 화면 위로 자막이 겹치지 않게
-  if (G.paused && G.phase === 'day') { ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(0, 40, W, 578); ctx.fillStyle = '#fff'; ctx.font = 'bold 40px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('⏸ 일시정지 (P / Space)', 640, 340); }
+  if (VIEW.fill) {   // 레이아웃: 위 묶음(y<300)과 아래 독(y≥560)을 따로 안전 영역에 그린다
+    ctx.save(); hudTop(); ctx.beginPath(); ctx.rect(-80, 0, W + 160, 300); ctx.clip(); HUD_PASS = 0; drawHud(); if (G.screen !== 'boon') drawCard(); ctx.restore();
+    ctx.save(); hudBot(); ctx.beginPath(); ctx.rect(-80, 560, W + 160, 200); ctx.clip(); HUD_PASS = 1; drawHud(); ctx.restore(); HUD_PASS = 0;
+    if (G.screen !== 'boon') drawSubtitle();
+  } else { drawHud();
+  if (G.screen !== 'boon') { drawCard(); drawSubtitle(); } }   // V2R2: 카드 화면 위로 자막이 겹치지 않게
+  if (G.paused && G.phase === 'day') { ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(0, 40, W, 578); ctx.fillStyle = '#fff'; ctx.font = 'bold 40px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('⏸ 일시정지 (P / Space)', 640, VIEW.fill ? (VIEW.T + H - VIEW.B) / 2 : 340); }
   drawFilm();
   if (G.whiteF > 0) { const k = Math.min(1, G.whiteF / 6); const fx = G.bossKillAt ? G.bossKillAt.x : 640, fy2 = G.bossKillAt ? G.bossKillAt.y : 360; const g = ctx.createRadialGradient(fx, fy2, 40, fx, fy2, 760); g.addColorStop(0, 'rgba(255,248,225,' + 0.55 * k + ')'); g.addColorStop(1, 'rgba(255,230,190,' + 0.12 * k + ')'); ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = g; ctx.fillRect(0, SKY_H, W, 618 - SKY_H); ctx.restore(); }   // QA: HUD까지 덮는 70% 흰 판 대신 세상에만 퍼지는 빛
   if (G.screen === 'victory' || G.screen === 'defeat') drawEnd();

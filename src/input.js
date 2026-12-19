@@ -120,15 +120,16 @@ cv.addEventListener('mousedown', e => {
   if (G.screen === 'boon') { boonRects().forEach((r, i) => { if (inRect(x, y, r)) { G.boonSel = i; pickBoon(i); } }); return; }
   if (G.screen === 'title' && typeof LANG_BTN !== 'undefined' && inRect(x, y, LANG_BTN)) { cycleLang(x < LANG_BTN.x + LANG_BTN.w * 0.75 ? 1 : 1); return; }
   if (G.screen !== 'play') { confirmAction(); return; }
-  if (inRect(x, y, UI.goreBtn)) { toggleGore(); return; }
-  for (let i = 0; i < DATA.shop.length; i++) if (inRect(x, y, { x: UI.cardX(i), y: UI.shopY, w: UI.cardW, h: UI.cardH })) { G.shopSel = i; sfx('click'); return; }
-  if (G.phase === 'night' && inRect(x, y, UI.btn)) { if (!(G.startLock > 0)) startDay(); return; }
+  const U = uiXY(x, y);   // 레이아웃: HUD는 안전 영역으로 옮겨 그리므로 누르기도 같은 좌표로
+  if (inRect(U.x, U.y, UI.goreBtn)) { toggleGore(); return; }
+  for (let i = 0; i < DATA.shop.length; i++) if (inRect(U.x, U.y, { x: UI.cardX(i), y: UI.shopY, w: UI.cardW, h: UI.cardH })) { G.shopSel = i; sfx('click'); return; }
+  if (G.phase === 'night' && inRect(U.x, U.y, UI.btn)) { if (!(G.startLock > 0)) startDay(); return; }
   if (typeof prisonerClick === 'function' && prisonerClick(x, y)) return;
-  if (typeof canHurry === 'function' && canHurry() && inRect(x, y, HURRY_BTN)) { hurryWave(); return; }
-  if (G.phase === 'day' && G.time - (G.dayStartT || 0) < 0.5 && inRect(x, y, UI.stompBtn)) return;   /* FUN-c1 버그 a: 「해 뜨게 하기」 두 번 탭이 발구르기를 장전 */
-  if (G.phase === 'day' && inRect(x, y, UI.stompBtn)) { if (G.stompReady) { G.stompArmed = !G.stompArmed; G.stompFloor = G.slots[G.cursor].floor; if (G.stompArmed) toast('발구를 층을 클릭하세요'); } else toast('발구르기는 하루에 한 번!'); return; }
-  if (G.phase === 'day' && inRect(x, y, UI.speedBtn)) { toggleSpeed(); return; }
-  for (const b of infoBtns) if (inRect(x, y, b)) { b.fn(); return; }
+  if (typeof canHurry === 'function' && canHurry() && inRect(U.x, U.y, HURRY_BTN)) { hurryWave(); return; }
+  if (G.phase === 'day' && G.time - (G.dayStartT || 0) < 0.5 && inRect(U.x, U.y, UI.stompBtn)) return;   /* FUN-c1 버그 a: 「해 뜨게 하기」 두 번 탭이 발구르기를 장전 */
+  if (G.phase === 'day' && inRect(U.x, U.y, UI.stompBtn)) { if (G.stompReady) { G.stompArmed = !G.stompArmed; G.stompFloor = G.slots[G.cursor].floor; if (G.stompArmed) toast('발구를 층을 클릭하세요'); } else toast('발구르기는 하루에 한 번!'); return; }
+  if (G.phase === 'day' && inRect(U.x, U.y, UI.speedBtn)) { toggleSpeed(); return; }
+  for (const b of infoBtns) if (inRect(U.x, U.y, b)) { b.fn(); return; }
   if (G.stompArmed && y > SKY_H && y < 610) { const f = y < FLOOR_Y[0] + 8 ? 0 : y < FLOOR_Y[1] + 8 ? 1 : 2; stomp(f); return; }
   const s = slotAt(x, y);
   if (s) { G.cursor = s.id; if (!s.unit && G.phase === 'night') place(s, DATA.shop[G.shopSel]); }

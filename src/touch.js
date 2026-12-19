@@ -41,7 +41,7 @@ function firstTapExtras() {
 
 function touchInfo(x, y) {   // 길게 누르기 = 정보
   if (G.screen !== 'play') return;
-  const si = shopIndexAt(x, y); if (si >= 0) { const it = DATA.shop[si]; toast(it.name + ' · ' + it.cost + 'G — ' + (it.desc || ''), 3); return; }
+  const si = (() => { const U = uiXY(x, y); return shopIndexAt(U.x, U.y); })(); if (si >= 0) { const it = DATA.shop[si]; toast(it.name + ' · ' + it.cost + 'G — ' + (it.desc || ''), 3); return; }
   const h = G.heroes.find(o => !o.dead && Math.abs(o.x - x) < 34 && y < o.y + 10 && y > o.y - 120);
   if (h) { const d = DATA.heroes[h.type]; toast((h.elite ? '정예 「' + h.elite.name + '」 ' : '') + d.name + ' — ' + (d.trait || '') + '  HP ' + Math.ceil(h.hp) + '/' + Math.ceil(h.maxHp), 3); return; }
   const s = slotNear(x, y, 70);
@@ -60,21 +60,22 @@ function touchTap(x, y) {
   }
   if (G.screen === 'title' && typeof LANG_BTN !== 'undefined' && inRect(x, y, LANG_BTN)) { cycleLang(1); return; }
   if (G.screen !== 'play') { confirmAction(); return; }
-  if (inRect(x, y, UI.goreBtn)) { toggleGore(); return; }
-  const si = shopIndexAt(x, y);
+  const U = uiXY(x, y);   // 레이아웃: HUD 좌표로
+  if (inRect(U.x, U.y, UI.goreBtn)) { toggleGore(); return; }
+  const si = shopIndexAt(U.x, U.y);
   if (si >= 0) { G.shopSel = si; TOUCH.pendSlot = -1; sfx('click'); return; }
-  if (G.phase === 'night' && inRect(x, y, UI.btn)) { if (!(G.startLock > 0)) startDay(); return; }
+  if (G.phase === 'night' && inRect(U.x, U.y, UI.btn)) { if (!(G.startLock > 0)) startDay(); return; }
   if (typeof prisonerClick === 'function' && prisonerClick(x, y)) return;
-  if (typeof canHurry === 'function' && canHurry() && inRect(x, y, HURRY_BTN)) { hurryWave(); return; }
-  if (G.phase === 'day' && G.time - (G.dayStartT || 0) < 0.5 && inRect(x, y, UI.stompBtn)) return;   /* FUN-c1 버그 a */
-  if (G.phase === 'day' && inRect(x, y, UI.stompBtn)) { if (G.stompReady) { G.stompArmed = !G.stompArmed; G.stompFloor = G.slots[G.cursor].floor; if (G.stompArmed) toast('발구를 층을 누르세요'); } else toast('발구르기는 하루에 한 번!'); return; }
-  if (G.phase === 'day' && inRect(x, y, UI.speedBtn)) { toggleSpeed(); return; }
-  for (const b of infoBtns) if (inRect(x, y, b)) {
+  if (typeof canHurry === 'function' && canHurry() && inRect(U.x, U.y, HURRY_BTN)) { hurryWave(); return; }
+  if (G.phase === 'day' && G.time - (G.dayStartT || 0) < 0.5 && inRect(U.x, U.y, UI.stompBtn)) return;   /* FUN-c1 버그 a */
+  if (G.phase === 'day' && inRect(U.x, U.y, UI.stompBtn)) { if (G.stompReady) { G.stompArmed = !G.stompArmed; G.stompFloor = G.slots[G.cursor].floor; if (G.stompArmed) toast('발구를 층을 누르세요'); } else toast('발구르기는 하루에 한 번!'); return; }
+  if (G.phase === 'day' && inRect(U.x, U.y, UI.speedBtn)) { toggleSpeed(); return; }
+  for (const b of infoBtns) if (inRect(U.x, U.y, b)) {
     if (b.sell) { if (TOUCH.sellArm === G.cursor) { TOUCH.sellArm = -1; b.fn(); } else { TOUCH.sellArm = G.cursor; sfx('click'); toast('판매하려면 한 번 더 누르세요', 1.4); } return; }
     b.fn(); return;
   }
   if (G.stompArmed && y > SKY_H && y < 610) { stomp(floorAtY(y)); return; }
-  if (G.phase === 'day' && y < 44) { G.paused = !G.paused; toast(G.paused ? '⏸ 멈춤 — 위쪽을 다시 누르면 계속' : '▶ 계속', 1.2); return; }
+  if (G.phase === 'day' && U.y < 44) { G.paused = !G.paused; toast(G.paused ? '⏸ 멈춤 — 위쪽을 다시 누르면 계속' : '▶ 계속', 1.2); return; }
   const s = slotNear(x, y, 70);
   TOUCH.sellArm = -1;
   if (!s) { TOUCH.pendSlot = -1; return; }
