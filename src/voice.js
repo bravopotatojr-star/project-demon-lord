@@ -88,6 +88,10 @@ function drawSubtitle() {
   I18N.free = false; ctx.restore();
 }
 // 나레이션: 흑백 무성영화 자막 카드 (하늘 쪽, 장식 테두리, 필름 떨림)
+function cardShown() {   // final #11: 해설 카드가 실제로 보이는지 (알림·떠오르는 글이 같은 기준을 쓴다)
+  if (!VO.card) return false; if (G.bellWarn && !G.bellRung && G.phase === 'day') return false;
+  if (G.phase === 'night' && G.screen === 'play' && !(G.day <= 1 && (G.week || 1) === 1)) return false; return true;
+}
 function drawCard() {
   const c = VO.card; if (!c) return; if (G.bellWarn && !G.bellRung && G.phase === 'day') return; if (G.phase === 'night' && G.screen === 'play' && !(G.day <= 1 && (G.week || 1) === 1)) return;   /* AAA-c2v: 밤 해설 카드가 예고판을 덮던 것 — 첫 밤만 보여 준다 */   // AAA-c2 #3: 폰 밤엔 예고판이 먼저   // 새벽 종 카운트다운이 먼저
   const a = Math.min(1, c.t / 0.35, (c.dur - c.t) / 0.5); if (a <= 0) return;

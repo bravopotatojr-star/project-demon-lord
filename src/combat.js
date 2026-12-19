@@ -15,7 +15,7 @@ function startDay() {
   G.leaks = {}; G.orgN = 0; G.dayClock = 0; G.bellRung = false; G.bellWarn = false; G.bossAloneCh = false; G.bellDmg = 0; G.harvestN = 0; G.dayStartT = G.time; G.hurry = false; G.dreadT = null; G.gutter = null; G.hush = G.day >= DATA.days ? 3 : null; G.phase = 'day'; G.phaseT = 0; G.stompReady = (G.stompCh || 0) > 0; G.stompArmed = false; G.paused = false;
   const wk = G.week || 1, P = dayPlan(G.day, wk), wd = P.wd, ws = P.ws;
   G.spawnList = P.list.slice(); for (let i = 0; i < (G.extraHeroes || 0); i++) G.spawnList.push(G.spawnList[i % G.spawnList.length]); G.extraHeroes = 0;
-  if (typeof affixOn === 'function') { const L = G.spawnList; if (affixOn('torch') && DATA.heroReady('torchbearer')) for (let i = 3; i < L.length; i += 4) if (!DATA.heroes[L[i]].boss) L[i] = 'torchbearer'; if (affixOn('iron') && DATA.heroReady('shieldbearer')) for (let i = 4; i < L.length; i += 5) if (!DATA.heroes[L[i]].boss) L[i] = 'shieldbearer'; }   // AAA-c2 #7
+  if (false) { const L = G.spawnList; if (affixOn('torch') && DATA.heroReady('torchbearer')) for (let i = 3; i < L.length; i += 4) if (!DATA.heroes[L[i]].boss) L[i] = 'torchbearer'; if (affixOn('iron') && DATA.heroReady('shieldbearer')) for (let i = 4; i < L.length; i += 5) if (!DATA.heroes[L[i]].boss) L[i] = 'shieldbearer'; }   // AAA-c2 #7
   if (wk === 1 && G.day <= 3) for (let i = 0; i < 0; i++) G.spawnList.push(G.spawnList[i % G.spawnList.length]);   // (보류) QA2: 1주차가 너무 쉬웠다 (마왕 HP 20/20)
   if (G.day >= DATA.days) G.spawnList.splice(Math.min(3, G.spawnList.length), 0, 'champion');   // QA2: 보스가 줄 끝 통로에 묻히지 않게 앞쪽(4번째)으로
   G.spawnT = 0.5; G.elitesLeft = eliteCount();
@@ -159,7 +159,7 @@ function update(dt) {
   SFX_POS = null;
   updateGore(dt);
   G.time += dt;
-  if (G.toast && !(typeof VO !== 'undefined' && VO.card && !(G.bellWarn && !G.bellRung && G.phase === 'day'))) { G.toast.t -= dt; if (G.toast.t <= 0) G.toast = null; }
+  if (G.toast && !(typeof cardShown === 'function' && cardShown())) { G.toast.t -= dt; if (G.toast.t <= 0) G.toast = null; }
   if (G.startLock > 0) G.startLock -= dt;
   if (G.lordBubbleIn > 0) { G.lordBubbleIn -= dt; if (G.lordBubbleIn <= 0 && G.lordBubbleLater) { G.lordBubble = G.lordBubbleLater; G.lordBubbleLater = null; } }
   if (G.lordBubble) { G.lordBubble.t -= dt; if (G.lordBubble.t <= 0) G.lordBubble = null; }
@@ -292,11 +292,18 @@ function update(dt) {
 
 
 // QA4: 예보와 실제 낮이 같은 함수로 (2주차부터 예보가 1주차 표를 그리던 버그). 2주차부터는 날마다 다른 구성 순서, 하루 +4명씩
+function affixSub(L) {   // 주 효과: 4명마다 횃불잡이, 5명마다 방패병
+  if (typeof affixOn !== 'function') return L;
+  if (affixOn('torch') && DATA.heroReady('torchbearer')) for (let i = 3; i < L.length; i += 4) if (!DATA.heroes[L[i]].boss) L[i] = 'torchbearer';
+  if (affixOn('iron') && DATA.heroReady('shieldbearer')) for (let i = 4; i < L.length; i += 5) if (!DATA.heroes[L[i]].boss) L[i] = 'shieldbearer';
+  return L;
+}
 function dayPlan(day, wk) {
   wk = wk || 1;
   const wd = wk > 1 ? (day >= DATA.days ? DATA.days : 2 + ((day - 1 + (wk - 1) * 3) % (DATA.days - 2))) : day;
   const ws = G.seed + (wk - 1) * 7919 + (wk > 1 ? day * 131 : 0);
-  const list = DATA.wave(wd, ws, wk).filter(t => t !== 'champion');
+  const list = DATA.wave(wd, ws, wk, day).filter(t => t !== 'champion');
   const base = list.length; for (let i = 0; i < (wk - 1) * 4; i++) list.push(list[i % base]);
-  return { wd, ws, list, theme: DATA.waveTheme(wd, ws, wk) };
+  affixSub(list);   // final #15: 예보에도 주 효과 대체가 보이게 (startDay와 같은 목록)
+  return { wd, ws, list, theme: DATA.waveTheme(wd, ws, wk, day) };
 }

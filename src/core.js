@@ -169,6 +169,7 @@ const shopItem = id => DATA.shop.find(s => s.id === id);
 function toast(msg, t = 2) { G.toast = { msg, t }; }
 function floatText(x, y, msg, color) {   // QA6: 겹치면 26px씩 위로 쌓는다
   for (let k = 0; k < 4; k++) { if (!G.texts.some(o => o.t > 0.6 && Math.abs(o.x - x) < 70 && Math.abs(o.y - y) < 22)) break; y -= 26; }
+  if (y < 160 && typeof cardShown === 'function' && cardShown()) y = 160;   // final #19: 해설 카드 밑에 비치지 않게
   G.texts.push({ x, y, msg, color, t: 1.2 }); }
 function burst(x, y, color, n = 10, spd = 120) {
   for (let i = 0; i < n; i++) {

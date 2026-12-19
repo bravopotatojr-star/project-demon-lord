@@ -1,7 +1,7 @@
 // 게임 데이터 (밸런스는 여기서만 고친다)
 'use strict';
 const DATA = {
-  startGold: 140,   /* fun-c2v: 1~4일 피해 0 → 처음 함정을 덜 깔게 */
+  startGold: 120,   /* fun-c2v: 1~4일 피해 0 → 처음 함정을 덜 깔게 */
   lordHp: 20,
   days: 7,
   nightIncome: d => 45 + 8 * d,   // FUN-c1 #2: 돈 조이기 (전 50+10d; 40+7d는 1주차 보스에 너무 빡빡)
@@ -44,9 +44,9 @@ const DATA = {
     cleric:   { name: '성직자',   hp: 64,  speed: 64, dmg: 6,  cd: 1.0, range: 0,   reward: 11, power: 1,  h: 72, noSlow: true, trait: '축복: 느려짐 무시 · 동료 치유', heal: 9, healCd: 1.5, healR: 140 },
     villager: { name: '성난 농부', hp: 34, speed: 66, dmg: 5, cd: 1.1, range: 0,  reward: 4,  power: 1,  h: 66, mob: true, trait: '쇠스랑 든 마을 사람: 약하지만 떼로 온다' },   // D-52 사용자: 처음엔 동네 사람들이
     torchbearer: { name: '횃불잡이', hp: 40, speed: 62, dmg: 6, cd: 1.1, range: 0, reward: 5,  power: 1,  h: 78, mob: true, resist: { fire: 0.5 }, trait: '횃불: 불꽃 함정 피해 절반' },
-    rogue:    { name: '도적',     hp: 46,  speed: 104, dmg: 8, cd: 0.7, range: 0,   reward: 10, power: 1,  h: 68, dodge: 1, steal: 25, trait: '그림자 걸음: 첫 함정 피함 · 왕좌에 닿으면 25G 훔침' },   // D-50 1바퀴
-    sapper:   { name: '공병',     hp: 72,  speed: 64, dmg: 6,  cd: 1.2, range: 0,   reward: 12, power: 1,  h: 67, disarm: 6, trait: '해체: 바닥 함정 앞에서 1.4초 멈춰 6초 동안 끈다 (함정마다 하루 한 번)' },
-    bard:     { name: '음유시인', hp: 60,  speed: 62, dmg: 0,  cd: 1.0, range: 0,   reward: 14, power: 1,  h: 73, aura: { r: 160, spd: 1.25 }, trait: '노래: 같은 층 160px 안의 용사가 25% 빨라진다 · 싸우지 않는다' },
+    rogue:    { name: '도적',     hp: 46,  speed: 104, dmg: 8, cd: 0.7, range: 0,   reward: 10, power: 1,  h: 68, dodge: 1, steal: 25, trait: '첫 함정 회피 · 왕좌에서 25G 훔침' },   // D-50 1바퀴
+    sapper:   { name: '공병',     hp: 72,  speed: 64, dmg: 6,  cd: 1.2, range: 0,   reward: 12, power: 1,  h: 67, disarm: 6, trait: '해체: 함정·포탑을 6초 끈다' },
+    bard:     { name: '음유시인', hp: 60,  speed: 62, dmg: 0,  cd: 1.0, range: 0,   reward: 14, power: 1,  h: 73, aura: { r: 160, spd: 1.25 }, trait: '노래: 주변 용사 +25% 속도' },
     exorcist: { name: '퇴마사',   hp: 80,  speed: 56, dmg: 5,  cd: 1.4, range: 0,   reward: 14, power: 1,  h: 72, purge: { r: 140, k: 0.3, cd: 1.0 }, trait: '정화: 140px 안 해골병이 1초마다 HP 30%를 잃고 다시 일어나지 못한다' },
     climber:  { name: '등반가',   hp: 54,  speed: 90, dmg: 7,  cd: 0.9, range: 0,   reward: 11, power: 1,  h: 67, climb: true, trait: '등반: 1층 가운데에서 밧줄로 2층에 내려간다 (함정 절반을 건너뜀)' },
     shieldbearer: { name: '방패병', hp: 170, speed: 50, dmg: 10, cd: 1.3, range: 0,  reward: 14, power: 2,  h: 76, resist: { crossbow: 0.25, eye: 0.4 }, cover: 0.55, trait: '탑 방패: 석궁·눈 포탑 피해 크게 줄임 · 뒤 동료도 가림' },
@@ -73,17 +73,17 @@ const DATA = {
     { id: 'bulwark', name: '방패의 벽',     w: { shieldbearer: 3, archer: 3, cleric: 2, mage: 1 }, need: 'shieldbearer' },
   ],
   mobDay(d, wk) { return (wk || 1) === 1 && d <= 3 && DATA.heroReady('villager'); },   // D-52: 1주차 1~3일은 동네 사람들이 먼저
-  waveTheme(d, seed, wk) {
+  waveTheme(d, seed, wk, real) {
     if (seed != null && this.mobDay(d, wk)) return this.waveThemes.find(t => t.id === 'mob');
     if (seed == null || d <= 1) return this.waveThemes[0];
-    { const fx = (wk || 1) === 1 && d === 5 ? 'sabotage' : (wk || 1) === 2 && d === 3 ? 'song' : null; if (fx) { const t = this.waveThemes.find(t => t.id === fx); if (t && (!t.need || DATA.heroReady(t.need))) return t; } }   // fun-c2 #4: 새 적이 꼭 나오는 날
+    { const rd = real != null ? real : d, fx = (wk || 1) === 1 && rd === 5 ? 'sabotage' : (wk || 1) === 2 && rd === 3 ? 'song' : null;   /* final #1: 실제 날짜로 */ if (fx) { const t = this.waveThemes.find(t => t.id === fx); if (t && (!t.need || DATA.heroReady(t.need))) return t; } }   // fun-c2 #4: 새 적이 꼭 나오는 날
     const r = DATA.rng(seed * 31 + d * 7919 + (wk || 1) * 104729)();   /* fun-c2v: 주마다 같은 웨이브가 반복되던 것 */
     const ok = this.waveThemes.filter(t => (t.id !== 'vigil' || d >= 3) && (t.id !== 'arcane' || d >= 4) && (t.id !== 'shadows' || d >= 3) && (t.id !== 'bulwark' || d >= 5) && (t.id !== 'sabotage' || d >= 4) && (t.id !== 'purge' || d >= 4) && (t.id !== 'ascent' || d >= 3) && (t.id !== 'song' || d >= 5) && (!t.need || DATA.heroReady(t.need)) && !t.mob);
     return ok[Math.floor(r * ok.length)];
   },
   heroReady(t) { return typeof IMG === 'undefined' || typeof document === 'undefined' || !document.createElement || !!(IMG[t] && IMG[t].ok) || !!(typeof RIGS !== 'undefined' && RIGS[t]); },   // 새 적은 그림이 들어온 뒤에만 나온다
   rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; },
-  wave(d, seed, wk) {
+  wave(d, seed, wk, real) {
     if (seed != null && this.mobDay(d, wk)) {   // 1~2일: 마을 사람만(조금 더 많이), 3일: 마을 사람 절반 + 전사·궁수
       const rnd = DATA.rng(seed * 17 + d * 811), n = 8 + 3 * d, list = [];   /* fun-c2 #3: 11·14·17명 */
       for (let i = 0; i < n; i++) list.push(d === 3 && i % 2 === 1 ? (rnd() < 0.6 ? 'warrior' : 'archer') : (rnd() < 0.6 ? 'villager' : 'torchbearer'));
@@ -98,7 +98,7 @@ const DATA = {
       let i = 0;
       while (list.length < n) { const t = order[i % order.length]; i++; if (allowed[t] <= d) list.push(t); }
     } else {
-      const th = this.waveTheme(d, seed, wk), rnd = DATA.rng(seed * 131 + d * 104729);
+      const th = this.waveTheme(d, seed, wk, real), rnd = DATA.rng(seed * 131 + d * 104729);
       const pool = Object.entries(th.w).filter(([t, w]) => w > 0 && allowed[t] <= d);
       const tot = pool.reduce((a, [, w]) => a + w, 0);
       if (!pool.length) pool.push(['warrior', 1]);   // 빈 목록이면 무한 반복이 되던 것 (안전장치)

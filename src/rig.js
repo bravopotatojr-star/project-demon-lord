@@ -179,7 +179,7 @@ function drawRig(R, x, footY, hWorld, flip, pose, st, opts = {}) {
     const key = 'rig:' + R.name + ':' + name;
     if (PASS === 0) { if (opts.outline) { const ga = ctx.globalAlpha, o = opts.outline / sc;
       { const B = rimBake(key, im, o, opts, flip, MF); ctx.drawImage(B.c, -B.m, -B.m, B.c.width / MF, B.c.height / MF); }   // D-47: 테두리·가장자리 빛을 한 장으로 구워 한 번에
-      if (L && L.k > 0.05) { ctx.globalAlpha = ga * Math.min(0.7, L.k * 0.9); DI(paleOf(key, im, '#ffd08a'), o * 1.6 * L.side * (flip ? -1 : 1), -o * 0.4); }
+      if (L && L.k > 0.1) { ctx.globalAlpha = ga * Math.min(0.7, L.k * 0.9); DI(paleOf(key, im, '#ffd08a'), o * 1.6 * L.side * (flip ? -1 : 1), -o * 0.4); }
       ctx.globalAlpha = ga; } return; }
     if (false) { if (opts.outline) { const ga = ctx.globalAlpha, o = opts.outline / sc, pl = paleOf(key, im); ctx.globalAlpha = ga * 0.12; ctx.drawImage(pl, -o * 0.7, 0); ctx.drawImage(pl, o * 0.7, 0);   // V2R1 미술: 순수 실루엣 — 사방 선은 아주 옅게만
       ctx.globalAlpha = ga * (opts.rimCol ? 0.55 : 0.35); ctx.drawImage(paleOf(key, im, opts.rimCol || '#8fb2ff'), 0, -o * 1.5);
@@ -187,7 +187,7 @@ function drawRig(R, x, footY, hWorld, flip, pose, st, opts = {}) {
       if (opts.rimAll) { const pr = paleOf(key, im, opts.rimCol); ctx.globalAlpha = ga * 0.8; ctx.drawImage(pr, -o * 1.2, 0); ctx.drawImage(pr, o * 1.2, 0); ctx.drawImage(pr, 0, o * 1.2); }   // QA4: 노예 해골은 사방 붉은 테두리
       if (L && L.k > 0.05) { ctx.globalAlpha = ga * Math.min(0.7, L.k * 0.9); ctx.drawImage(paleOf(key, im, '#ffd08a'), o * 1.6 * L.side * (flip ? -1 : 1), -o * 0.4); }
       ctx.globalAlpha = ga; } return; }
-    if (L && L.k > 0.02) { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * Math.min(0.45, L.k * 1.25); DI(warmOf(key, im), 4 * L.side * (flip ? -1 : 1), -2); ctx.globalAlpha = ga; }
+    if (L && L.k > 0.1) { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * Math.min(0.45, L.k * 1.25); DI(warmOf(key, im), 4 * L.side * (flip ? -1 : 1), -2); ctx.globalAlpha = ga; }
     DI(im, 0, 0);
     if (flash > 0) { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * Math.min(1, flash); DI(opts.flashCol ? paleOf(key, im, opts.flashCol) : tintOf(key, im), 0, 0); ctx.globalAlpha = ga; }
   };
