@@ -104,10 +104,10 @@ const UI = { shopY: 628, cardW: 114, cardH: 84, cardX: i => 16 + i * 120,
   info: { x: 866, y: 628, w: 236, h: 84 }, btn: { x: 1112, y: 628, w: 156, h: 84 },
   stompBtn: { x: 1094, y: 628, w: 86, h: 84 }, speedBtn: { x: 1206, y: 628, w: 62, h: 84 }, goreBtn: { x: 850, y: 8, w: 104, h: 26 } };
 // 고어 켜기/끄기 (D-33). 브라우저에 기억해 둔다
-try { const v = localStorage.getItem('pdl_gore'); if (v != null) DATA.gore.on = v === '1'; } catch (e) {}
+try { const v = localStorage.getItem('pdl_gore2'); if (v != null) DATA.gore.on = v === '1'; } catch (e) {}   /* 사용자: 고어는 켜는 게 기본 — 예전 키(pdl_gore)에 남은 「끔」은 무시 */
 function toggleGore() {
   DATA.gore.on = !DATA.gore.on;
-  try { localStorage.setItem('pdl_gore', DATA.gore.on ? '1' : '0'); } catch (e) {}
+  try { localStorage.setItem('pdl_gore2', DATA.gore.on ? '1' : '0'); } catch (e) {}
   if (!DATA.gore.on && typeof clearGore === 'function') clearGore();
   sfx('click'); toast(DATA.gore.on ? '🩸 고어 켬' : '고어 끔 (피·절단 연출 없음)', 1.4);
 }

@@ -317,11 +317,13 @@ function drawCorpses() {
   }
 }
 function drawHeroFx() {   // AAA-c2 #6: 음유시인 노래·공병 해체가 보이게
+  for (const h of G.heroes) if (h.climbT > 0 && h.climbFrom && !h.dead) { const k = 1 - h.climbT / 1.1; ctx.save(); ctx.strokeStyle = 'rgba(200,170,120,0.8)'; ctx.lineWidth = 2; const ex = h.x + 10, y0 = h.climbFrom.y - 4; ctx.beginPath(); ctx.moveTo(ex, y0); ctx.lineTo(ex, y0 + (h.y - y0) * k); ctx.stroke(); ctx.restore(); }   // 바깥벽 밧줄
   for (const h of G.heroes) {
     if (h.dead || h.floor < 0) continue;
     if (h.type === 'bard') { const R = DATA.heroes.bard.aura.r; ctx.save(); ctx.strokeStyle = 'rgba(255,214,140,0.34)'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -G.time * 20; ctx.beginPath(); ctx.ellipse(h.x, h.y, R, 14, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
       ctx.font = 'bold 18px ' + FONT; ctx.textAlign = 'center'; for (let i = 0; i < 3; i++) { const p = (G.time * 0.6 + i / 3) % 1; ctx.globalAlpha = Math.sin(p * Math.PI) * 0.9; ctx.fillStyle = '#ffe2a0'; ctx.fillText(i % 2 ? '♫' : '♪', h.x + Math.sin((p + i) * 6) * 14 + (i - 1) * 12, h.y - 80 - p * 40); } ctx.restore();
       for (const o of G.heroes) if (o !== h && !o.dead && o.floor === h.floor && Math.abs(o.x - h.x) < R) { ctx.save(); ctx.globalAlpha = 0.7 + 0.3 * Math.sin(G.time * 6 + o.x); ctx.fillStyle = '#ffd88a'; ctx.font = 'bold 14px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('♪', o.x, o.y - (DATA.heroes[o.type].h || 70) - 16); ctx.restore(); } }
+    if (h.purgeFx > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const R = DATA.heroes.exorcist.purge.r * (1.1 - h.purgeFx); ctx.strokeStyle = 'rgba(207,232,255,' + h.purgeFx * 0.8 + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(h.x, h.y - 4, R, 16, 0, 0, 7); ctx.stroke(); ctx.restore(); }   // 퇴마사 정화 물결
     if (h.workT > 0) { const k = 1 - h.workT / 1.4, y = h.y - (DATA.heroes[h.type].h || 67) - 34; ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.arc(h.x, y, 11, 0, 7); ctx.stroke(); ctx.strokeStyle = '#ffb040'; ctx.beginPath(); ctx.arc(h.x, y, 11, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke(); ctx.restore(); }
   }
 }

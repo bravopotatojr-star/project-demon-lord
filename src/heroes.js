@@ -84,6 +84,14 @@ function updateHeroes(dt) {
     }
     if (target && h.atkCd <= 0) { h.atkCd = d.cd; h.atkT = 0; h.atkSlot = target; h.state = 'attack'; h.moving = false; continue; }
     if (block || (d.range && target)) { h.state = 'hold'; h.moving = false; continue; }
+    // D-50 3회차: 등반가 — 1층에 들어서면 바깥벽을 타고 2층으로
+    if (d.climb && !h.climbed && h.floor === 0 && h.x > 640) { h.climbed = true; h.climbT = 1.1; h.climbFrom = { x: h.x, y: h.y }; h.s = SEG_START[3] + (PATH[3][0] - h.x);   /* 1층 가운데에서 밧줄로 바로 아래층 같은 자리로 */ const p = pathPos(h.s); h.x = p.x; h.y = p.y; h.floor = p.floor; floatText(h.x, h.y - 90, '밧줄 타고 아래층으로!', '#ffd080'); sfx('whoosh'); }
+    if (h.climbT > 0) { h.climbT -= dt; h.moving = false; continue; }
+    // D-50 3회차: 퇴마사 — 주변 해골병을 정화한다
+    if (d.purge && h.floor >= 0 && !(h.stunT > 0)) { h.purgeCd = (h.purgeCd || 0) - dt; if (h.purgeCd <= 0) { h.purgeCd = d.purge.cd; let hit = 0;
+      for (const s of allSlots()) { const u = s.unit; if (!u || u.dead || u.type !== 'skeleton' || s.floor !== h.floor || Math.abs(s.x - h.x) > d.purge.r) continue; u.revived = true; u.hp -= u.maxHp * d.purge.k; u.hurt = 0.2; hit++; burst(s.x, s.y - 40, '#cfe8ff', 6, 60); if (u.hp <= 0) { u.hp = 0; u.dead = true; u.deadT = 0; floatText(s.x, s.y - 80, '정화됨', '#cfe8ff'); } }
+      if (hit) { h.purgeFx = 0.5; sfx('organ_sting'); } } }
+    if (h.purgeFx > 0) h.purgeFx -= dt;
     // D-50 2회차: 공병 — 바닥 함정 앞에서 멈춰 해체한다
     if (d.disarm && h.floor >= 0 && !(h.stunT > 0)) {
       if (h.workT > 0) { h.workT -= dt; h.moving = false; h.state = 'attack'; if (h.workT <= 0 && h.workSlot && h.workSlot.unit) { h.workSlot.unit.disarmT = d.disarm; floatText(h.workSlot.x, h.workSlot.y - 70, '해체!', '#ffb040'); sfx('hit_metal'); burst(h.workSlot.x, h.workSlot.y - 10, '#ffb040', 8, 90); h.workSlot = null; } continue; }
