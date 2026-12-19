@@ -78,7 +78,7 @@ function drawCards() {
     if (G.choiceKind === 'cross' && IMG.ui_cross_door && IMG.ui_cross_door.ok) { ctx.save(); ctx.beginPath(); ctx.ellipse(r.x + r.w / 2, r.y + 30 + (r.h - 62) / 2, (r.w - 50) / 2, (r.h - 62) / 2, 0, 0, 7); ctx.clip(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = sel ? 0.8 : 0.55; ctx.drawImage(IMG.ui_cross_door, r.x + 25, r.y + 48, r.w - 50, r.h - 62); ctx.restore(); }   // mise-c3 #7: 반쯤 열린 문
     ctx.shadowColor = '#000'; ctx.shadowBlur = 6;
     ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 24px ' + FONT; ctx.fillText(b.name, r.x + r.w / 2, r.y + r.h * 0.40, r.w * 0.72);
-    ctx.fillStyle = '#e9dcc0'; ctx.font = '15px ' + FONT; fillWrap(b.desc, r.x + r.w / 2, r.y + r.h * 0.52, r.w * 0.8, 19, 3); ctx.shadowBlur = 0;   /* final #7 */   /* i18n-c1v N1: 폰에서 3째 줄이 번호와 겹침 */   // QA4: 긴 설명이 한 줄로 찌그러지던 것
+    ctx.fillStyle = '#e9dcc0'; ctx.font = '15px ' + FONT; fillWrap(b.desc, r.x + r.w / 2, r.y + r.h * 0.52 - (G.touch ? 8 : 0), r.w * (G.touch ? 0.74 : 0.8), 19, 3); ctx.shadowBlur = 0;   /* final #7 */   /* i18n-c1v N1: 폰에서 3째 줄이 번호와 겹침 */   // QA4: 긴 설명이 한 줄로 찌그러지던 것
     if (!G.touch) { ctx.fillStyle = '#8a8296'; ctx.font = '14px ' + FONT; ctx.fillText('[' + (i + 1) + ']', r.x + r.w / 2, r.y + r.h * 0.84); }   /* 폰엔 키보드 번호가 필요 없고 설명과 겹쳤다 */
   });
   ctx.textAlign = 'left';

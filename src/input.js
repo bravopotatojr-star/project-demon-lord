@@ -103,6 +103,7 @@ function slotAt(x, y) {
 const UI = { shopY: 628, cardW: 114, cardH: 84, cardX: i => 16 + i * 120,
   info: { x: 866, y: 628, w: 236, h: 84 }, btn: { x: 1112, y: 628, w: 156, h: 84 },
   stompBtn: { x: 1108, y: 628, w: 84, h: 84 }, speedBtn: { x: 1206, y: 628, w: 62, h: 84 }, goreBtn: { x: 878, y: 8, w: 104, h: 26 } };
+if (typeof touchUI === 'function') touchUI();   // final2 #4: 처음 맞춘 화면 크기에 맞게
 // 고어 켜기/끄기 (D-33). 브라우저에 기억해 둔다
 try { const v = localStorage.getItem('pdl_gore2'); if (v != null) DATA.gore.on = v === '1'; } catch (e) {}   /* 사용자: 고어는 켜는 게 기본 — 예전 키(pdl_gore)에 남은 「끔」은 무시 */
 function toggleGore() {

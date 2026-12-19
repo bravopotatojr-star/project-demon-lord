@@ -99,7 +99,7 @@ const DATA = {
       while (list.length < n) { const t = order[i % order.length]; i++; if (allowed[t] <= d) list.push(t); }
     } else {
       const th = this.waveTheme(d, seed, wk, real), rnd = DATA.rng(seed * 131 + d * 104729);
-      const pool = Object.entries(th.w).filter(([t, w]) => w > 0 && allowed[t] <= d);
+      const pool = Object.entries(th.w).filter(([t, w]) => w > 0 && (allowed[t] <= d || (t === th.need && DATA.heroReady(t))));   /* final2 #1: 테마의 주인공은 순환 날짜와 상관없이 */
       const tot = pool.reduce((a, [, w]) => a + w, 0);
       if (!pool.length) pool.push(['warrior', 1]);   // 빈 목록이면 무한 반복이 되던 것 (안전장치)
       while (list.length < n) { let x = rnd() * (tot || 1); for (const [t, w] of pool) { x -= w; if (x <= 0) { list.push(t); break; } } }

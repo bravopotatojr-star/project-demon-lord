@@ -27,6 +27,7 @@ function fit() {
     cv.style.width = (W * s) + 'px'; cv.style.height = (H * s) + 'px'; cv.style.marginTop = cv.style.marginBottom = '0px';
     document.body.style.alignItems = 'center';
   }
+  try { if (typeof touchUI === 'function') touchUI(); } catch (e) {}   // 아직 안 불린 스크립트면 input.js 끝에서 다시 부른다
 }
 function hudTop() { if (VIEW.fill) { ctx.translate(640, VIEW.T); ctx.scale(VIEW.k, VIEW.k); ctx.translate(-640, 0); } }   // 위 묶음: 잘린 하늘 아래로, 노치 안쪽으로
 function hudBot() { if (VIEW.fill) { ctx.translate(640, H - VIEW.B); ctx.scale(VIEW.k, VIEW.k); ctx.translate(-640, -H); } }   // 아래 묶음: 독 바닥이 화면 끝에
@@ -173,6 +174,7 @@ function makeSlots() {
 // ---------- 상태 ----------
 let G;
 function newGame() {
+  try { VO.card = null; VO.sub = null; } catch (e) {}   // final2 #9: 지난 판 해설·자막이 남지 않게
   const wasTouch = !!(G && G.touch);
   G = { touch: wasTouch,
     screen: 'title', phase: 'night', day: 1, gold: DATA.startGold, lordHp: DATA.lordHp,
@@ -205,7 +207,7 @@ const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 // ---------- 상점·배치 ----------
 function canPlace(slot, item) { return slot && !slot.unit && item.slot === slot.kind; }
 function slotCap() { return 15 + 3 * ((G.week || 1) - 1) + (G.slotBonus || 0); }   /* fun-c2 #1 */
-function slotsUsed() { return G.slots.filter(s => s.unit && !s.unit.dead).length; }
+function slotsUsed() { return G.slots.filter(s => s.unit && !s.unit.dead && s.unit.invested > 0).length; }   // final2 #14: 일어난 해골(공짜)은 한도에 안 셈
 function place(slot, item) {
   if (G.phase !== 'night') { toast('낮에는 건설할 수 없어요. 밤을 기다리세요!'); return; }
   if (slot.unit) { return; }

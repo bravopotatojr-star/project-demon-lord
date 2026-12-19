@@ -403,7 +403,7 @@ function drawHeroes() {
     if (h.slowT > 0 && !d.noSlow) { ctx.fillStyle = 'rgba(190,90,255,0.5)'; ctx.beginPath(); ctx.arc(h.x, h.y - headH(h, d) - 6, 4, 0, 7); ctx.fill(); }
     if (h.hp < h.maxHp && (d.boss || h.elite || G.time - (h.hitAt || -9) < 2.5)) { ctx.globalAlpha = 0.75; bar(h.x, h.y - headH(h, d) - 10, d.boss ? 80 : 40, h.hp / h.maxHp, d.boss ? '#ffd36b' : '#ff6b6b'); ctx.globalAlpha = 1; }   // mise-c3 #8: 혼전 정리
     if (h.floor < 0) continue;   // mise-c2 #9: 입구에선 이름표·말풍선 끄기
-    if (h.elite && !h.bubble) { ctx.font = 'bold 12px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = h.elite.col; ctx.fillText('☠ ' + h.elite.name, h.x, h.y - d.h * 1.35 - 22); }
+    if (h.elite && !h.bubble) { ctx.font = 'bold 12px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = h.elite.col; ctx.fillText('☠ ' + h.elite.name, h.x, h.y - d.h * 1.35 - 22 - (G.texts.some(t => t.bubble && Math.abs(t.x - h.x) < 60) ? 18 : 0)); }
     if (h.bubble) speech(h.x, h.y - headH(h, d) - 20, h.bubble.text);
   }
 }
@@ -452,9 +452,9 @@ function drawShots() {
 let HUD_PASS = 0;   // 폰 채우기 모드에선 drawHud를 두 번 부른다 — 시간 줄이기는 한 번만
 function drawHud() {
   if (G.legacyNote && G.legacyNote.t > 0 && G.screen === 'play' && G.phase === 'night') { if (!HUD_PASS) G.legacyNote.t -= 1 / 60; const a = Math.min(1, G.legacyNote.t);
-    ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(10,6,16,0.78)'; roundRect(390, 126, 500, 54 + (G.touch ? 26 : 20) * G.legacyOn.length, 10); ctx.fill();
-    ctx.font = 'bold 15px ' + FONT; ctx.fillStyle = '#c9a0ff'; ctx.fillText('마왕의 유산 — 이번 판에 적용됨', 640, 148);
-    ctx.font = '14px ' + FONT; ctx.fillStyle = '#eee'; freeText(() => G.legacyOn.forEach((n, i) => ctx.fillText('· ' + n, 640, 170 + i * (G.touch ? 26 : 20), 480)));   /* i18n-c1 #10: 줄마다 크기 같게 */ ctx.restore(); }
+    ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(10,6,16,0.78)'; roundRect(390, 156, 500, 54 + (G.touch ? 26 : 20) * G.legacyOn.length, 10); ctx.fill();
+    ctx.font = 'bold 15px ' + FONT; ctx.fillStyle = '#c9a0ff'; ctx.fillText('마왕의 유산 — 이번 판에 적용됨', 640, 178);
+    ctx.font = '14px ' + FONT; ctx.fillStyle = '#eee'; freeText(() => G.legacyOn.forEach((n, i) => ctx.fillText('· ' + n, 640, 200 + i * (G.touch ? 26 : 20), 480)));   /* i18n-c1 #10: 줄마다 크기 같게 */ ctx.restore(); }
   // 위 막대
   if (!draw9('ui_bar', -8, -6, W + 16, 52, 0.95)) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, W, 40); }   // 레이아웃: 고딕 철 막대
   ctx.font = 'bold 20px ' + FONT; ctx.textAlign = 'left'; ctx.fillStyle = '#f2e6ff';
@@ -499,10 +499,10 @@ function drawHud() {
     const ih = { spike: 26, fire: 40, crossbow: 36, eye: 36, skeleton: 44, golem: 44, tentacle: 40 }[it.id];
     if (it.id === 'tentacle' && !(IMG.icon_tentacle && IMG.icon_tentacle.ok)) { ctx.save(); ctx.translate(ix, y + 42); ctx.scale(0.7, 0.7); ctx.translate(-ix, -(y + 42)); crackShape(ix, y + 42, 5, G.time); drawTentacle(ix, y + 30, ix + 16, y + 20, 4, 4, 0); drawTentacle(ix, y + 54, ix - 16, y + 62, 4, 4, 2); ctx.restore(); }
     drawSprite(it.id, ix, y + 42 + ih * 0.85 / 2, ih * 0.85, false, { eye: '#50ff80', maxW: 38 }); ctx.restore(); }
-    ctx.textAlign = 'left'; ctx.fillStyle = '#e9dcc0'; ctx.font = (ctx.measureText(it.name).width > UI.cardW - 54 ? 'bold 11px ' : 'bold 12px ') + FONT; ctx.font = 'bold ' + (G.touch ? 13 : it.name.length > 5 ? 11 : 12) + 'px ' + FONT; ctx.fillText(it.name, x + 46, y + (G.touch ? 28 : 26), UI.cardW - 50);   /* final #5: touch.js가 한 번 더 키운다 */   /* 폰: 화면에서 9px 넘게 */
+    ctx.textAlign = 'left'; ctx.fillStyle = '#e9dcc0'; ctx.font = (ctx.measureText(it.name).width > UI.cardW - 54 ? 'bold 11px ' : 'bold 12px ') + FONT; ctx.font = 'bold ' + (G.touch ? 13 : it.name.length > 5 ? 11 : 12) + 'px ' + FONT; if (G.touch) { ctx.textAlign = 'center'; ctx.fillText(it.name, x + UI.cardW / 2, y + 20, UI.cardW - 12); ctx.textAlign = 'left'; } else ctx.fillText(it.name, x + 46, y + 26, UI.cardW - 50);   /* final2 #6 */   /* final #5: touch.js가 한 번 더 키운다 */   /* 폰: 화면에서 9px 넘게 */
     const pr = DATA.price(it, G.slots);
-    ctx.fillStyle = G.gold >= pr ? '#ffd36b' : '#a05050'; ctx.font = 'bold 15px ' + FONT; ctx.fillText(pr + ' G' + (pr > it.cost ? ' ▲' : ''), x + 48, y + (G.touch ? 56 : 48), UI.cardW - 50);
-    ctx.fillStyle = '#a69eb4'; ctx.font = (G.touch ? 'bold 11px ' : '12px ') + FONT; ctx.fillText(G.touch ? (it.slot === 'wall' ? '벽' : '바닥') : '[' + (i + 1) + '] ' + (it.slot === 'wall' ? '벽 칸' : '바닥 칸'), x + 48, y + 72, UI.cardW - 50);
+    ctx.fillStyle = G.gold >= pr ? '#ffd36b' : '#a05050'; ctx.font = 'bold 15px ' + FONT; ctx.fillText(pr + ' G' + (pr > it.cost ? ' ▲' : ''), x + 48, y + (G.touch ? 50 : 48), UI.cardW - 50);
+    ctx.fillStyle = '#a69eb4'; ctx.font = (G.touch ? 'bold 11px ' : '12px ') + FONT; ctx.fillText(G.touch ? (it.slot === 'wall' ? '벽' : '바닥') : '[' + (i + 1) + '] ' + (it.slot === 'wall' ? '벽 칸' : '바닥 칸'), x + 48, y + (G.touch ? 68 : 72), UI.cardW - 50);
   });
   if (G.phase === 'day') { ctx.fillStyle = 'rgba(6,4,12,0.55)'; ctx.fillRect(UI.cardX(0) - 4, UI.shopY - 4, UI.cardX(DATA.shop.length - 1) + UI.cardW - UI.cardX(0) + 8, UI.cardH + 8); }   // QA2: 낮엔 살 수 없으니 상점을 어둡게
   // 정보 패널
@@ -514,8 +514,9 @@ function drawHud() {
     ctx.fillStyle = '#eee'; ctx.font = 'bold 15px ' + FONT; ctx.fillText(it.name + '  Lv ' + u.lv + (u.dead ? ' (쓰러짐)' : ''), P.x + 10, P.y + 22);
     if (night) {
       const canUp = u.lv < (( G.week || 1) < 2 ? 3 : DATA.maxLv); const c = canUp ? DATA.upgradeCost(it.cost, u.lv) : 0;
-      const b1 = { x: P.x + 8, y: P.y + 36, w: 116, h: 40, fn: () => upgrade(s) };
-      const b2 = { x: P.x + 130, y: P.y + 36, w: 98, h: 40, fn: () => sell(s), sell: true };
+      const bt = G.touch ? { y: P.y + 28, h: 52 } : { y: P.y + 36, h: 40 };   // final2 #4
+      const b1 = { x: P.x + 8, y: bt.y, w: 116, h: bt.h, fn: () => upgrade(s) };
+      const b2 = { x: P.x + 130, y: bt.y, w: 98, h: bt.h, fn: () => sell(s), sell: true };
       btn(b1, canUp ? '강화 ' + c + 'G' : '최고 레벨', canUp && G.gold >= c, G.touch ? '' : '[U / X버튼]');
       btn(b2, G.touch && typeof TOUCH !== 'undefined' && TOUCH.sellArm === G.cursor ? '정말 판매?' : '판매 +' + Math.floor(u.invested / 2), true, G.touch ? '' : '[X키 / Y버튼]');
       infoBtns.push(b1, b2);
@@ -524,7 +525,7 @@ function drawHud() {
     const it = DATA.shop[G.shopSel];
     ctx.fillStyle = '#eee'; ctx.font = 'bold 15px ' + FONT; ctx.fillText(it.name, P.x + 10, P.y + 22);
     ctx.fillStyle = '#b8aacc'; ctx.font = '13px ' + FONT; fillWrap(it.desc, P.x + 10, P.y + 40, 212, 15, 2);
-    ctx.fillStyle = '#8a7fa0'; if (!G.touch) ctx.fillText(night ? '클릭 / Enter / A로 배치' : '밤에 배치할 수 있어요', P.x + 10, P.y + P.h - 8);   /* #15 */
+    ctx.fillStyle = '#8a7fa0'; if (!G.touch) ctx.fillText(night ? '클릭 / Enter / A로 배치' : '밤에 배치할 수 있어요', P.x + 10, P.y + P.h - 12);   /* #15 */
   }
   ctx.restore();
   // 낮 시작 버튼
@@ -538,7 +539,7 @@ function drawHud() {
     const S = UI.stompBtn, P2 = UI.speedBtn;
     if (draw9('ui_panel', S.x, S.y, S.w, S.h, G.stompArmed ? 1.5 : G.stompReady ? 1.15 : 0.7)) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = G.stompArmed ? '#d04030' : G.stompReady ? '#9a3028' : '#5a5068'; roundRect(S.x + 4, S.y + 4, S.w - 8, S.h - 8, 8); ctx.fill(); ctx.restore(); } else { ctx.fillStyle = G.stompArmed ? '#c03020' : G.stompReady ? '#7a2018' : '#2a2238'; roundRect(S.x, S.y, S.w, S.h, 10); ctx.fill(); }
     ctx.fillStyle = G.stompReady ? '#fff' : '#777'; ctx.textAlign = 'center'; ctx.font = 'bold 15px ' + FONT; ctx.fillText('발구르기', S.x + S.w / 2, S.y + 30, S.w - 8);
-    ctx.font = '12px ' + FONT; ctx.fillStyle = '#ffcfc0'; ctx.fillText(G.stompReady ? '층 기절 · ' + (G.stompCh || 0) + '/' + (G.stompMax || 2) : '충전 ' + (G.stompK || 0) + '/12', S.x + S.w / 2, S.y + 50, S.w - 8); if (!G.touch) ctx.fillText('T / B버튼', S.x + S.w / 2, S.y + 68);
+    ctx.font = '12px ' + FONT; ctx.fillStyle = '#ffcfc0'; ctx.fillText(G.stompReady ? (G.touch ? '' : '층 기절 · ') + (G.stompCh || 0) + '/' + (G.stompMax || 2) : (G.touch ? '' : '충전 ') + (G.stompK || 0) + '/12', S.x + S.w / 2, S.y + 50, S.w - 8); if (!G.touch) ctx.fillText('T / B버튼', S.x + S.w / 2, S.y + 68);
     if (!draw9('ui_panel', P2.x, P2.y, P2.w, P2.h)) { ctx.fillStyle = '#2a2238'; roundRect(P2.x, P2.y, P2.w, P2.h, 10); ctx.fill(); }
     ctx.fillStyle = '#fff'; ctx.font = 'bold 18px ' + FONT; ctx.fillText('×' + G.speed, P2.x + P2.w / 2, P2.y + 40);
     ctx.font = '12px ' + FONT; ctx.fillStyle = '#ccc'; if (!G.touch) ctx.fillText('F 배속', P2.x + P2.w / 2, P2.y + 62);
@@ -561,7 +562,7 @@ function drawHud() {
     if (typeof affixOn === 'function') { const on = WEEK_AFFIX.filter(a => affixOn(a.id)); if (on.length) { const ax = 12 + Math.min(pw, 900) + 6, aw = on.length * 30 + 12;   // mise-c2 #1: 주 효과 아이콘
       if (!draw9('ui_plaque', ax - 2, 44, Math.max(aw, FC ? 40 : 70) + 4, bh + 4)) { ctx.fillStyle = 'rgba(8,6,14,0.6)'; roundRect(ax, 46, Math.max(aw, FC ? 40 : 70), bh, 8); ctx.fill(); }
       on.forEach((a, i) => { const im = IMG['affix_' + a.id]; if (im && im.ok) ctx.drawImage(im, ax + 7 + i * 30, FC ? 55 : 52, 28, 28); });
-      if (!FC) { ctx.font = 'bold 12px ' + FONT; ctx.fillStyle = '#ffb0a0'; ctx.textAlign = 'left'; ctx.fillText('주 효과 ×' + on.length, ax + 7, 100, Math.max(aw, 70) - 10); } } }
+      if (!FC) { ctx.font = 'bold 12px ' + FONT; ctx.fillStyle = '#ffb0a0'; ctx.textAlign = 'left'; ctx.fillText('×' + on.length, ax + 7, 100, Math.max(aw, 70) - 10); } } }
   }
 
   if (G.toast && G.screen !== 'boon' && !(typeof cardShown === 'function' && cardShown())) {   /* AAA-c2v: 갈림길 제목과 겹치지 않게 */   // AAA-c1 #6: 해설 카드가 떠 있으면 알림은 기다렸다가
@@ -612,7 +613,7 @@ function drawEnd() {
   const why = win ? '「새벽의 용사」도 마왕의 던전을 넘지 못했다.'
     : G.endReason === 'boss' ? (G.week || 1) + '주차 7일째 낮, 「새벽의 용사」가 왕좌에 닿았다.'
     : (G.week || 1) + '주차 ' + G.day + '일째 낮, 용사들이 보물을 모두 가져갔다.' + leakLine();
-  ctx.fillText(why, 640, 330, 1200);
+  ctx.fillText(why, 640, 330, VIEW.fill ? 1040 : 1200);
   if (win) {
     const hp = G.lordHp, rank = hp >= 20 ? 'S' : hp >= 14 ? 'A' : hp >= 7 ? 'B' : 'C';
     ctx.font = 'bold 40px ' + FONT; ctx.fillStyle = '#ffe9a8'; ctx.fillText('등급 ' + rank, 640, 392);
@@ -623,7 +624,7 @@ function drawEnd() {
     ctx.font = '18px ' + FONT; ctx.fillStyle = G.newBest ? '#ffd36b' : '#b0a8c0'; ctx.fillText(G.newBest ? '★ 새 최고 기록!' : 'BEST ' + bestScore(), 640, 466);
     const nx = legacyNext(); ctx.fillStyle = '#c8b0ff'; ctx.fillText('영혼 +' + (G.soulsEarned || 0) + '  (모은 영혼 ' + souls() + ')' + (nx ? '   다음 유산: ' + nx.name + ' — ' + nx.at + '영혼' : '   모든 유산 해금!'), 640, 494);
   }
-  if (G.endLock <= 0) { ctx.font = 'bold 24px ' + FONT; ctx.fillStyle = '#fff'; ctx.globalAlpha = a * (0.6 + Math.sin(G.time * 4) * 0.4); ctx.fillText('클릭 / Enter / A 버튼으로 다시 하기', 640, 548); }
+  if (G.endLock <= 0) { ctx.font = 'bold 24px ' + FONT; ctx.fillStyle = '#fff'; ctx.globalAlpha = a * (0.6 + Math.sin(G.time * 4) * 0.4); ctx.fillText(G.touch ? '화면을 눌러 다시 하기' : '클릭 / Enter / A 버튼으로 다시 하기', 640, 548, 1000); }
   ctx.globalAlpha = 1;
 }
 // 앞쪽 층: 바닥 안개 → 흙 단면 테두리 → 비네트 (ART2 7~9)

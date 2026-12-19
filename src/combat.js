@@ -18,6 +18,7 @@ function startDay() {
   G.spawnList = P.list.slice(); for (let i = 0; i < (G.extraHeroes || 0); i++) G.spawnList.push(G.spawnList[i % G.spawnList.length]); G.extraHeroes = 0;
   if (false) { const L = G.spawnList; if (affixOn('torch') && DATA.heroReady('torchbearer')) for (let i = 3; i < L.length; i += 4) if (!DATA.heroes[L[i]].boss) L[i] = 'torchbearer'; if (affixOn('iron') && DATA.heroReady('shieldbearer')) for (let i = 4; i < L.length; i += 5) if (!DATA.heroes[L[i]].boss) L[i] = 'shieldbearer'; }   // AAA-c2 #7
   if (wk === 1 && G.day <= 3) for (let i = 0; i < 0; i++) G.spawnList.push(G.spawnList[i % G.spawnList.length]);   // (보류) QA2: 1주차가 너무 쉬웠다 (마왕 HP 20/20)
+  if (wk === 1 && G.day >= DATA.days) G.spawnList.splice(-2, 2);   // final2 #2: 1주 7일 무리 −2명 (보스 날 한꺼번에 깎이던 것)
   if (G.day >= DATA.days) G.spawnList.splice(Math.min(3, G.spawnList.length), 0, 'champion');   // QA2: 보스가 줄 끝 통로에 묻히지 않게 앞쪽(4번째)으로
   G.spawnT = 0.5; G.elitesLeft = eliteCount();
   const th = P.theme; if (th.id !== 'mixed') G.texts.push({ x: 640, y: 200, msg: '「' + th.name + '」', color: '#ffcf9a', t: 2.2 });
@@ -34,7 +35,7 @@ function startNight() {
   const ransom = DATA.prison.ransom * G.prisoners.length;
   const inc = Math.round((DATA.nightIncome(G.day - 1) * (1 + 0.06 * ((G.week || 1) - 1)) + ransom) * (G.up ? G.up.income : 1));   // QA: 주차마다 수입 +35% (용사 HP 곡선에 맞춤)
   if (G.up && G.up.regen) G.lordHp = Math.min(G.up.lordMax, G.lordHp + G.up.regen);
-  const interest = Math.min(15, Math.floor(G.gold * 0.1));   // FUN-c1 #2: 이자 상한 30 → 15 (매일 400~650G 남던 것)
+  const interest = Math.min((G.week || 1) >= 2 ? 10 : 15, Math.floor(G.gold * 0.1));   /* final2 #5: 2주부터 골드가 너무 쌓임 */   // FUN-c1 #2: 이자 상한 30 → 15 (매일 400~650G 남던 것)
   G.gold += inc + interest;   /* AAA-c2 #3: 이자·완벽·수입은 토스트 한 줄 */
   G.startLock = 1.0;   /* fun-c2 #2: 낮 끝에 누른 발구르기가 「해 뜨게 하기」를 눌러 밤이 사라지던 것 */
   G.nightT = 0; G.eyesNightAt = G.day >= 4 ? 8 + Math.random() * 6 : null;
@@ -51,7 +52,7 @@ function startNight() {
   G.lordBubbleIn = 3;
 }
 function spawnHero(type) {
-  const d = DATA.heroes[type]; const m = DATA.hpMult(G.day);
+  const d = DATA.heroes[type]; const m = DATA.hpMult(G.day) * ((G.week || 1) === 1 && G.day >= 4 && G.day <= 6 ? 1.1 : 1);   /* final2 #2: 1주 4~6일 조금 단단하게 */
   const hp = Math.round((d.boss ? d.hp : d.hp * m) * (G.hm ? G.hm.hp : 1) * (G.fearT === G.day && !d.boss ? 0.85 : 1));
   const h = { type, s: 0, hp, maxHp: hp, slowT: 0, slow: 0, atkCd: 0.5, healCd: 1, moving: true, dir: 1, bob: Math.random() * 6, sv: d.boss ? 1 : 0.93 + Math.random() * 0.14, vs: d.boss ? 1 : 0.94 + Math.random() * 0.12, dead: false, bubble: null, hurt: 0 };
   if (Math.random() < (d.boss ? 1 : 0.45)) h.bubble = { text: pick(DATA.lines[type]), t: 2.5 };
@@ -69,7 +70,15 @@ function onKill(h) {
   if (G.up && G.up.harvest && (G.harvestN || 0) < 3 && G.lordHp < G.up.lordMax) { G.harvestN = (G.harvestN || 0) + 1; G.lordHp++; floatText(1160, 410, '+1 HP', '#ff8080'); }
 }
 // FUN-c1 #7: 앞당기기 — 남은 용사를 한꺼번에 불러낸다. 그날 남은 처치는 골드 +15%
-const HURRY_BTN = { x: 1060, y: 50, w: 170, h: 28 };   // fun-c1v #7: 해설 카드(x250~1030) 밑에 깔리지 않게 오른쪽으로
+const HURRY_BTN = { x: 1060, y: 50, w: 170, h: 28 };
+function touchUI() {   // final2 #4: 폰 채우기 모드면 누르는 판을 키운다 (화면 26px 이상)
+  const f = typeof VIEW !== 'undefined' && VIEW.fill;
+  Object.assign(HURRY_BTN, f ? { x: 1040, y: 52, w: 200, h: 44 } : { x: 1060, y: 50, w: 170, h: 28 });
+  Object.assign(UI.goreBtn, f ? { x: 878, y: 2, w: 112, h: 44 } : { x: 878, y: 8, w: 104, h: 26 });
+  Object.assign(UI.stompBtn, f ? { x: 1094, y: 628, w: 90, h: 84 } : { x: 1108, y: 628, w: 84, h: 84 });
+  Object.assign(UI.speedBtn, f ? { x: 1188, y: 628, w: 80, h: 84 } : { x: 1206, y: 628, w: 62, h: 84 });
+  if (typeof LANG_BTN !== 'undefined') Object.assign(LANG_BTN, f ? { x: 1016, y: 628, w: 184, h: 40 } : { x: 1080, y: 672, w: 184, h: 36 });   // final2 #15
+}   // fun-c1v #7: 해설 카드(x250~1030) 밑에 깔리지 않게 오른쪽으로
 function canHurry() { return G.screen === 'play' && G.phase === 'day' && !G.hurry && G.spawnList.length >= 1 && !G.bellWarn && G.time - (G.dayStartT || 0) > 2; }
 function hurryWave() { if (!canHurry()) return false; G.hurry = true; G.hurryGold = 0; G.spawnT = Math.min(G.spawnT, 0.2); toast('⏩ 몰아오기! 남은 ' + G.spawnList.length + '명이 한꺼번에 — 처치 골드 +15%', 2.4); sfx('organ_sting'); fxTrauma(0.2); G.lordBubble = { text: '전부 와라. 한 번에 끝내주마.', t: 2.4 }; return true; }
 function bellAt() { return 55 + 5 * Math.min(G.day || 1, 7) + (G.bellLate === G.week ? 15 : 0); }   // FUN-c1 #3: 날마다 새벽 종 (1일 60초 … 7일 90초)
