@@ -114,7 +114,7 @@ function toggleGore() {
 }
 const inRect = (x, y, r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 let infoBtns = [];
-cv.addEventListener('mousemove', e => { mouse = toCanvas(e); if (G.stompArmed && mouse.y > SKY_H && mouse.y < 610) G.stompFloor = mouse.y < FLOOR_Y[0] + 8 ? 0 : mouse.y < FLOOR_Y[1] + 8 ? 1 : 2; const s = slotAt(mouse.x, mouse.y); G.hover = s ? s.id : -1; });
+cv.addEventListener('mousemove', e => { mouse = toCanvas(e); { const wy = camXY(mouse.x, mouse.y).y; if (G.stompArmed && wy > SKY_H && wy < 610) G.stompFloor = wy < FLOOR_Y[0] + 8 ? 0 : wy < FLOOR_Y[1] + 8 ? 1 : 2; } const s = slotAt(mouse.x, mouse.y); G.hover = s ? s.id : -1; });
 cv.addEventListener('mousedown', e => {
   if (typeof TOUCH !== 'undefined' && performance.now() - TOUCH.lastT < 900) return;   // 터치 뒤에 따라오는 가짜 마우스 클릭은 무시
   const { x, y } = toCanvas(e);
@@ -131,7 +131,7 @@ cv.addEventListener('mousedown', e => {
   if (G.phase === 'day' && inRect(U.x, U.y, UI.stompBtn)) { if (G.stompReady) { G.stompArmed = !G.stompArmed; G.stompFloor = G.slots[G.cursor].floor; if (G.stompArmed) toast('발구를 층을 클릭하세요'); } else toast('발구르기는 하루에 한 번!'); return; }
   if (G.phase === 'day' && inRect(U.x, U.y, UI.speedBtn)) { toggleSpeed(); return; }
   for (const b of infoBtns) if (inRect(U.x, U.y, b)) { b.fn(); return; }
-  if (G.stompArmed && y > SKY_H && y < 610) { const f = y < FLOOR_Y[0] + 8 ? 0 : y < FLOOR_Y[1] + 8 ? 1 : 2; stomp(f); return; }
+  { const wy = camXY(x, y).y; if (G.stompArmed && wy > SKY_H && wy < 610) { const f = wy < FLOOR_Y[0] + 8 ? 0 : wy < FLOOR_Y[1] + 8 ? 1 : 2; stomp(f); return; } }
   const s = slotAt(x, y);
   if (s) { G.cursor = s.id; if (!s.unit && G.phase === 'night') place(s, DATA.shop[G.shopSel]); }
 });

@@ -31,6 +31,8 @@ function fit() {
 }
 function hudTop() { if (VIEW.fill) { ctx.translate(640, VIEW.T); ctx.scale(VIEW.k, VIEW.k); ctx.translate(-640, 0); } }   // 위 묶음: 잘린 하늘 아래로, 노치 안쪽으로
 function hudBot() { if (VIEW.fill) { ctx.translate(640, H - VIEW.B); ctx.scale(VIEW.k, VIEW.k); ctx.translate(-640, -H); } }   // 아래 묶음: 독 바닥이 화면 끝에
+function camK() { return 1 + 0.08 * (G.dockK || 0); }   // 낮: 상점이 내려간 만큼 던전을 8% 키운다 (위 가운데 기준)
+function camXY(x, y) { const k = camK(); return { x: 640 + (x - 640) / k, y: y / k }; }
 function uiXY(x, y) {   // 화면 좌표 → HUD 배치 좌표 (누르기 판정용)
   if (!VIEW.fill) return { x, y };
   const k = VIEW.k, lx = 640 + (x - 640) / k;
@@ -159,7 +161,7 @@ function pathPos(s) {
   }
 }
 const FLOOR_SLOT_X = [[230, 380, 530, 680, 830, 980], [1050, 900, 750, 600, 450, 300], [210, 340, 470, 600, 730, 860]];
-const WALL_SLOT_X = [[305, 605, 905], [975, 675, 375], [275, 535, 795]];
+const WALL_SLOT_X = [[305, 605, 905, 1110], [975, 675, 375, 170], [205, 275 + 60, 535, 795]];   // 사용자: 벽 칸 층마다 4개
 const TORCH_X = [[150, 455, 755, 1055], [1130, 825, 525, 225], [140, 405, 665, 1010]];
 function makeSlots() {
   const slots = [];
@@ -206,7 +208,7 @@ const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
 // ---------- 상점·배치 ----------
 function canPlace(slot, item) { return slot && !slot.unit && item.slot === slot.kind; }
-function slotCap() { return 15 + 3 * ((G.week || 1) - 1) + (G.slotBonus || 0); }   /* fun-c2 #1 */
+function slotCap() { return 20 + 3 * ((G.week || 1) - 1) + (G.slotBonus || 0); }   // 사용자: 설치 칸이 너무 적다 (15 → 20)   /* fun-c2 #1 */
 function slotsUsed() { return G.slots.filter(s => s.unit && !s.unit.dead && s.unit.invested > 0).length; }   // final2 #14: 일어난 해골(공짜)은 한도에 안 셈
 function place(slot, item) {
   if (G.phase !== 'night') { toast('낮에는 건설할 수 없어요. 밤을 기다리세요!'); return; }

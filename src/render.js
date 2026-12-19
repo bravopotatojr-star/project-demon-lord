@@ -342,6 +342,16 @@ function drawCorpses() {
     drawSprite(c.type, c.x + (c.kbT > 0 ? c.kbx * (1 - c.kbT / c.kbF) : c.kbx || 0) + cs, c.y + ease * 4, c.h, c.dir < 0, { rot: -c.dir * ease * 1.45, alpha, flash: c.t < 0.05 ? 0.5 : 0 });
   }
 }
+function drawBossBar() {   // 사용자: 새벽의 용사 HP가 가려져 안 보였다 → 낮엔 비는 아래쪽에 큰 보스 막대
+  const b = G.phase === 'day' && G.screen === 'play' && G.heroes.find(h => !h.dead && DATA.heroes[h.type].boss); if (!b) return;
+  const a = Math.min(1, G.dockK || 0); if (a <= 0.05) return; const x = 340, y = 664, w = 600;
+  ctx.save(); ctx.globalAlpha = a;
+  if (!draw9('ui_plaque', x - 14, y - 6, w + 28, 58)) { ctx.fillStyle = 'rgba(10,6,18,0.85)'; roundRect(x - 10, y, w + 20, 48, 8); ctx.fill(); }
+  ctx.textAlign = 'center'; ctx.font = 'bold 17px ' + FONT; ctx.fillStyle = '#ffd36b'; ctx.fillText('☠ ' + DATA.heroes[b.type].name, 640, y + 20, w - 20);
+  ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(x, y + 28, w, 12); const r = Math.max(0, b.hp / b.maxHp);
+  ctx.fillStyle = '#ffcf5a'; ctx.fillRect(x, y + 28, w * r, 12); ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(x, y + 28, w * r, 3);
+  ctx.restore(); ctx.textAlign = 'left';
+}
 function drawLordBubble() { if (G.lordBubble && G.lordBubblePos) speech(G.lordBubblePos.x, G.lordBubblePos.y, G.lordBubble.text); }
 function drawHeroFx() {   // AAA-c2 #6: 음유시인 노래·공병 해체가 보이게
   for (const h of G.heroes) if (h.climbT > 0 && h.climbFrom && !h.dead) { const k = 1 - h.climbT / 1.1; ctx.save(); ctx.strokeStyle = 'rgba(200,170,120,0.8)'; ctx.lineWidth = 2; const ex = h.x + 10, y0 = h.climbFrom.y - 4; ctx.beginPath(); ctx.moveTo(ex, y0); ctx.lineTo(ex, y0 + (h.y - y0) * k); ctx.stroke(); ctx.restore(); }   // 바깥벽 밧줄
@@ -483,10 +493,13 @@ function drawHud() {
   { const B = UI.goreBtn, on = DATA.gore.on; if (!draw9('ui_button', B.x - 2, B.y - 3, B.w + 4, B.h + 6, on ? 1.1 : 0.75)) { ctx.fillStyle = on ? 'rgba(120,10,16,0.75)' : 'rgba(60,60,60,0.6)'; roundRect(B.x, B.y, B.w, B.h, 6); ctx.fill();
     ctx.strokeStyle = on ? '#ff6a6a' : '#999'; ctx.lineWidth = 1; ctx.stroke(); } else if (on) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#d05050'; roundRect(B.x + 3, B.y + 2, B.w - 6, B.h - 4, 5); ctx.fill(); ctx.restore(); }
     ctx.font = 'bold 13px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = on ? '#ffd0d0' : '#ccc'; ctx.fillText((on ? '🩸 고어 켬' : '고어 끔') + (G.touch ? '' : ' [G]'), B.x + B.w / 2, B.y + B.h / 2 + 5, B.w - 6); }   /* final #6 */
-  // 아래 상점 (ART2: 고딕 철 프레임)
+  drawBossBar();
+  // 아래 상점 (ART2: 고딕 철 프레임) — 사용자: 낮엔 자동으로 내려가 숨는다
+  const night = G.phase === 'night';
+  const DK = G.dockK || 0; ctx.save(); ctx.translate(0, 120 * DK);
+  if (DK < 0.99) {
   ctx.fillStyle = '#0c0a10'; ctx.fillRect(0, 618, W, 102);
   if (!draw9('ui_bar', -8, 614, W + 16, 128)) { ctx.fillStyle = 'rgba(201,162,74,0.5)'; ctx.fillRect(0, 618, W, 2); }
-  const night = G.phase === 'night';
   DATA.shop.forEach((it, i) => {
     const x = UI.cardX(i), y = UI.shopY, sel = i === G.shopSel, ix = x + 24;
     if (!draw9('ui_card', x, y, UI.cardW, UI.cardH, sel ? 1.35 : 1)) { ctx.fillStyle = sel ? '#3b2758' : '#17121f'; roundRect(x, y, UI.cardW, UI.cardH, 8); ctx.fill(); }
@@ -526,6 +539,8 @@ function drawHud() {
     ctx.fillStyle = '#eee'; ctx.font = 'bold 15px ' + FONT; ctx.fillText(it.name, P.x + 10, P.y + 22);
     ctx.fillStyle = '#b8aacc'; ctx.font = '13px ' + FONT; fillWrap(it.desc, P.x + 10, P.y + 40, 212, 15, 2);
     ctx.fillStyle = '#8a7fa0'; if (!G.touch) ctx.fillText(night ? '클릭 / Enter / A로 배치' : '밤에 배치할 수 있어요', P.x + 10, P.y + P.h - 12);   /* #15 */
+  }
+  ctx.restore();
   }
   ctx.restore();
   // 낮 시작 버튼
@@ -654,6 +669,7 @@ function render() {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';   // QA: 앞 프레임이 중간에 멈춰도 확대가 굳지 않게
   if (G.zoomFx && !(isFinite(G.zoomFx.x) && isFinite(G.zoomFx.y) && isFinite(G.zoomFx.k))) G.zoomFx = null;
   ctx.save();
+  { const k = camK(); if (k !== 1) { ctx.translate(640, 0); ctx.scale(k, k); ctx.translate(-640, 0); } }
   if (G.zoomFx) { const z = G.zoomFx, u = z.t / z.dur, k = 1 + (z.k - 1) * (u < 0.12 ? u / 0.12 : (1 - (u - 0.12) / 0.88) ** 2); ctx.translate(z.x, z.y); ctx.scale(k, k); ctx.translate(-z.x, -z.y); }
   const tr = (G.trauma || 0) ** 2; if (tr > 0) ctx.translate((Math.random() * 2 - 1) * 14 * tr, (Math.random() * 2 - 1) * 14 * tr);
   if (G.screen === 'title') { drawTitle(); ctx.restore(); if (typeof drawLangBtn === 'function') drawLangBtn(); if (typeof drawTouchOverlay === 'function') drawTouchOverlay(); return; }

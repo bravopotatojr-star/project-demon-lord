@@ -53,7 +53,7 @@ function startNight() {
 }
 function spawnHero(type) {
   const d = DATA.heroes[type]; const m = DATA.hpMult(G.day) * ((G.week || 1) === 1 && G.day >= 2 && G.day <= 6 ? (G.day <= 3 ? 1.08 : 1.1) : 1);   /* final2v #2: 1~3일도 조금 */   /* final2 #2: 1주 4~6일 조금 단단하게 */
-  const hp = Math.round((d.boss ? d.hp : d.hp * m) * (G.hm ? G.hm.hp : 1) * (G.fearT === G.day && !d.boss ? 0.85 : 1));
+  const hp = Math.round((d.boss ? d.hp : d.hp * m * 1.03) * (G.hm ? G.hm.hp : 1) * (G.fearT === G.day && !d.boss ? 0.85 : 1));
   const h = { type, s: 0, hp, maxHp: hp, slowT: 0, slow: 0, atkCd: 0.5, healCd: 1, moving: true, dir: 1, bob: Math.random() * 6, sv: d.boss ? 1 : 0.93 + Math.random() * 0.14, vs: d.boss ? 1 : 0.94 + Math.random() * 0.12, dead: false, bubble: null, hurt: 0 };
   if (Math.random() < (d.boss ? 1 : 0.45)) h.bubble = { text: pick(DATA.lines[type]), t: 2.5 };
   if (d.dodge) h.dodge = d.dodge;
@@ -166,6 +166,7 @@ function damageHero(h, dmg, src, fx) {
 }
 
 function update(dt) {
+  { const tgt = G.screen === 'play' && G.phase === 'day' ? 1 : 0, rd = G.realDt || 1 / 60; G.dockK = (G.dockK || 0) + (tgt - (G.dockK || 0)) * Math.min(1, rd * 7); if (Math.abs(tgt - G.dockK) < 0.002) G.dockK = tgt; }   // 사용자: 낮엔 상점이 숨고 던전이 커진다
   SFX_POS = null;
   updateGore(dt);
   G.time += dt;

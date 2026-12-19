@@ -42,7 +42,7 @@ function firstTapExtras() {
 function touchInfo(x, y) {   // 길게 누르기 = 정보
   if (G.screen !== 'play') return;
   const si = (() => { const U = uiXY(x, y); return shopIndexAt(U.x, U.y); })(); if (si >= 0) { const it = DATA.shop[si]; toast(it.name + ' · ' + it.cost + 'G — ' + (it.desc || ''), 3); return; }
-  const h = G.heroes.find(o => !o.dead && Math.abs(o.x - x) < 34 && y < o.y + 10 && y > o.y - 120);
+  const WP = camXY(x, y), h = G.heroes.find(o => !o.dead && Math.abs(o.x - WP.x) < 34 && WP.y < o.y + 10 && WP.y > o.y - 120);
   if (h) { const d = DATA.heroes[h.type]; toast((h.elite ? '정예 「' + h.elite.name + '」 ' : '') + d.name + ' — ' + (d.trait || '') + '  HP ' + Math.ceil(h.hp) + '/' + Math.ceil(h.maxHp), 3); return; }
   const s = slotNear(x, y, 70);
   if (s) { G.cursor = s.id; if (s.unit) { const it = shopItem(s.unit.type); toast(it.name + ' Lv ' + s.unit.lv + ' — ' + (it.desc || ''), 3); } }
@@ -74,7 +74,7 @@ function touchTap(x, y) {
     if (b.sell) { if (TOUCH.sellArm === G.cursor) { TOUCH.sellArm = -1; b.fn(); } else { TOUCH.sellArm = G.cursor; sfx('click'); toast('판매하려면 한 번 더 누르세요', 1.4); } return; }
     b.fn(); return;
   }
-  if (G.stompArmed && y > SKY_H && y < 610) { stomp(floorAtY(y)); return; }
+  { const wy = camXY(x, y).y; if (G.stompArmed && wy > SKY_H && wy < 610) { stomp(floorAtY(wy)); return; } }
   if (G.phase === 'day' && U.y < 44) { G.paused = !G.paused; toast(G.paused ? '⏸ 멈춤 — 위쪽을 다시 누르면 계속' : '▶ 계속', 1.2); return; }
   const s = slotNear(x, y, 70);
   TOUCH.sellArm = -1;
@@ -104,7 +104,7 @@ cv.addEventListener('pointermove', e => {
     G.shopSel = d.shop; TOUCH.drag = { i: d.shop, x: p.x, y: p.y };
     const s = slotNear(p.x, p.y, 80); G.hover = s && !s.unit && s.kind === DATA.shop[d.shop].slot ? s.id : -1;
   }
-  if (G.stompArmed && p.y > SKY_H && p.y < 610) G.stompFloor = floorAtY(p.y);
+  { const wy = camXY(p.x, p.y).y; if (G.stompArmed && wy > SKY_H && wy < 610) G.stompFloor = floorAtY(wy); }
 }, { passive: false });
 cv.addEventListener('pointerup', e => {
   if (e.pointerType === 'mouse' || !TOUCH.down) return;
