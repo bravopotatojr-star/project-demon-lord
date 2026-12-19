@@ -98,7 +98,7 @@ function drawCard() {
   const jx = (Math.random() - 0.5) * 1.5, jy = (Math.random() - 0.5) * 1.5;
   ctx.save(); ctx.globalAlpha = a * (Math.random() < 0.06 ? 0.8 : 1); ctx.translate(jx, jy);
   const FC = typeof VIEW !== 'undefined' && VIEW.fill;   // final2 #3: 폰은 한 줄짜리 카드
-  const x = FC ? 292 : 250, y = FC ? 4 : 52, w = FC ? 696 : 780, h = FC ? 44 : 96;
+  const x = FC ? 240 : 250, y = 52, w = FC ? 800 : 780, h = FC ? 58 : 96;   // final2v #3: 폰은 위 막대 밑에 두 줄
   ctx.fillStyle = 'rgba(8,8,8,0.9)'; ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = 'rgba(235,230,215,0.85)'; ctx.lineWidth = 2; ctx.strokeRect(x + 6, y + 6, w - 12, h - 12);
   ctx.lineWidth = 1; ctx.strokeRect(x + 11, y + 11, w - 22, h - 22);
@@ -107,7 +107,7 @@ function drawCard() {
   const full = typeof tr === 'function' ? tr(c.ko) : c.ko, chars = Array.from(full);   // i18n-c1 #1: 번역을 먼저 하고 자른다
   const n = Math.floor(chars.length * Math.min(1, c.t / Math.max(0.5, c.dur - 1.2)));
   ctx.textAlign = 'center'; ctx.fillStyle = '#efeadc'; ctx.font = 'bold 18px "Batang","Nanum Myeongjo",' + FONT;
-  if (FC) { ctx.font = 'bold 19px "Batang","Nanum Myeongjo",' + FONT; freeText(() => ctx.fillText(chars.slice(0, n).join(''), 640, y + 29, w - 30)); ctx.restore(); return; }
+  if (FC) { ctx.font = 'bold 16px "Batang","Nanum Myeongjo",' + FONT; freeText(() => wrapText(chars.slice(0, n).join(''), 640, y + 25, w - 40, 20)); ctx.restore(); return; }
   freeText(() => wrapText(chars.slice(0, n).join(''), 640, y + 42, w - 60, 22));
   if (!(typeof I18N !== 'undefined' && I18N.lang === 'en')) { ctx.font = 'italic 12px Georgia, serif'; ctx.fillStyle = 'rgba(220,215,200,0.7)'; ctx.fillText(c.en, 640, y + h - 16, w - 50); }
   ctx.restore();

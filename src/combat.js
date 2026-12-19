@@ -52,7 +52,7 @@ function startNight() {
   G.lordBubbleIn = 3;
 }
 function spawnHero(type) {
-  const d = DATA.heroes[type]; const m = DATA.hpMult(G.day) * ((G.week || 1) === 1 && G.day >= 4 && G.day <= 6 ? 1.1 : 1);   /* final2 #2: 1주 4~6일 조금 단단하게 */
+  const d = DATA.heroes[type]; const m = DATA.hpMult(G.day) * ((G.week || 1) === 1 && G.day >= 2 && G.day <= 6 ? (G.day <= 3 ? 1.08 : 1.1) : 1);   /* final2v #2: 1~3일도 조금 */   /* final2 #2: 1주 4~6일 조금 단단하게 */
   const hp = Math.round((d.boss ? d.hp : d.hp * m) * (G.hm ? G.hm.hp : 1) * (G.fearT === G.day && !d.boss ? 0.85 : 1));
   const h = { type, s: 0, hp, maxHp: hp, slowT: 0, slow: 0, atkCd: 0.5, healCd: 1, moving: true, dir: 1, bob: Math.random() * 6, sv: d.boss ? 1 : 0.93 + Math.random() * 0.14, vs: d.boss ? 1 : 0.94 + Math.random() * 0.12, dead: false, bubble: null, hurt: 0 };
   if (Math.random() < (d.boss ? 1 : 0.45)) h.bubble = { text: pick(DATA.lines[type]), t: 2.5 };
@@ -73,7 +73,7 @@ function onKill(h) {
 const HURRY_BTN = { x: 1060, y: 50, w: 170, h: 28 };
 function touchUI() {   // final2 #4: 폰 채우기 모드면 누르는 판을 키운다 (화면 26px 이상)
   const f = typeof VIEW !== 'undefined' && VIEW.fill;
-  Object.assign(HURRY_BTN, f ? { x: 1040, y: 52, w: 200, h: 44 } : { x: 1060, y: 50, w: 170, h: 28 });
+  Object.assign(HURRY_BTN, f ? { x: 1040, y: 52, w: 200, h: 60 } : { x: 1060, y: 50, w: 170, h: 28 });
   Object.assign(UI.goreBtn, f ? { x: 878, y: 2, w: 112, h: 44 } : { x: 878, y: 8, w: 104, h: 26 });
   Object.assign(UI.stompBtn, f ? { x: 1094, y: 628, w: 90, h: 84 } : { x: 1108, y: 628, w: 84, h: 84 });
   Object.assign(UI.speedBtn, f ? { x: 1188, y: 628, w: 80, h: 84 } : { x: 1206, y: 628, w: 62, h: 84 });

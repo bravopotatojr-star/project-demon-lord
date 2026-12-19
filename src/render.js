@@ -403,7 +403,7 @@ function drawHeroes() {
     if (h.slowT > 0 && !d.noSlow) { ctx.fillStyle = 'rgba(190,90,255,0.5)'; ctx.beginPath(); ctx.arc(h.x, h.y - headH(h, d) - 6, 4, 0, 7); ctx.fill(); }
     if (h.hp < h.maxHp && (d.boss || h.elite || G.time - (h.hitAt || -9) < 2.5)) { ctx.globalAlpha = 0.75; bar(h.x, h.y - headH(h, d) - 10, d.boss ? 80 : 40, h.hp / h.maxHp, d.boss ? '#ffd36b' : '#ff6b6b'); ctx.globalAlpha = 1; }   // mise-c3 #8: 혼전 정리
     if (h.floor < 0) continue;   // mise-c2 #9: 입구에선 이름표·말풍선 끄기
-    if (h.elite && !h.bubble) { ctx.font = 'bold 12px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = h.elite.col; ctx.fillText('☠ ' + h.elite.name, h.x, h.y - d.h * 1.35 - 22 - (G.texts.some(t => t.bubble && Math.abs(t.x - h.x) < 60) ? 18 : 0)); }
+    if (h.elite && !h.bubble) { ctx.font = 'bold 12px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = h.elite.col; ctx.fillText('☠ ' + h.elite.name, h.x, h.y - d.h * 1.35 - 22 - (G.texts.some(t => t.bubble && Math.abs(t.x - h.x) < 60) || G.heroes.some(o => o.bubble && o.floor === h.floor && Math.abs(o.x - h.x) < 70) ? 18 : 0)); }   /* final2v #11 */
     if (h.bubble) speech(h.x, h.y - headH(h, d) - 20, h.bubble.text);
   }
 }
@@ -482,7 +482,7 @@ function drawHud() {
 
   { const B = UI.goreBtn, on = DATA.gore.on; if (!draw9('ui_button', B.x - 2, B.y - 3, B.w + 4, B.h + 6, on ? 1.1 : 0.75)) { ctx.fillStyle = on ? 'rgba(120,10,16,0.75)' : 'rgba(60,60,60,0.6)'; roundRect(B.x, B.y, B.w, B.h, 6); ctx.fill();
     ctx.strokeStyle = on ? '#ff6a6a' : '#999'; ctx.lineWidth = 1; ctx.stroke(); } else if (on) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#d05050'; roundRect(B.x + 3, B.y + 2, B.w - 6, B.h - 4, 5); ctx.fill(); ctx.restore(); }
-    ctx.font = 'bold 13px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = on ? '#ffd0d0' : '#ccc'; ctx.fillText((on ? '🩸 고어 켬' : '고어 끔') + (G.touch ? '' : ' [G]'), B.x + B.w / 2, B.y + 18, B.w - 6); }   /* final #6 */
+    ctx.font = 'bold 13px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = on ? '#ffd0d0' : '#ccc'; ctx.fillText((on ? '🩸 고어 켬' : '고어 끔') + (G.touch ? '' : ' [G]'), B.x + B.w / 2, B.y + B.h / 2 + 5, B.w - 6); }   /* final #6 */
   // 아래 상점 (ART2: 고딕 철 프레임)
   ctx.fillStyle = '#0c0a10'; ctx.fillRect(0, 618, W, 102);
   if (!draw9('ui_bar', -8, 614, W + 16, 128)) { ctx.fillStyle = 'rgba(201,162,74,0.5)'; ctx.fillRect(0, 618, W, 2); }
@@ -595,7 +595,7 @@ function drawTitle() {
   if (typeof bestScore === 'function' && (bestScore() || souls())) { ctx.font = 'bold 18px ' + FONT; ctx.fillStyle = '#ffe9a8'; ctx.fillText('BEST ' + bestScore() + '   ·   모은 영혼 ' + souls(), 640, 592); }
   ctx.font = '15px ' + FONT; ctx.fillStyle = '#b8aacc';
   ctx.fillText('🌙 밤: 상점에서 함정·터렛·몬스터를 사서 배치   ☀ 낮: 용사들의 침공을 지켜보기', 640, 618);
-  if (G.touch) { ctx.fillText('카드를 칸으로 끌어 놓기 · 칸을 두 번 눌러 설치 · 길게 눌러 정보 · 발구르기 버튼 → 층 누르기', 640, 650); }
+  if (G.touch) { ctx.fillText('카드를 칸으로 끌어 놓기 · 칸을 두 번 눌러 설치 · 길게 눌러 정보 · 발구르기 버튼 → 층 누르기', VIEW.fill ? 560 : 640, 650, VIEW.fill ? 740 : 1200); }   /* final2v #15: 언어 버튼 피하기 */
   else {
   ctx.fillText('마우스 · 방향키/WASD + Enter · 1~7 고르기 · U 강화 · X 판매 · Space 해 뜨게 · T 발구르기 · F 배속 · P 멈춤 · G 피 · M 소리', 640, 644);
   ctx.fillText('게임패드: 십자키 이동 · A 배치/강화 · X 강화 · Y 판매 · LB/RB 고르기 · Start 해 뜨게 · Select 배속', 640, 660); }
