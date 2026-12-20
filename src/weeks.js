@@ -255,7 +255,7 @@ function drawContBtn() {
   ctx.strokeStyle = 'rgba(255,200,120,' + (0.55 + 0.3 * Math.sin(G.time * 3)) + ')'; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle = '#ffe2a0'; ctx.font = 'bold 24px ' + FONT; ctx.fillText(G.touch ? '▶ 이어하기' : '▶ 이어하기 [C]', 640, B.y + 22);
   ctx.fillStyle = '#d8cfe8'; ctx.font = '15px ' + FONT; ctx.fillText((g.week || 1) + '주차 · ' + g.day + '일째 밤부터', 640, B.y + 47);
-  if (G.newArm && AMB() - G.newArm < 2.5) { ctx.fillStyle = 'rgba(8,4,12,0.92)'; roundRect(390, 506, 500, 34, 10); ctx.fill(); ctx.fillStyle = '#ffb08a'; ctx.font = 'bold 16px ' + FONT; ctx.fillText('한 번 더 누르면 새로 시작 (저장된 판은 남아요)', 640, 523, 480); }   // FABLE r3 감독: 오탭 확인
+  if (G.newArm && performance.now() - G.newArm < 2500) { ctx.fillStyle = 'rgba(8,4,12,0.92)'; roundRect(390, 506, 500, 34, 10); ctx.fill(); ctx.fillStyle = '#ffb08a'; ctx.font = 'bold 16px ' + FONT; ctx.fillText('한 번 더 누르면 새 판 — 이어하기는 다음 밤에 덮어써요', 640, 523, 480); }   // FABLE r3 감독: 오탭 확인
   ctx.restore();
 }
 if (typeof window !== 'undefined' && window.addEventListener) {

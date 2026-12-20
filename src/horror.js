@@ -71,9 +71,9 @@ function prisonerRise(p) {
   const slot = G.slots.filter(s => s.kind === 'floor' && !s.unit).sort((a, b) => Math.hypot(a.x - sx, a.y - 600) - Math.hypot(b.x - sx, b.y - 600))[0];
   G.thrallWk = G.thrallWk && G.thrallWk.w === (G.week || 1) ? G.thrallWk : { w: G.week || 1, n: 0 };
   if (slot && G.thrallWk.n < 2) { G.thrallWk.n++;   // QA3: 공짜 해골은 주당 2까지 (1주차가 너무 쉬웠다)
-    runStat().risen++; const st = DATA.stat('skeleton', 1); slot.unit = { type: 'skeleton', lv: 1, invested: 0, cd: 0, anim: 0, pop: 0, hp: st.hp, maxHp: st.hp, dead: false, rise: 0.5, thrall: true };
+    runStat().risen++; G.later.push({ t: 0.9, fn: () => { if (slot.unit) { G.gold += 30; return; } const st = DATA.stat('skeleton', 1); slot.unit = { type: 'skeleton', lv: 1, invested: 0, cd: 0, anim: 0, pop: 0, hp: st.hp, maxHp: st.hp, dead: false, rise: 0.5, thrall: true };
     G.raiseFx = { x0: sx, y0: 560, x1: slot.x, y1: slot.y - 40, t: 0 };
-    floatText(slot.x, slot.y - 100, '포로가 해골병으로 일어섰다!', '#e8e8e8');
+    floatText(slot.x, slot.y - 100, '포로가 해골병으로 일어섰다!', '#e8e8e8'); } });   /* FABLE r5 공포: 우리 안에서 먼저 일어선 뒤(0.9초) 칸에 선다 */
   } else { G.gold += 30; floatText(sx, 470, '빈 칸이 없다… 뼈를 팔아 +30G', '#ffd36b'); }
   G.lordBubble = { text: '일어나라. 이제 너는 내 것이다.', t: 3 };
 }

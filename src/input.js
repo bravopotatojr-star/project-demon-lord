@@ -23,7 +23,7 @@ function confirmAction() {
   if (G.screen === 'boon') { pickBoon(G.boonSel); return; }
   if (G.screen === 'title' && G.recOpen) { toggleRecords(false); return; }
   if (G.screen === 'title') { if ((G.titleT || 0) < 3.0) { G.titleT = 3.0; return; }   // TRANS: 연출 중 누르면 건너뛰기
-    if (typeof ckptGet === 'function' && ckptGet() && !(G.newArm && AMB() - G.newArm < 2.5)) { G.newArm = AMB(); sfx('click'); return; }   // FABLE r3 감독: 이어하기 옆 오탭으로 새 판이 시작되던 것
+    if (typeof ckptGet === 'function' && ckptGet() && !(G.newArm && performance.now() - G.newArm < 2500)) { G.newArm = performance.now(); sfx('click'); return; }   // FABLE r3 감독: 이어하기 옆 오탭으로 새 판이 시작되던 것
     G.screen = 'play'; G.irisT = 0; G.nightT = 0; sfx('night_start'); return; }
   if (G.screen !== 'play') { if (G.endLock > 0) return; newGame(); G.screen = 'play'; return; }
   const s = G.slots[G.cursor];

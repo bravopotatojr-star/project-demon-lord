@@ -339,6 +339,8 @@ function drawLordRig(x, y, h, opts) {
   const P = { pel: 0, torso: 0, head: 0, hipF: 0, kneeF: 0, hipB: 0, kneeB: 0, shF: 0, elF: 0, shB: 0, elB: 0, squash: 1 };
   // 평소: 싸움이 벌어지는 쪽을 천천히 훑어보고, 손가락으로 팔걸이를 두드린다
   P.head += 0.18 * Math.sin(t * 0.33) + 0.05 * Math.sin(t * 0.9); P.torso += 0.06 * Math.sin(t * 0.5);   // QA: 실루엣이라 크게 움직여야 보인다
+  { let near = 1e9; if (G.phase === 'day') for (const o of G.heroes) if (!o.dead && o.floor === 2) near = Math.min(near, Math.abs(x - o.x)); const want = near < 600 ? 0.25 * (1 - near / 600) : 0; st.look = (st.look || 0) + (want - (st.look || 0)) * Math.min(1, dt * 5); P.head += st.look; if (near < 300) P.torso += 0.12 * (1 - near / 300);   /* FABLE r5 게임: 같은 층에 들어온 용사 쪽으로 고개와 몸을 기울인다 */
+    if (G.lordGlee > 0) { G.lordGlee -= dt; const gl = Math.max(0, G.lordGlee) / 0.5; P.shF += 0.04 * Math.sin(t * 38) * gl; P.shB -= 0.04 * Math.sin(t * 38) * gl; P.head -= 0.06 * gl; } }
   const tap = (t % 5.3) < 1.1 ? Math.abs(Math.sin(t * 14)) : 0; P.elF += 0.07 * tap;
   P.shB += 0.03 * Math.sin(t * 0.8); P.squash = 1 + 0.008 * Math.sin(t * 1.6);
   if (G.feed) { const k = Math.min(1, G.feed.t / 0.35) * (G.feed.done ? Math.max(0, 1 - (G.feed.t - DATA.prison.drainTime) / 0.4) : 1);   // 생기를 빨 때: 우리 쪽으로 손을 뻗어 움켜쥔다

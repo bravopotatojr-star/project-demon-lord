@@ -413,7 +413,7 @@ function veilEnv(i, t) {   // 한 장의 일생: 4초 피어남 → 10~16초 머
   if (!S.on) { if (t < S.next) { if (S.next - t > 60) S.next = t + 2; return 0; } if (VEIL_ST.filter(o => o.on).length >= 1 || VEIL_ST.some((o, j) => o.on && MOON_VEILS[j][0] === MOON_VEILS[i][0])) { S.next = t + 3 + Math.random() * 6; return 0; }
     S.on = true; S.t0 = t; S.hold = 7 + Math.random() * 5; S.cloud = Math.random() < 0.6 ? { at: 4 + Math.random() * (S.hold - 4), back: 5 + Math.random() * 4 } : null; }
   const u = t - S.t0, end = 4 + S.hold + 3; if (u < 0) { S.on = false; S.next = t + 2; return 0; }   // 시계가 되돌아가면(새 판) 처음부터
-  if (u > end) { S.on = false; const nx = t + 25 + Math.random() * 25; VEIL_ST.forEach(o => { if (!o.on) o.next = Math.max(o.next, nx + Math.random() * 8); }); return 0; }   // 사용자: 유령 수를 줄인다 — 다음 유령은 어느 자리든 25~50초 뒤
+  if (u > end) { S.on = false; const nx = t + (25 + Math.random() * 25) / (G.screen === 'play' && G.phase === 'day' && G.speed > 1 ? G.speed : 1);   /* FABLE r5 손맛: 배속을 올려도 하루에 보는 유령 수는 같게 */ VEIL_ST.forEach(o => { if (!o.on) o.next = Math.max(o.next, nx + Math.random() * 8); }); return 0; }   // 사용자: 유령 수를 줄인다 — 다음 유령은 어느 자리든 25~50초 뒤
   let e = u < 4 ? (u / 4) * (u / 4) * (3 - 2 * u / 4) : u > 4 + S.hold ? 1 - (u - 4 - S.hold) / 3 : 1;
   if (S.cloud) { const c = u - S.cloud.at; if (c > 0) { const d = c < 2 ? c / 2 : c < 2 + S.cloud.back ? 1 : Math.max(0, 1 - (c - 2 - S.cloud.back) / 2); e *= 1 - 0.75 * d; } }
   return Math.max(0, Math.min(1, e));
@@ -654,7 +654,8 @@ function coachLines(st) {
     : st === 4 ? ['너무 느리면 배속을 올려요', T ? '오른쪽 아래 ×1 버튼' : 'F 또는 ×1 버튼']
     : ['설치한 칸을 누르면 강화·판매할 수 있어요', '강화하면 더 세지고 3강부터 모양이 바뀌어요'];
 }
-function drawCoachWorld() {   // 세계 좌표: 놓을 칸 빛내기, 입구·마왕 화살표
+function drawCoachWorld() {
+  if (G.nudge && G.nudge.t > 0 && G.phase === 'night' && G.nudge.slot.unit) { const s = G.nudge.slot, u = (AMB() / 1.2) % 1, yy = s.kind === 'wall' ? s.y : s.y - 34; ctx.save(); ctx.strokeStyle = 'rgba(159,224,160,' + (0.9 * (1 - u)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, yy, 30 + 26 * u, 0, 7); ctx.stroke(); ctx.restore(); }   /* FABLE r5: 강화 길잡이 고리 */   // 세계 좌표: 놓을 칸 빛내기, 입구·마왕 화살표
   if (!coachOn()) return; const st = coachStep(); if (st === -1) { coachDone(); return; } if (st < 0) return;
   const p = coachPulse(), it = DATA.shop[G.shopSel], night = G.phase === 'night';
   if (night && (st === 0 || st === 1 || st === 6) && G.gold >= DATA.price(it, G.slots)) {   // 첫 설치 뒤에도 골드가 있으면 옅게 계속 빛난다
@@ -703,11 +704,11 @@ function drawCoachDock() {   // 카드·버튼을 짚어 준다 (아래 독 좌�
 }
 function drawKillMarks() {   // FABLE r1 손맛: 처치한 칸 위에 해골 +1 (6프레임에 1.25배 → 10프레임에 1배), 밤엔 「어제 처치 N」
   const dt = G.realDt || 1 / 60;
-  if (G.killMarks && G.killMarks.length) { G.killMarks = G.killMarks.filter(m => (m.t += dt) < 0.9);
-    for (const m of G.killMarks) { const f = m.t * 60, sc = f < 6 ? 1 + 0.25 * f / 6 : f < 10 ? 1.25 - 0.25 * (f - 6) / 4 : 1, a = m.t < 0.6 ? 1 : 1 - (m.t - 0.6) / 0.3;
+  if (G.killMarks && G.killMarks.length) { G.killMarks = G.killMarks.filter(m => (m.t += dt) < (m.tier === 3 ? 1.4 : 0.9));   /* FABLE r5 게임: 정예 처치 표시는 1.4초 */
+    for (const m of G.killMarks) { const f = m.t * 60, sc = f < 6 ? 1 + 0.25 * f / 6 : f < 10 ? 1.25 - 0.25 * (f - 6) / 4 : 1, L3 = m.tier === 3 ? 0.5 : 0, a = m.t < 0.6 + L3 ? 1 : 1 - (m.t - 0.6 - L3) / 0.3;
       ctx.save(); ctx.globalAlpha = a; ctx.translate(m.x, m.y - 14 * m.t); ctx.scale(sc, sc); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const tr3 = m.tier || 1, km = tr3 === 3 ? '☠ +1 ★' : '☠ +1'; ctx.font = 'bold ' + [18, 22, 28][tr3 - 1] + 'px ' + FONT; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.strokeText(km, 0, 0); ctx.fillStyle = ['#fff2d0', '#ffc070', '#ff7a5a'][tr3 - 1]; ctx.fillText(km, 0, 0); ctx.restore(); } }
   if (G.phase === 'night' && G.screen === 'play' && G.day > 1) { const big = G.touch || VIEW.fill;
-    for (const s of G.slots) { const u = s.unit; if (!u || !u.dayKills) continue; const y = s.y - (s.kind === 'wall' ? 32 : 76);
+    for (const s of G.slots) { const u = s.unit; if (!u || !u.dayKills) continue; const y = VIEW.fill && s.kind === 'wall' && s.floor === 0 ? s.y + 34 : Math.max(SKY_H + 26, s.y - (s.kind === 'wall' ? 32 : 76));   /* FABLE r5: 맨 위층 꼬리표가 위 막대에 잘리던 것 */
       ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold ' + (big ? 17 : 13) + 'px ' + FONT; const tx = '어제 ☠ ' + u.dayKills, w = ctx.measureText(tx).width + 12;
       ctx.fillStyle = 'rgba(10,6,16,0.75)'; roundRect(s.x - w / 2, y - 10 - (big ? 2 : 0), w, big ? 24 : 20, 6); ctx.fill(); ctx.fillStyle = '#ffe2a0'; ctx.fillText(tx, s.x, y); ctx.restore(); } }
 }
@@ -853,8 +854,8 @@ function drawHud() {
   // 위 막대
   if (!draw9('ui_bar', -8, -6, W + 16, 52, 0.95)) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, W, 40); }   // 레이아웃: 고딕 철 막대
   ctx.font = 'bold 20px ' + FONT; ctx.textAlign = 'left'; ctx.fillStyle = '#f2e6ff';
-  const mI = G.phase === 'night' && hudIcon('moon', 14, 20, G.touch ? 24 : 20);
-  ctx.fillText((G.phase === 'night' ? (mI ? '' : '🌙 ') : '☀ ') + (G.week || 1) + '주차 ' + G.day + '일째 ' + (G.phase === 'night' ? '밤' : '낮') + '  (' + G.day + '/' + DATA.days + ')', mI ? 16 + (G.touch ? 28 : 24) : 16, 27);
+  const mI = hudIcon(G.phase === 'night' ? 'moon' : 'sun', 14, 20, G.touch ? 24 : 20);
+  ctx.fillText((mI ? '' : G.phase === 'night' ? '🌙 ' : '☀ ') + (G.week || 1) + '주차 ' + G.day + '일째 ' + (G.phase === 'night' ? '밤' : '낮') + '  (' + G.day + '/' + DATA.days + ')', mI ? 16 + (G.touch ? 28 : 24) : 16, 27);
   ctx.font = 'bold 18px ' + FONT; ctx.fillStyle = '#ffe9c0'; ctx.textAlign = 'left'; { const sx = Math.max(700, 640 + ctx.measureText('💰 ' + G.gold + ' G').width * 0.6 + 24); ctx.fillText('SCORE ' + (G.score || 0), sx, 27, Math.max(60, 866 - sx)); }   /* fun-c1v 버그 c: 고어 버튼(x850)과 겹치지 않게 */ ctx.font = 'bold 20px ' + FONT;
   ctx.fillStyle = '#ffd36b'; ctx.textAlign = 'center'; { const gs = G.touch ? 28 : 24, gt = G.gold + ' G', gw = ctx.measureText(gt).width; if (hudIcon('gold', 640 + gs / 2 - gw / 2 - gs - 4 + 2, 20, gs)) ctx.fillText(gt, 640 + gs / 2, 27); else ctx.fillText('💰 ' + gt, 640, 27); }
   if (G.phase === 'day' && !G.bellRung && typeof bellAt === 'function' && G.screen === 'play') {   // FUN-c1 #3: 새벽 막대 — 낮 내내 종까지 남은 시간
@@ -917,8 +918,8 @@ function drawHud() {
       const b1 = { x: P.x + 8, y: bt.y, w: G.touch ? 106 : 116, h: bt.h, fn: () => upgrade(s) };
       const b2 = { x: P.x + (G.touch ? 130 : 130), y: bt.y, w: G.touch ? 98 : 98, h: bt.h, fn: () => sell(s), sell: true };   // FABLE r2: 폰은 강화·판매 사이를 16px 띄워 잘못 팔기 방지
       if (canUp) { const a0 = DATA.stat(u.type, u.lv), a1 = DATA.stat(u.type, u.lv + 1), k = a0.hp ? 'hp' : a0.dps ? 'dps' : 'dmg', nm = { hp: '체력 ', dps: '초당 ', dmg: '피해 ' }[k];   // FABLE r4 감독: 강화로 무엇이 오르는지
-        ctx.save(); ctx.font = 'bold 12px ' + FONT; ctx.fillStyle = '#9fe0a0'; ctx.textAlign = 'right'; ctx.fillText(nm + Math.round(a0[k]) + '→' + Math.round(a1[k]), P.x + P.w - 8, P.y + 22, 96); ctx.restore(); }
-      btn(b1, canUp ? '강화 ' + c + 'G' : '최고 레벨', canUp && G.gold >= c, G.touch ? '' : '[U / X버튼]');
+        ctx.save(); ctx.font = 'bold 12px ' + FONT; ctx.fillStyle = '#9fe0a0'; ctx.textAlign = 'right'; var upPrev = (typeof tr === 'function' ? tr(nm) : nm) + Math.round(a0[k]) + '→' + Math.round(a1[k]); if (!G.touch) ctx.fillText(upPrev, P.x + P.w - 8, P.y + 22, 96); ctx.restore(); }
+      btn(b1, canUp ? '강화 ' + c + 'G' : '최고 레벨', canUp && G.gold >= c, G.touch ? (canUp ? upPrev : '') : '[U / X버튼]');   /* FABLE r5: 폰은 오르는 값을 강화 버튼 둘째 줄에 */
       btn(b2, G.touch && typeof TOUCH !== 'undefined' && TOUCH.sellArm === G.cursor ? '정말 판매?' : '판매 +' + sellValue(u), true, G.touch ? '' : '[X키 / Y버튼]');
       infoBtns.push(b1, b2);
     } else { ctx.fillStyle = '#8a7fa0'; ctx.font = '13px ' + FONT; fillWrap(it.desc, P.x + 10, P.y + 46, 212, 15, 2); }
@@ -971,16 +972,17 @@ function drawHud() {
   }
 
   if (G.toast && G.screen !== 'boon' && !(typeof cardShown === 'function' && cardShown())) {   /* AAA-c2v: 갈림길 제목과 겹치지 않게 */   // AAA-c1 #6: 해설 카드가 떠 있으면 알림은 기다렸다가
-    ctx.globalAlpha = Math.min(1, G.toast.t * 2); ctx.font = 'bold 22px ' + FONT; let w = ctx.measureText(G.toast.msg).width + 40; if (w > 1240) { ctx.font = 'bold ' + Math.floor(22 * 1200 / (w - 40)) + 'px ' + FONT; w = 1240; }   /* final #10 */
+    ctx.globalAlpha = Math.min(1, G.toast.t * 2); ctx.font = 'bold 22px ' + FONT; let tmsg = typeof tr === 'function' ? tr(G.toast.msg) : G.toast.msg, tic = null; { const em = /^(👻|☠|🔔|⚔|☀)\uFE0F?\s*/u.exec(tmsg); if (em) { const nm = { '👻': 'ghost', '☠': 'skull', '🔔': 'bell', '⚔': 'swords', '☀': 'sun' }[em[1]]; if (IMG['hud_' + nm] && IMG['hud_' + nm].ok) { tic = nm; tmsg = '      ' + tmsg.slice(em[0].length); } } }   /* FABLE r5 미술: 알림의 OS 이모지 → 그린 아이콘 */
+    let w = ctx.measureText(tmsg).width + 40; if (w > 1240) { ctx.font = 'bold ' + Math.floor(22 * 1200 / (w - 40)) + 'px ' + FONT; w = 1240; }   /* final #10 */
     const ty = VIEW.fill ? 100 : 148;   // 레이아웃: 폰은 예보판 바로 밑
     if (!draw9('ui_plaque', 640 - w / 2 - 6, ty - 4, w + 12, 48)) { ctx.fillStyle = 'rgba(10,6,18,0.85)'; roundRect(640 - w / 2, ty, w, 40, 10); ctx.fill(); }
-    ctx.fillStyle = '#ffe9c0'; ctx.textAlign = 'center'; freeText(() => ctx.fillText(G.toast.msg, 640, ty + 28, W - 40)); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#ffe9c0'; ctx.textAlign = 'center'; freeText(() => ctx.fillText(tmsg, 640, ty + 28, W - 40)); if (tic) hudIcon(tic, 640 - Math.min(w, W) / 2 + 16, ty + 20, 28); ctx.globalAlpha = 1;
   }
 }
 function btn(b, label, on, hint) {
   ctx.fillStyle = on ? '#4a3270' : '#2a2238'; roundRect(b.x, b.y, b.w, b.h, 6); ctx.fill();
   ctx.fillStyle = on ? '#fff' : '#777'; ctx.textAlign = 'center'; ctx.font = 'bold 13px ' + FONT; ctx.fillText(label, b.x + b.w / 2, b.y + 18);
-  ctx.fillStyle = '#9a8db0'; ctx.font = '10px ' + FONT; ctx.fillText(hint, b.x + b.w / 2, b.y + 33);
+  if (hint && String(hint).includes('→')) { ctx.fillStyle = on ? '#9fe0a0' : '#6f8f70'; ctx.font = 'bold 12px ' + FONT; ctx.fillText(hint, b.x + b.w / 2, b.y + 38, b.w - 8); } else { ctx.fillStyle = '#9a8db0'; ctx.font = '10px ' + FONT; ctx.fillText(hint, b.x + b.w / 2, b.y + 33); }
 }
 function drawCover(im) {
   if (im && im.ok) { const s = Math.max(W / im.width, H / im.height); ctx.drawImage(im, (W - im.width * s) / 2, (H - im.height * s) / 2, im.width * s, im.height * s); }
@@ -1007,7 +1009,7 @@ function drawTitle() {
   if (typeof bestScore === 'function' && (bestScore() || souls())) { ctx.font = 'bold 18px ' + FONT; ctx.fillStyle = '#ffe9a8'; ctx.fillText('BEST ' + bestScore() + '   ·   모은 영혼 ' + souls(), 640, 560); }
   drawBilling(Math.max(0, Math.min(1, (G.titleT - 3.0) / 0.8)));
   if (typeof drawContBtn === 'function') drawContBtn();
-  { const al = Math.max(0, Math.min(1, (G.titleT - 3.0) / 0.8)) * (0.55 + 0.45 * Math.sin(G.time * 3)); if (al > 0) { ctx.save(); ctx.globalAlpha = al; ctx.textAlign = 'center'; ctx.font = 'bold 17px ' + FONT; ctx.fillStyle = '#ffe2a0'; ctx.shadowColor = '#000'; ctx.shadowBlur = 6; ctx.fillText(G.touch ? '▶ 화면을 눌러 시작' : '▶ 클릭하여 시작', 640, 526); ctx.restore(); } }   // 사용자: 처음 온 사람이 할 일을 알게 — 작게 시작 안내만   // 사용자: 키 안내 대신 영화 포스터 아래 크레딧처럼
+  { const al = (G.newArm && performance.now() - G.newArm < 2500 ? 0 : 1) * Math.max(0, Math.min(1, (G.titleT - 3.0) / 0.8)) * (0.55 + 0.45 * Math.sin(G.time * 3)); if (al > 0) { ctx.save(); ctx.globalAlpha = al; ctx.textAlign = 'center'; ctx.font = 'bold 17px ' + FONT; ctx.fillStyle = '#ffe2a0'; ctx.shadowColor = '#000'; ctx.shadowBlur = 6; ctx.fillText(G.touch ? '▶ 화면을 눌러 시작' : '▶ 클릭하여 시작', 640, 526); ctx.restore(); } }   // 사용자: 처음 온 사람이 할 일을 알게 — 작게 시작 안내만   // 사용자: 키 안내 대신 영화 포스터 아래 크레딧처럼
 }
 function drawBilling(al) {   // 영화 포스터의 빌링 블록: 좁고 길쭉한 대문자, 크기를 섞어 촘촘하게 (이름은 모두 우리가 지은 것)
   if (al <= 0) return;
@@ -1119,7 +1121,7 @@ function fillWrap(t, x, y, w, lh, maxLines) {   // D-54: 번역 먼저, 일본�
   const closeP = /^[。、，．,.!?！？）」』%]/;
   let line = '', n = 0;
   for (let i = 0; i < parts.length; i++) { const tryL = line ? line + sep + parts[i] : parts[i];
-    if (ctx.measureText(tryL).width > w && line && !(cjk && closeP.test(parts[i]))) { if (n === ML - 1) { line = line + sep + parts.slice(i).join(sep); break; } ctx.fillText(line, x, y + lh * n++, w); line = parts[i]; } else line = tryL; }
+    if (ctx.measureText(tryL).width > w && line && !(cjk && closeP.test(parts[i]))) { if (n === ML - 1) { line = line + sep + parts.slice(i).join(sep); if (ctx.measureText(line).width > w * 1.15) { const cs = Array.from(line); while (cs.length > 1 && ctx.measureText(cs.join('') + '…').width > w) cs.pop(); line = cs.join('').replace(/\s+$/, '') + '…'; } break; }   /* FABLE r5 감독: 마지막 줄을 2배로 눌러 넣지 않고 「…」로 자른다 */ ctx.fillText(line, x, y + lh * n++, w); line = parts[i]; } else line = tryL; }
   ctx.fillText(line, x, y + lh * n, w); }
 
 function headH(h, d) { return Math.min(d.boss ? 138 : 132, d.h * RIG_SCALE * (d.boss ? 1.06 : 1) * (h.vs || 1)); }   // QA: 리그 키와 같은 머리 높이

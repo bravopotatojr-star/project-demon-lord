@@ -1,6 +1,8 @@
 // voice: 영어 음성 + 한국어 자막 + 흑백 무성영화식 자막 카드(나레이션). docs/voices.md 표 그대로
 'use strict';
 // 키 → [한국어 자막, 영어 원문, 우선순위(높을수록 먼저)]
+// FABLE r5 소리: 음성도 천장(−1 dBFS)을 지난다. 폰은 그대로 둔다 (아이폰에서 소리가 끊기던 일이 있어 안전하게)
+function voiceWire(a, key) { const ac = typeof AUD !== 'undefined' && AUD.ac; if (!ac || a.__wired || !AUD.master || location.protocol === 'file:' || 'ontouchstart' in window || navigator.maxTouchPoints > 0) return; try { const s = ac.createMediaElementSource(a), g = ac.createGain(); g.gain.value = key.startsWith('nar') ? 1.25 : 1.0; s.connect(g); g.connect(AUD.master); a.__wired = true; } catch (e) {} }
 const VOICE = {
   narb_day1: ['다시 옵니다… 배우질 않는군요… 그렇죠?', 'Again they come... they never learn... do they?', 3],
   narb_day2: ['둘째 새벽… 벽이 그들의 비명을 기억합니다.', 'The second dawn... the walls remember their screams.', 3],
@@ -9,6 +11,9 @@ const VOICE = {
   narb_day5: ['용사들은 영광을 노래합니다… 달콤하지요… 짧고요.', 'The heroes sing of glory... how sweet... how brief.', 3],
   narb_day6: ['하룻밤만 더… 왕좌가 굶주려 갑니다.', 'One more night... the throne grows hungry.', 3],
   narb_day7: ['챔피언이 돌아옵니다… 더 강하게… 당신도 그래야겠지요.', 'The champion returns... stronger... and so must you be.', 3],
+  nar_possess: ['무언가가… 그의 안으로 들어갔습니다… 몹시… 배가 고프군요.', 'Something... has slipped inside him... and it is... so very hungry.', 2],
+  nar_elite: ['그토록 큰 이름에… 이토록 작은… 무덤.', 'Such a great name... such a small... grave.', 2],
+  nar_bell: ['종이… 울립니다… 이제… 그들이 달립니다.', 'The bell... tolls... and now... they run.', 2],
   nar_firstkill: ['첫 번째가 쓰러집니다… 던전이… 입맛을 다십니다.', 'The first one falls... the dungeon... licks its lips.', 2],
   nar_bossarrive: ['보십시오… 새벽의 용사가… 도착했습니다!', 'Behold... the Hero of Dawn... has arrived!', 4],
   nar_throne: ['왕좌가 흔들립니다… 이것이… 끝일까요?', 'The throne trembles... is this... the end?', 4],
@@ -62,7 +67,7 @@ function playVoice(key, opt = {}) {
   if (busy) try { VO.cur.pause(); } catch (e) {}
   const a = voiceAudio(key);
   const dur = (a && a.duration && isFinite(a.duration)) ? a.duration : Math.max(1.6, v[0].length * 0.11);
-  if (a && !a.bad && !muted) { try { a.currentTime = 0; a.volume = key.startsWith('nar') ? 0.8 : 0.9; a.play().catch(() => {}); } catch (e) {} VO.cur = a; } else VO.cur = null;
+  if (a && !a.bad && !muted) { try { a.currentTime = 0; voiceWire(a, key); a.volume = a.__wired ? 1 : key.startsWith('nar') ? 0.8 : 0.9; a.play().catch(() => {}); } catch (e) {} VO.cur = a; } else VO.cur = null;
   VO.key = key; VO.pri = pri;
   if (key.startsWith('nar')) VO.card = { ko: v[0], en: v[1], t: 0, dur: dur + 0.6, a: VO.cur };
   else if (v[0] && !/^(hero|die|champ|lord)_/.test(key)) VO.sub = { ko: v[0], en: v[1], t: 0, dur: dur + 0.4, who: key.split('_')[0], a: VO.cur };   // QA3: 용사 대사는 말풍선만 (자막이 3층 골렘을 가렸다)
@@ -101,17 +106,17 @@ function drawCard() {
   const jx = (Math.random() - 0.5) * 1.5, jy = (Math.random() - 0.5) * 1.5;
   ctx.save(); ctx.globalAlpha = a * (Math.random() < 0.06 ? 0.8 : 1); ctx.translate(jx, jy);
   const FC = typeof VIEW !== 'undefined' && VIEW.fill;   // final2 #3: 폰은 한 줄짜리 카드
-  const x = FC ? 240 : 250, y = 52, w = FC ? 800 : 780, h = FC ? 44 : 96;   // FABLE r2 게임감독: 폰은 1층을 덜 가리게 (아랫변 y 96)
+  const x = FC ? 240 : 250, y = 52, w = FC ? 800 : 780, h = FC ? 56 : 96;   // FABLE r2 게임감독: 폰은 1층을 덜 가리게 (아랫변 y 96)
   if (FC && G.phase === 'day' && G.heroes.some(o => !o.dead && o.floor === 0 && (o.possessed || o.elite))) ctx.globalAlpha *= 0.35;   // final2v #3: 폰은 위 막대 밑에 두 줄
   ctx.fillStyle = 'rgba(8,8,8,0.9)'; ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = 'rgba(235,230,215,0.85)'; ctx.lineWidth = 2; ctx.strokeRect(x + 6, y + 6, w - 12, h - 12);
-  ctx.lineWidth = 1; ctx.strokeRect(x + 11, y + 11, w - 22, h - 22);
-  for (const [cx, cy] of [[x + 6, y + 6], [x + w - 6, y + 6], [x + 6, y + h - 6], [x + w - 6, y + h - 6]]) { ctx.beginPath(); ctx.arc(cx, cy, 5, 0, 7); ctx.fillStyle = 'rgba(235,230,215,0.85)'; ctx.fill(); }
+  if (!FC) { ctx.lineWidth = 1; ctx.strokeRect(x + 11, y + 11, w - 22, h - 22); }   /* FABLE r5: 폰은 틀 한 겹 (둘째 틀이 글자를 가로질렀다) */
+  if (!FC) for (const [cx, cy] of [[x + 6, y + 6], [x + w - 6, y + 6], [x + 6, y + h - 6], [x + w - 6, y + h - 6]]) { ctx.beginPath(); ctx.arc(cx, cy, 5, 0, 7); ctx.fillStyle = 'rgba(235,230,215,0.85)'; ctx.fill(); }
   // 글자가 한 자씩 나타남 (나레이션 속도에 맞춤)
   const full = typeof tr === 'function' ? tr(c.ko) : c.ko, chars = Array.from(full);   // i18n-c1 #1: 번역을 먼저 하고 자른다
   const n = Math.floor(chars.length * Math.min(1, c.t / Math.max(0.5, c.dur - 1.2)));
   ctx.textAlign = 'center'; ctx.fillStyle = '#efeadc'; ctx.font = 'bold 18px "Batang","Nanum Myeongjo",' + FONT;
-  if (FC) { ctx.font = 'bold 14px "Batang","Nanum Myeongjo",' + FONT; freeText(() => wrapText(chars.slice(0, n).join(''), 640, y + 20, w - 40, 16)); ctx.restore(); return; }
+  if (FC) { ctx.font = 'bold 14px "Batang","Nanum Myeongjo",' + FONT; freeText(() => wrapText(chars.slice(0, n).join(''), 640, y + 25, w - 44, 17)); ctx.restore(); return; }
   freeText(() => wrapText(chars.slice(0, n).join(''), 640, y + 42, w - 60, 22));
   if (!(typeof I18N !== 'undefined' && I18N.lang === 'en')) { ctx.font = 'italic 12px Georgia, serif'; ctx.fillStyle = 'rgba(220,215,200,0.7)'; ctx.fillText(c.en, 640, y + h - 16, w - 50); }
   ctx.restore();
@@ -186,7 +191,8 @@ function updateMusic(dt) {
   const narOn = VO.cur && !VO.cur.paused && !VO.cur.ended && VO.key && VO.key.startsWith('nar');
   const talk = VO.cur && !VO.cur.paused && !VO.cur.ended && VO.key && /^(lord|doctor|champ)_/.test(VO.key);   // FABLE r2: 대사·빙의 동안 음악을 낮춘다
   if (typeof AUD !== 'undefined' && AUD.amb) AUD.amb.gain.value = muted ? 0 : 0.8;
-  const target = muted ? 0 : MUS.vol * (narOn ? 0.35 : talk || G.possBack ? 0.6 : 1);
+  const target = muted ? 0 : MUS.vol * (narOn ? 0.35 : talk || G.possBack ? 0.6 : 1) * (G.screen === 'title' ? 1.3 : 1);
+  try { if (typeof AUD !== 'undefined' && AUD.bus && AUD.ac) AUD.bus.gain.setTargetAtTime(narOn ? 0.75 : 1.2, AUD.ac.currentTime, 0.15); } catch (e) {}   /* FABLE r5 소리: 해설이 나올 때 효과음 −4 dB */
   const n = MUS.nodes[want];
   if (n && Math.abs(n.g.gain.value - target) > 0.01 && !n.ramping) { n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value, t); n.g.gain.linearRampToValueAtTime(target, t + 0.8); n.ramping = true; setTimeout(() => { n.ramping = false; }, 820); }
 }

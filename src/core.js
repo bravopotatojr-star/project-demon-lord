@@ -69,7 +69,7 @@ const SPRITES = ['glimpse', 'glimpse_stain', 'lord', 'warrior', 'archer', 'mage'
   ];   // _lit 그림(옛 방식)은 없어서 404만 났다 — 리그가 대신한다
 const BGS = ['sky_night', 'sky_day', 'rock', 'title', 'floor1', 'floor2', 'floor3', 'floor1_mid', 'floor2_mid', 'floor3_mid', 'frame'];
 const UIS = ['bar', 'button', 'plaque', 'boon_card', 'cross_card', 'cage_front', 'card', 'panel', 'icon_spike', 'icon_fire', 'icon_crossbow', 'icon_eye', 'icon_tentacle', 'icon_skeleton', 'icon_golem'];
-['gold', 'moon', 'trophy', 'bell', 'globe', 'hurry', 'blood', 'skull'].forEach(n => setTimeout(() => loadImg('hud_' + n, 'assets/ui/hud_' + n + '@2x.png'), 0));   // FABLE r2 미술: OS 이모지 대신 그린 HUD 아이콘
+['gold', 'moon', 'trophy', 'bell', 'globe', 'hurry', 'blood', 'skull', 'ghost', 'sun', 'swords'].forEach(n => setTimeout(() => loadImg('hud_' + n, 'assets/ui/hud_' + n + '@2x.png'), 0));   // FABLE r2 미술: OS 이모지 대신 그린 HUD 아이콘
 function hudIcon(n, x, cy, sz) { const im = IMG['hud_' + n]; if (!im || !im.ok) return false; ctx.drawImage(im, x, cy - sz / 2, sz, sz); return true; }
 function loadImg(key, src) {
   const im = new Image();
@@ -90,12 +90,12 @@ const FACE = { skeleton: 1, golem: 1 };
 
 const SFX_NAMES = ['kill_trap', 'kill_mon', 'kill_elite', 'arrow_hit', 'tentacle_slither', 'flesh_rip', 'blood_splat', 'organ_sting', 'reel_flicker', 'hit_heavy', 'hit_bone', 'impact_low', 'kill_sting', 'place', 'coin', 'upgrade', 'click', 'sell', 'spike', 'fire', 'arrow', 'zap', 'hit',
   'hero_die', 'mon_die', 'lord_hurt', 'hit_metal', 'hit_stone', 'kill_crack', 'stomp_boom', 'boss_enter', 'boss_fall', 'cage_slam', 'day_start', 'night_start', 'victory', 'defeat', 'opening_organ', 'lord_laugh', 'bell_warn', 'bell_toll', 'fog_hiss', 'possess_enter', 'possess_mad_1', 'possess_mad_2', 'possess_mad_3', 'possess_end'];
-const SFX_VAR = ['hit_bone', 'hit_metal', 'hit_stone', 'arrow_hit', 'arrow'];   // QA: 변주 파일이 있는 것만 (404 78번 없애기)
+const SFX_VAR = ['hit_bone', 'hit_metal', 'hit_stone', 'arrow_hit', 'arrow', 'fire', 'zap'];   // QA: 변주 파일이 있는 것만 (404 78번 없애기)
 const SFX = {}; const lastPlay = {}; const live = {};
 const SHORT = { spike: 500, hit: 500, arrow: 500 };
 function sfxEl(n) { if (SFX[n] || typeof Audio === 'undefined') return SFX[n]; const a = new Audio(); a.preload = 'auto'; a.src = 'assets/sfx/' + n + '.mp3'; a.onerror = () => { a.bad = true; }; return (SFX[n] = a); }   // 로딩: <audio> 53개를 미리 만들지 않는다 (WebAudio가 없을 때만)
 // R2 사운드 보고: fire는 평균 -18dB로 재처리됨, click 새로 만듦. night_start는 여전히 큼
-const VOL = { bell_toll: 0.8, stomp_boom: 1.2, opening_organ: 0.5, lord_laugh: 0.8, possess_enter: 0.63, possess_end: 0.63, possess_mad_1: 0.45, possess_mad_2: 0.45, possess_mad_3: 0.45 };   // FABLE r1 소리: 음량을 파일에 구웠다 (층별 LUFS) — 남은 건 따로 안 구운 파일뿐
+const VOL = { lord_hurt: 0.8, bell_toll: 0.8, stomp_boom: 1.2, opening_organ: 0.5, lord_laugh: 0.8, possess_enter: 0.63, possess_end: 0.63, possess_mad_1: 0.45, possess_mad_2: 0.45, possess_mad_3: 0.45 };   // FABLE r1 소리: 음량을 파일에 구웠다 (층별 LUFS) — 남은 건 따로 안 구운 파일뿐
 let muted = false;
 // 효과음 (V2R1 손맛 감독 1순위): WebAudio 버스 → 압축기. 변형 _1~_3 무작위, 음높이 ±6%, 화면 x로 좌우 배치, 짧은 소리는 15ms 페이드
 const AUD = { ac: null, bus: null, buf: {}, vars: {}, floors: [] };
@@ -116,7 +116,7 @@ function audInit() {
   const ac = AUD.ac = new AC(), comp = ac.createDynamicsCompressor();
   comp.threshold.value = -18; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18;
   AUD.bus = ac.createGain(); AUD.bus.gain.value = 1.2; AUD.bus.connect(comp); { const lim = ac.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.05; comp.connect(lim);
-    const post = ac.createGain(); post.gain.value = 0.6;   // FABLE r2 소리: 압축기 자동 보정 상쇄 + −1 dBFS 천장 (겹쳐도 안 잘린다)
+    const post = ac.createGain(); post.gain.value = 0.5;   // FABLE r2 소리: 압축기 자동 보정 상쇄 + −1 dBFS 천장 (겹쳐도 안 잘린다)
     const ws = ac.createWaveShaper(), cvv = new Float32Array(2049);
     for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1, a = Math.abs(x); cvv[i] = Math.sign(x) * (a <= 0.7 ? a : 0.7 + 0.19 * Math.tanh((a - 0.7) / 0.19)); }
     ws.curve = cvv; ws.oversample = '2x'; lim.connect(post); post.connect(ws); ws.connect(ac.destination); AUD.master = ws; }   // FABLE r3 소리: 음악도 이 천장을 지난다   // 끝에 리미터
@@ -142,7 +142,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   ['pageshow', 'focus'].forEach(e => window.addEventListener(e, () => audWake(false)));
 }
 const SFX_HI = { kill_elite: 1, bell_warn: 1, bell_toll: 1, possess_enter: 1, possess_end: 1, opening_organ: 1, lord_laugh: 1, boss_enter: 1, boss_fall: 1, stomp_boom: 1, lord_hurt: 1, cage_slam: 1, day_start: 1, night_start: 1, victory: 1, defeat: 1, click: 1, place: 1, upgrade: 1, sell: 1 };
-const SFX_WIN = [], SFX_KILL = { kill_trap: 1, kill_mon: 1, kill_elite: 1, hero_die: 1, coin: 1 };
+const SFX_WIN = [], SFX_KILL = { kill_trap: 1, kill_mon: 1, kill_elite: 1, hero_die: 1, coin: 1, kill_crack: 1, kill_sting: 1 };
 function sfx(n, o) {
   if (muted || VOL[n] === 0) return;
   const now = performance.now();
