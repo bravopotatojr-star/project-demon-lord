@@ -11,9 +11,14 @@ function endGame(kind, reason) {
   G.lordBubble = kind === 'victory' ? { text: '후하하! 일곱 번의 아침을 이겼다!', t: 6 } : { text: '내… 왕좌가…', t: 6 };
   sfx(kind); saveBest(); legacyEarn();
 }
+function crisisSpeed() {   // 사용자: 4배속에서 갑자기 죽는다 — 왕좌 앞까지 온 위험(보스, 또는 마왕을 죽일 수 있는 용사)이 있으면 잠깐 1배속, 지나가면 원래 배속
+  const threat = G.heroes.some(h => !h.dead && h.floor === 2 && h.x > 760 && (DATA.heroes[h.type].boss || (DATA.heroes[h.type].power || 1) >= G.lordHp));
+  if (threat && G.speed > 1) { G.crisisBack = G.speed; G.speed = 1; toast('⚠ 위기! 왕좌 앞 — 1배속으로', 1.6); sfx('organ_sting'); G.slowF = Math.max(G.slowF || 0, 12); }
+  else if (!threat && G.crisisBack) { G.speed = G.crisisBack; G.crisisBack = null; }
+}
 function startDay() {
   if (G.phase !== 'night' || G.screen !== 'play') return;
-  G.leaks = {}; G.orgN = 0; G.dayClock = 0; G.bellRung = false; G.bellWarn = false; G.bossAloneCh = false; G.bellDmg = 0; G.harvestN = 0; G.dayStartT = G.time; G.hurry = false; G.dreadT = null; G.gutter = null; G.hush = G.day >= DATA.days ? 3 : null; G.phase = 'day'; G.phaseT = 0; G.endHold = null; G.later = []; G.stompReady = (G.stompCh || 0) > 0; G.stompArmed = false; G.paused = false;
+  G.leaks = {}; G.orgN = 0; G.dayClock = 0; G.bellRung = false; G.bellWarn = false; G.bossAloneCh = false; G.bellDmg = 0; G.harvestN = 0; G.dayStartT = G.time; G.hurry = false; G.dreadT = null; G.gutter = null; G.hush = G.day >= DATA.days ? 3 : null; G.phase = 'day'; G.phaseT = 0; G.endHold = null; if (G.crisisBack) { G.speed = G.crisisBack; G.crisisBack = null; } G.later = []; G.stompReady = (G.stompCh || 0) > 0; G.stompArmed = false; G.paused = false;
   const wk = G.week || 1, P = dayPlan(G.day, wk), wd = P.wd, ws = P.ws;
   G.spawnList = P.list.slice(); for (let i = 0; i < (G.extraHeroes || 0); i++) G.spawnList.push(G.spawnList[i % G.spawnList.length]); G.extraHeroes = 0;
   if (false) { const L = G.spawnList; if (affixOn('torch') && DATA.heroReady('torchbearer')) for (let i = 3; i < L.length; i += 4) if (!DATA.heroes[L[i]].boss) L[i] = 'torchbearer'; if (affixOn('iron') && DATA.heroReady('shieldbearer')) for (let i = 4; i < L.length; i += 5) if (!DATA.heroes[L[i]].boss) L[i] = 'shieldbearer'; }   // AAA-c2 #7
@@ -217,6 +222,7 @@ function update(dt) {
 
   if (G.phase === 'day' && G.screen === 'play') { G.dayClock = (G.dayClock || 0) + dt;
     if (G.dayClock >= bellAt() - 10 && !G.bellWarn) { G.bellWarn = true; toast('🔔 10초 뒤 새벽 종 — 남은 용사들이 달려온다! 발구르기를 아껴 뒀다면 지금', 3.2); G.lordBubble = { text: '…저 종은 누가 단 거야?', t: 10 }; sfx('click'); }   // QA7: 경고 없는 종은 불공평
+    crisisSpeed();
     if (G.dayClock >= bellAt() && !G.bellRung) { G.bellRung = true; toast('🔔 새벽 종 — 남은 용사들이 왕좌로 달린다!', 2.6); sfx('cage_slam'); fxTrauma(0.45); fxGlobal(3); }   /* TRANS: 종이 몸으로 느껴지게 */   // QA6: 2~3주차 샌 용사 0명 → 늘어진 낮을 끝내는 압박
   }
   updateCameos(dt);

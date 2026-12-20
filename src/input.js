@@ -57,7 +57,7 @@ function autoCursorForItem() {
   let best = null; for (const s of G.slots) if (s.floor === cur.floor && s.kind === it.slot && (!best || Math.abs(s.x - cur.x) < Math.abs(best.x - cur.x))) best = s;
   if (best) G.cursor = best.id;
 }
-function toggleSpeed() { G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 4 : 1; toast('배속 ×' + G.speed, 1); }
+function toggleSpeed() { G.crisisBack = null; G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 4 : 1; toast('배속 ×' + G.speed, 1); }
 
 addEventListener('keydown', e => {
   if (keys[e.code]) return; keys[e.code] = true;
