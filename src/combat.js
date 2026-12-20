@@ -45,7 +45,7 @@ function startNight() {
   G.gold += inc + interest;   /* AAA-c2 #3: 이자·완벽·수입은 토스트 한 줄 */
   G.startLock = 1.0;   /* fun-c2 #2: 낮 끝에 누른 발구르기가 「해 뜨게 하기」를 눌러 밤이 사라지던 것 */
   G.nightAmb0 = typeof AMB === 'function' ? AMB() : 0; G.moonShadow = G.day >= 2 && Math.random() < 0.35 ? { wait: 12 + Math.random() * 30, at: null } : null;   // 공포 연출: 그림자가 달을 가로지른다 (밤당 최대 1번)
-  G.nightT = 0; G.eyesNightAt = G.day >= 4 ? 8 + Math.random() * 6 : null;
+  G.nightT = 0; G.nightOdd = { at: 10 + Math.random() * 15, i: (G.day - 1) % 7 };   /* FABLE r6 공포: 밤마다 횃불 하나가 0.9초 숨을 삼킨다 (날마다 왕좌 쪽으로 한 칸) */ G.eyesNightAt = G.day >= 4 ? 8 + Math.random() * 6 : null;
   buildCreep();
   if (DATA.horror.on && [3, 5, 7].includes(G.day)) G.glimpseT = -4.5;   /* QA4: 흑백·토스트와 겹치지 않게 늦게 */
   G.slots.forEach(s => { const u = s.unit; if (u && u.maxHp) { u.hp = u.maxHp; u.dead = false; u.revived = false; } });
@@ -53,7 +53,7 @@ function startNight() {
   G.shots = [];
   sfx('night_start');
   { const msg = '🌙 ' + (G.day - 1) + '일째 버팀! 수입 +' + (inc + interest) + 'G' + (G.perfectB ? ' · 완벽한 방어 +' + G.perfectB + '점' : ''); G.later = [{ t: 0.6, fn: () => toast(msg, 3.0) }]; } G.perfectB = 0;   // TRANS: 밤의 주인이 먼저 깨어나고(횃불), 수입은 그 뒤
-  G.lordBubble = null; G.lordBubbleLater = { text: pick(DATA.lines.lordNight), t: 4 };   // AAA-c2 #3: 말풍선은 3초 뒤
+  G.lordBubble = null; G.lordBubbleLater = { text: pick(DATA.lines.lordNight.filter(t => G.gold < 100 || !t.startsWith('골드'))), t: 4 };   /* FABLE r6 감독: 금화가 넉넉한데 모자란다고 하지 않는다 */   // AAA-c2 #3: 말풍선은 3초 뒤
   if (G.prisoners.length) { G.lordBubbleLater = { text: pick(DATA.lines.lordLecture), t: 4 }; G.lectureT = 7; }
   if (DATA.horror.on && G.day === 5) G.lordBubbleLater = { text: DATA.lines.lordSpiral, t: 4 };
   G.lordBubbleIn = 3;
@@ -151,7 +151,7 @@ function damageHero(h, dmg, src, fx) {
   if (src) { const r = resistOf(h, src); if (r === 0) return; dmg *= r; if (r < 1 && (h.resT || 0) <= 0) { h.resT = 1.2; floatText(h.x, h.y - DATA.heroes[h.type].h - 30, '갑옷!', '#a8c8ff'); } }
   if (G.hm) dmg *= G.hm.armor;
   h.hp -= dmg;
-  if (!h.staggered && h.hp > 0 && h.hp < h.maxHp * 0.5 && !h.possessed) { h.staggered = true; if (G.time - (G.lastStagger || -9) > 2) { G.lastStagger = G.time; fxHit(h, 6, -(h.dir || 1) * 12, 0, 8); sfx('hit_bone', { x: h.x, f: h.floor }); } }   // FABLE r3 손맛: 체력이 반 아래로 처음 떨어지면 휘청 (처치 전에도 볼거리)
+  if (!h.staggered && h.hp > 0 && h.hp < h.maxHp * 0.5 && !h.possessed) { h.staggered = true; if (G.time - (G.lastStagger || -9) > 2) { G.lastStagger = G.time; fxHit(h, G.speed === 4 ? 8 : 6, -(h.dir || 1) * 12, 0, 8); sfx('hit_bone', { x: h.x, f: h.floor }); } }   // FABLE r3 손맛: 체력이 반 아래로 처음 떨어지면 휘청 (처치 전에도 볼거리)
   const flashGap = src === 'fire' ? 0.5 : isBoss ? 0.5 : 0.4;
   if ((h.flashCd || 0) <= 0) { h.hurt = 0.12; h.flashCd = flashGap; }
   if (fx && h.hp > 0) goreOnHit(h, fx);
@@ -185,7 +185,7 @@ function damageHero(h, dmg, src, fx) {
     if (d.boss) { fxGlobal(18); G.slowF = 30; fxTrauma(0.8, true); G.whiteF = 3; G.bossKillAt = { x: h.x, y: h.y - 50 }; fxZoom(1.15, h.x, h.y - 50, 1.1); sfx('boss_fall'); } else { const tier2 = h.elite ? 2 : fx && fx.attacker ? 1 : 0; fxTrauma([0.2, 0.25, 0.35][tier2]); if (tier2 === 2) fxGlobal(3); }
     G.gold += d.reward * (h.elite ? 3 : 1); G.kills++; onKill(h); addScore(d.boss ? 300 : h.elite ? 40 : 10);
     sfx('hero_die'); burst(h.x, h.y - 30, '#ffe9a8', 16, 150);
-    if (Math.random() < 0.3) playVoice('die_' + (1 + Math.floor(Math.random() * 3)));
+    if (Math.random() < 0.3) playVoice(dieKey());
     if (d.reward) floatText(h.x, h.y - 70, '+' + d.reward + 'G', '#ffd36b');
     if (Math.random() < 0.5 || d.boss) G.texts.push({ x: h.x, y: h.y - 95, msg: d.boss ? '이럴 수가… 새벽이…!' : pick(DATA.lines.die), color: '#e8e8ff', t: 1.8, bubble: true });
     sfx('coin');
@@ -217,10 +217,11 @@ function update(dt) {
   G.endT += dt;
   if (G.phase === 'night') { G.nightT += dt;
     if (G.nudge && G.nudge.t > 0) G.nudge.t -= dt;
-    if (G.nightT > 8 && G.nudgeDay !== nightKey() && G.screen === 'play' && !G.lordBubble) {   /* FABLE r5 감독: 칸이 찼거나 금화가 남으면 가장 싼 강화로 이끈다 (밤마다 한 번) */
-      G.nudgeDay = nightKey(); const mx = (G.week || 1) < 2 ? 3 : DATA.maxLv; let best = null, bc = 1e9;
+    if (G.nudgeDay !== nightKey()) { G.nudgeDay = nightKey(); G.nudgeN = 0; G.nudgeAt = 8; }
+    if (G.nightT > G.nudgeAt && G.nudgeN < 4 && G.screen === 'play' && !G.lordBubble) { G.nudgeAt = G.nightT + 4;   /* FABLE r6 감독: 조건이 풀릴 때까지 밤마다 최대 4번 */   /* FABLE r5 감독: 칸이 찼거나 금화가 남으면 가장 싼 강화로 이끈다 (밤마다 한 번) */
+      const mx = (G.week || 1) < 2 ? 3 : DATA.maxLv; let best = null, bc = 1e9;
       for (const s of G.slots) { const u = s.unit; if (!u || u.dead || u.lv >= mx) continue; const c = DATA.upgradeCost(shopItem(u.type).cost, u.lv); if (c < bc) { bc = c; best = s; } }
-      if (best && G.gold >= bc && (slotsUsed() >= slotCap() || G.gold >= bc * 2)) { G.nudge = { slot: best, t: 6 }; G.lordBubble = { text: '남은 금화로 벼려라.', t: 3 }; } } }
+      if (best && G.gold >= bc && (slotsUsed() >= slotCap() || G.gold >= bc * 2)) { G.nudge = { slot: best, t: 6 }; G.nudgeN++; G.nudgeAt = G.nightT + 14; if (G.nudgeN === 1) G.lordBubble = { text: '남은 금화로 벼려라.', t: 3 }; } } }
   G.lectureT = Math.max(0, G.lectureT - dt);
   G.creepFade = Math.min(1, G.creepFade + dt / 2.5);
   updatePrison(dt); updateHorror(dt);
@@ -245,7 +246,7 @@ function update(dt) {
     if (G.quietT > 10 && G.spawnList.length) G.spawnT = Math.min(G.spawnT, 0.5);
     if (G.quietT > 12 && !G.quietGhost) { G.quietGhost = true; const t = AMB(), byF = [0, 1, 2].map(f => G.heroes.filter(h => !h.dead && h.floor === f).length), bf = byF.indexOf(Math.max(...byF)); VEIL_ST.forEach((S, i) => { if (!S.on && MOON_VEILS[i][0] === bf) S.next = Math.min(S.next, t + 1); }); }
     const crowd = G.hurry ? 0 : G.heroes.filter(h => !h.dead && !h.gone && h.floor === 0).length;   // AAA-c1 #2·#3: 입구 층에 9명 넘으면 잠깐 기다린다 (한 덩어리 정체 줄이기)
-    if (G.spawnT <= 0 && crowd >= 9 && !G.bellRung && !DATA.heroes[G.spawnList[0]].boss) G.spawnT = 0.4;   // 보스는 기다리지 않는다 (29초 묶였다가 종과 함께 달려 즉사하던 것)
+    if (G.spawnT <= 0 && crowd >= 9 && !G.bellRung && !DATA.heroes[G.spawnList[0]].boss) G.spawnT = 0.4; if (G.spawnT <= 0 && !G.bellRung && !DATA.heroes[G.spawnList[0]].boss && G.heroes.some(o => !o.dead && o.s < 26)) G.spawnT = 0.1;   /* FABLE r6 게임: 입구 문에 앞사람이 서 있으면 겹쳐 나오지 않는다 */   // 보스는 기다리지 않는다 (29초 묶였다가 종과 함께 달려 즉사하던 것)
     if (G.spawnT <= 0) { spawnHero(G.spawnList.shift()); G.spawnT = G.hurry ? 0.45 : G.day <= 3 ? DATA.spawnGapEarly : DATA.spawnGap; }
   }
 

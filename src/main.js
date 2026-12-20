@@ -5,7 +5,7 @@ newGame();   // QA: weeks 로드 뒤에 다시 (첫 판도 주차·점수·유�
 const STEP = 1 / 60; let acc = 0, last = performance.now();
 function frame(now) {
   try {
-    dynRes(now - last); let real = Math.min(0.1, (now - last) / 1000); last = now; G.realDt = real; G.ambT = (G.ambT || 0) + real;   // 사용자: 배속과 상관없이 1배속으로 가는 시계 (횃불·배경 기물·달빛)
+    dynRes(now - last); let real = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; G.realDt = real; G.ambT = (G.ambT || 0) + real;   // 사용자: 배속과 상관없이 1배속으로 가는 시계 (횃불·배경 기물·달빛)
     pollPad(real);
     fxTick(real);
     let frozen = false;

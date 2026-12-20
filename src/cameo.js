@@ -54,7 +54,7 @@ function startMadness(h) {
   const C = DATA.cameo.doctor;
   h.mad = { t: 0, x: h.x, y: h.y, floor: h.floor }; h.stunT = C.madT + C.meltT + 0.1; h.moving = false;
   floatText(h.x, h.y - DATA.heroes[h.type].h - 26, pick(['아아아악!', '머릿속에… 안개가!', '히히… 히히히…']), '#c8ffd8');
-  sfx('organ_sting'); if (typeof playVoice === 'function') playVoice('die_' + (1 + Math.floor(Math.random() * 3)));
+  sfx('organ_sting'); if (typeof playVoice === 'function') playVoice(dieKey());
 }
 function updateMadness(dt) {
   const C = DATA.cameo.doctor;

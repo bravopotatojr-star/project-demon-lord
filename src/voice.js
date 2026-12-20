@@ -2,7 +2,7 @@
 'use strict';
 // 키 → [한국어 자막, 영어 원문, 우선순위(높을수록 먼저)]
 // FABLE r5 소리: 음성도 천장(−1 dBFS)을 지난다. 폰은 그대로 둔다 (아이폰에서 소리가 끊기던 일이 있어 안전하게)
-function voiceWire(a, key) { const ac = typeof AUD !== 'undefined' && AUD.ac; if (!ac || a.__wired || !AUD.master || location.protocol === 'file:' || 'ontouchstart' in window || navigator.maxTouchPoints > 0) return; try { const s = ac.createMediaElementSource(a), g = ac.createGain(); g.gain.value = key.startsWith('nar') ? 1.25 : 1.0; s.connect(g); g.connect(AUD.master); a.__wired = true; } catch (e) {} }
+function voiceWire(a, key) { const ac = typeof AUD !== 'undefined' && AUD.ac; if (!ac || a.__wired || !AUD.master || location.protocol === 'file:' || 'ontouchstart' in window || navigator.maxTouchPoints > 0) return; try { const s = ac.createMediaElementSource(a), g = ac.createGain(); g.gain.value = key.startsWith('nar') ? 1.0 : 0.85; s.connect(g); g.connect(AUD.master); a.__wired = true; } catch (e) {} }
 const VOICE = {
   narb_day1: ['다시 옵니다… 배우질 않는군요… 그렇죠?', 'Again they come... they never learn... do they?', 3],
   narb_day2: ['둘째 새벽… 벽이 그들의 비명을 기억합니다.', 'The second dawn... the walls remember their screams.', 3],
@@ -59,6 +59,7 @@ function voiceAudio(key) {
   if (!VO.buf[key]) { const a = new Audio(); a.preload = 'auto'; a.src = 'assets/voice/' + key + '.mp3'; a.onerror = () => { a.bad = true; }; VO.buf[key] = a; }
   return VO.buf[key];
 }
+function dieKey() { let k; do k = 1 + Math.floor(Math.random() * 3); while (k === VO.lastDie); VO.lastDie = k; return 'die_' + k; }   // FABLE r6 소리: 같은 죽음 음성이 연달아 나오지 않게
 function playVoice(key, opt = {}) {
   const v = VOICE[key]; if (!v) return false;
   const pri = v[2];
@@ -67,7 +68,7 @@ function playVoice(key, opt = {}) {
   if (busy) try { VO.cur.pause(); } catch (e) {}
   const a = voiceAudio(key);
   const dur = (a && a.duration && isFinite(a.duration)) ? a.duration : Math.max(1.6, v[0].length * 0.11);
-  if (a && !a.bad && !muted) { try { a.currentTime = 0; voiceWire(a, key); a.volume = a.__wired ? 1 : key.startsWith('nar') ? 0.8 : 0.9; a.play().catch(() => {}); } catch (e) {} VO.cur = a; } else VO.cur = null;
+  if (a && !a.bad && !muted) { try { a.currentTime = 0; voiceWire(a, key); a.volume = a.__wired ? 1 : 0.7; a.play().catch(() => {}); } catch (e) {} VO.cur = a; } else VO.cur = null;
   VO.key = key; VO.pri = pri;
   if (key.startsWith('nar')) VO.card = { ko: v[0], en: v[1], t: 0, dur: dur + 0.6, a: VO.cur };
   else if (v[0] && !/^(hero|die|champ|lord)_/.test(key)) VO.sub = { ko: v[0], en: v[1], t: 0, dur: dur + 0.4, who: key.split('_')[0], a: VO.cur };   // QA3: 용사 대사는 말풍선만 (자막이 3층 골렘을 가렸다)

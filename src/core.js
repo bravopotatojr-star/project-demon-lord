@@ -96,7 +96,7 @@ const SFX = {}; const lastPlay = {}; const live = {};
 const SHORT = { spike: 500, hit: 500, arrow: 500 };
 function sfxEl(n) { if (SFX[n] || typeof Audio === 'undefined') return SFX[n]; const a = new Audio(); a.preload = 'auto'; a.src = 'assets/sfx/' + n + '.mp3'; a.onerror = () => { a.bad = true; }; return (SFX[n] = a); }   // 로딩: <audio> 53개를 미리 만들지 않는다 (WebAudio가 없을 때만)
 // R2 사운드 보고: fire는 평균 -18dB로 재처리됨, click 새로 만듦. night_start는 여전히 큼
-const VOL = { lord_hurt: 0.8, bell_toll: 0.8, stomp_boom: 1.2, opening_organ: 0.5, lord_laugh: 0.8, possess_enter: 0.63, possess_end: 0.63, possess_mad_1: 0.45, possess_mad_2: 0.45, possess_mad_3: 0.45 };   // FABLE r1 소리: 음량을 파일에 구웠다 (층별 LUFS) — 남은 건 따로 안 구운 파일뿐
+const VOL = { impact_low: 1.5, lord_hurt: 0.8, bell_toll: 0.8, stomp_boom: 1.2, opening_organ: 0.5, lord_laugh: 0.8, possess_enter: 0.63, possess_end: 0.63, possess_mad_1: 0.45, possess_mad_2: 0.45, possess_mad_3: 0.45 };   // FABLE r1 소리: 음량을 파일에 구웠다 (층별 LUFS) — 남은 건 따로 안 구운 파일뿐
 let muted = false;
 // 효과음 (V2R1 손맛 감독 1순위): WebAudio 버스 → 압축기. 변형 _1~_3 무작위, 음높이 ±6%, 화면 x로 좌우 배치, 짧은 소리는 15ms 페이드
 const AUD = { ac: null, bus: null, buf: {}, vars: {}, floors: [] };

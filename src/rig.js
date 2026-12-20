@@ -177,7 +177,7 @@ function drawRig(R, x, footY, hWorld, flip, pose, st, opts = {}) {
   const DT = (t, dx, dy) => ctx.drawImage(t, dx, dy, t.fullW, t.fullH);   // 메모리: 색 입힌 조각은 화면에 쓰는 크기로만 만든다 (전엔 원본 크기로 병종×조각×색마다 → 7일째 700MB, 아이폰이 죽던 원인)
   const L = opts.light, flash = opts.flash || 0; let PASS = 0;   // QA3: 두 번에 나눠 그린다 — 0: 모든 조각의 테두리 빛, 1: 몸통 (관절마다 테두리가 끼어 생기던 이음새 없애기)
   const part = (name) => {
-    const im = R.parts[name]; if (!im || !im.complete) return;
+    const im = R.parts[name]; if (!im || !im.complete) return; mipOf(im, MF);   /* 큰 단계부터 만들어 원본을 두 번 불러오지 않게 */
     const key = 'rig:' + R.name + ':' + name;
     if (PASS === 0) { if (opts.outline) { const ga = ctx.globalAlpha, o = opts.outline / sc;
       { const B = rimBake(key, im, o, opts, flip, TF); ctx.drawImage(B.c, -B.m, -B.m, B.w, B.h); }   // D-47: 테두리·가장자리 빛을 한 장으로 구워 한 번에
@@ -364,7 +364,7 @@ function drawLordRig(x, y, h, opts) {
   // 평소: 싸움이 벌어지는 쪽을 천천히 훑어보고, 손가락으로 팔걸이를 두드린다
   P.head += 0.18 * Math.sin(t * 0.33) + 0.05 * Math.sin(t * 0.9); P.torso += 0.06 * Math.sin(t * 0.5);   // QA: 실루엣이라 크게 움직여야 보인다
   { let near = 1e9; if (G.phase === 'day') for (const o of G.heroes) if (!o.dead && o.floor === 2) near = Math.min(near, Math.abs(x - o.x)); const want = near < 600 ? 0.25 * (1 - near / 600) : 0; st.look = (st.look || 0) + (want - (st.look || 0)) * Math.min(1, dt * 5); P.head += st.look; if (near < 300) P.torso += 0.12 * (1 - near / 300);   /* FABLE r5 게임: 같은 층에 들어온 용사 쪽으로 고개와 몸을 기울인다 */
-    if (G.lordGlee > 0) { G.lordGlee -= dt; const gl = Math.max(0, G.lordGlee) / 0.5; P.shF += 0.04 * Math.sin(t * 38) * gl; P.shB -= 0.04 * Math.sin(t * 38) * gl; P.head -= 0.06 * gl; } }
+    if (G.lordGlee > 0) { G.lordGlee -= dt; const gl = Math.max(0, G.lordGlee) / 0.5; P.shF += 0.12 * Math.sin(t * 38) * gl; P.shB -= 0.12 * Math.sin(t * 38) * gl; P.head -= 0.14 * gl; P.torso -= 0.05 * gl; } }
   const tap = (t % 5.3) < 1.1 ? Math.abs(Math.sin(t * 14)) : 0; P.elF += 0.07 * tap;
   P.shB += 0.03 * Math.sin(t * 0.8); P.squash = 1 + 0.008 * Math.sin(t * 1.6);
   if (G.feed) { const k = Math.min(1, G.feed.t / 0.35) * (G.feed.done ? Math.max(0, 1 - (G.feed.t - DATA.prison.drainTime) / 0.4) : 1);   // 생기를 빨 때: 우리 쪽으로 손을 뻗어 움켜쥔다

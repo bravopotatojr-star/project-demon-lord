@@ -19,13 +19,13 @@ function ghostPossessCheck() {
       if (G.speed > 1 || G.possBack) { G.possBack = G.possBack || G.speed; G.possBackT = AMB() + 2; G.speed = 1; }   // FABLE r3 손맛: 배속을 먼저 내려야 멈춤·흔들림이 ×4에서도 온전히
       h.possessed = { t: 0, cd: 0.2 }; h.atkT = null; h.moving = false; h.bubble = { text: pick(['으… 으아아!', '머릿속에… 누가…', '…죽여라…', '하하… 하하하!']), t: 2 };
       burst(h.x, h.y - 50, '#9fffd8', 18, 120); SFX_POS = { x: h.x, f: h.floor }; sfx('possess_enter'); if (!G.possSaid) { G.possSaid = true; G.later.push({ t: 0.9, fn: () => playVoice('nar_possess') }); } h.hsUsed = 0; fxHit(h, 10); fxGlobal(6); G.slowF = Math.max(G.slowF || 0, 18); fxZoom(1.08, h.x, h.y - 50, 0.6); fxTrauma(0.35); G.possFlash = 2; h.possessed.back = 12;   /* FABLE r4: 뒤로 밀림은 8프레임에 걸쳐 */   /* FABLE r1 손맛: A급 사건 */ h.possessed.voT = 2.6 + Math.random();   /* 빙의 순간: 끌리는 신음 → 짧은 「악!」 */
-      { let said = false; for (const o of G.heroes) { if (o === h || o.dead || o.possessed || o.floor !== h.floor || DATA.heroes[o.type].boss) continue; const back = h.s - o.s; if (back < 0 || back > 90) continue; o.stunT = Math.max(o.stunT || 0, 0.5); fxHit(o, 0, -(o.dir || 1) * 10, 0, 12); if (!said && Math.random() < 0.3) { said = true; o.bubble = { text: '…어이?', t: 1.2 }; } } }   /* FABLE r5 공포: 뒤따르던 동료가 멈칫한다 */
-      floatText(h.x, h.y - DATA.heroes[h.type].h - 96, '빙의!', '#9fffd8'); toast('👻 유령이 빙의했다 — 미친 용사가 동료를 공격한다!', 2.4); break; } });
+      { let said = false; for (const o of G.heroes) { if (o === h || o.dead || o.possessed || o.floor !== h.floor || DATA.heroes[o.type].boss) continue; const back = h.s - o.s; if (back < 0 || back > 120) continue; o.stunT = Math.max(o.stunT || 0, back > 70 ? 0.3 : 0.5); fxHit(o, 0, -(o.dir || 1) * 10, 0, 12); if (!said && Math.random() < 0.3) { said = true; h.bubble.t = 0.6; G.later.push({ t: 0.6, fn: () => { if (!o.dead) o.bubble = { text: '…어이?', t: 1.2 }; } }); } } }   /* FABLE r5 공포: 뒤따르던 동료가 멈칫한다 */
+      { const top = VIEW.fill && h.floor === 0; floatText(h.x + (top ? 78 : 0), h.y - DATA.heroes[h.type].h - (top ? 30 : 96), '빙의!', '#9fffd8'); } toast('👻 유령이 빙의했다 — 미친 용사가 동료를 공격한다!', 2.4); break; } });
 }
 function possessHit(h, d, v) {   // FABLE r1 손맛: 빙의 타격 — 예비동작 뒤에 맞고, 양쪽이 멈칫하고, 밀려난다
   if (!v || v.dead) return; const P = h.possessed, vm = v.maxHp || v.hp, dmg = Math.max(POSSESS.minDmg, d.dmg * POSSESS.dmgMul, vm * (v.elite || DATA.heroes[v.type].boss ? 0.06 : 0.25));   // FABLE r2 공포: 상대 체력에 맞춰 어느 날이든 동료를 잡는다
   damageHero(v, dmg, 'ghost', { kx: -h.dir * 14, kf: 8, hs: 6 }); fxHit(h, 4); fxTrauma(0.15); burst(v.x, v.y - 40, '#9fffd8', 8, 110);
-  SFX_POS = { x: v.x, f: v.floor }; sfx('hit_bone', { x: v.x }); sfx('hit_heavy', { x: v.x }); P.swing = { x: v.x, y: v.y, t: 0.2 };
+  SFX_POS = { x: v.x, f: v.floor }; sfx('hit_bone', { x: v.x }); if (v.dead) sfx('kill_sting', { x: v.x, f: v.floor }); P.swing = { x: v.x, y: v.y, t: 0.2 };
   if (v.dead) { P.kills = (P.kills || 0) + 1; fxGlobal(4); { const c = G.corpses[G.corpses.length - 1]; if (c && c.type === v.type && Math.abs(c.x - v.x) < 2) fxHit(c, 12, -h.dir * 32, 0, 10); }   /* FABLE r2: 동료 살해는 시체에 정예 단 */ floatText(v.x, v.y - DATA.heroes[v.type].h - 30, '동료 살해!', '#9fffd8'); }
 }
 function possessEnd(h) {   // FABLE r1 공포: 영혼이 타 버리는 끝 박자 — 멈칫, 위로 타오름, 검은 재 실루엣
@@ -43,7 +43,7 @@ function updatePossessed(h, d, dt) {   // 빙의된 용사: 뒤로 돌아서 뒤
   if (P.t >= POSSESS.t) { possessEnd(h); return; }
   let v = null, bd = 1e9; for (const o of G.heroes) { if (o === h || o.dead || o.possessed || o.floor !== h.floor) continue; const dd = (h.s - o.s); if (dd > -10 && dd < POSSESS.reach && dd < bd) { bd = dd; v = o; } }
   if (h.atkT != null) { const before = h.atkT; h.atkT += dt; h.state = 'attack'; h.moving = false; if (before < ATK_WIND && h.atkT >= ATK_WIND) possessHit(h, d, P.victim); if (h.atkT >= ATK_WIND + ATK_REC) { h.atkT = null; P.victim = null; } return; }
-  if (v && P.cd <= 0) { P.cd = POSSESS.cd; h.atkT = 0; h.state = 'attack'; h.moving = false; h.atkSlot = null; P.victim = v; return; }
+  if (v && P.cd <= 0 && P.t < POSSESS.t - 0.4) { P.cd = POSSESS.cd; h.atkT = 0; h.state = 'attack'; h.moving = false; h.atkSlot = null; P.victim = v; return; }
   if (!v) { const ns = h.s - 34 * dt, p = pathPos(ns); if (p.floor === h.floor) { h.s = ns; h.moving = true; h.state = 'walk'; } else { h.moving = false; h.state = 'hold'; } }
   else { h.moving = false; h.state = 'hold'; }
 }
@@ -81,8 +81,8 @@ function heroReachThrone(h, d) {
   if (d.boss && (G.week || 1) < 2) { G.lordHp -= 8; G.lordHit = 0.8; fxTrauma(0.8, true); sfx('impact_low'); floatText(1160, 410, '-8', '#ff4040'); G.lordBubble = { text: '크윽… 이번만 봐주마!', t: 3 }; return; }
   if (d.steal && G.gold > 0) { const st = Math.min(G.gold, d.steal); G.gold -= st; floatText(1080, 400, '도둑맞았다! -' + st + 'G', '#ffd36b'); }
   const dmg = h.rush ? Math.max(0, Math.min(Math.ceil(d.power / 2), 5 - (G.bellDmg || 0))) : d.power;   /* 사용자: 종 뒤 달려온 용사도 제대로 깎는다 (공격력 절반·올림, 하루 최대 5) */ if (h.rush) G.bellDmg = (G.bellDmg || 0) + dmg;   // AAA-c1 #1: 종 피해는 하루 최대 3 (7일째 절벽 없애기)
-  G.lordHp -= dmg; if (G.lordHp <= 0 && !G.killer) G.killer = h.type; G.lordHit = dmg ? 0.5 : 0.15;   /* QA7 */ fxGlobal(4); fxTrauma(0.45, true); sfx('impact_low');
-  sfx('lord_hurt'); if (G.lordHp <= 5 && !G.throneSaid) { G.throneSaid = true; playVoice('nar_throne', { force: true }); } burst(1150, 520, '#ff5050', 24, 200);
+  G.lordHp -= dmg; if (G.lordHp <= 0 && !G.killer) G.killer = h.type; G.lordHit = dmg ? 0.5 : 0.15;   /* QA7 */ if (dmg) { fxGlobal(4); fxTrauma(0.45, true); sfx('impact_low'); sfx('lord_hurt'); } else fxTrauma(0.12);   /* FABLE r6 손맛: 피해 0(종 한도)일 때는 크게 흔들지 않는다 */
+  if (G.lordHp <= 5 && !G.throneSaid) { G.throneSaid = true; playVoice('nar_throne', { force: true }); } burst(1150, 520, '#ff5050', 24, 200);
   floatText(1160, 440, dmg ? '-' + dmg : '종 피해 한도', dmg ? '#ff6060' : '#d8c8a0');
   G.lordBubble = { text: pick(DATA.lines.lordHurt), t: 2 };
 }

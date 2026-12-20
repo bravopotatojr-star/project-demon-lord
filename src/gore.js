@@ -111,7 +111,7 @@ function updateTentacle(s, u, st, hs, dt) {
     Object.assign(u.grab, { drain: true, hold: R.pull + R.time, lastTick: R.pull });
     u.cd = st.cd + R.pull + R.time;
     G.texts.push({ x: s.x, y: s.y - 70, msg: '…끌려간다!', color: '#ff7070', t: 1.6 });
-    if (typeof playVoice === 'function') playVoice('die_' + (1 + Math.floor(Math.random() * 3)));
+    if (typeof playVoice === 'function') playVoice(dieKey());
   }
   tg.stunT = u.grab.hold; tg.grabbedBy = s.id;
   fxHit(tg, 4, 0, -12, 18);

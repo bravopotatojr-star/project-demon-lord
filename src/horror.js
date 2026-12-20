@@ -117,16 +117,16 @@ function spawnEyes(turrets, delay) {
   sfx('click');
 }
 // AAA-c1 #8: 공포 곡선 — 4일째부터 낮에 벽 속 두드림·층이 잠깐 꺼짐이 점점 잦아진다. 7일째 아침은 3초 완전한 정적 뒤 충격
-function dreadLevel() { return G.phase === 'day' ? Math.max(0, Math.min(1, (G.day - 3) / 4)) : 0; }
+function dreadLevel() { return G.phase === 'day' ? (G.day === 2 ? 0.08 : G.day === 3 ? 0.15 : Math.max(0, Math.min(1, (G.day - 3) / 4))) : 0; }   // FABLE r6 공포: 2~3일에도 벽 두드림만 드물게
 function updateDread(dt) {
   if (G.hush != null) { G.hush -= dt; if (G.hush <= 0) { G.hush = null; sfx('organ_sting'); sfx('impact_low'); fxTrauma(0.5, true); G.whiteF = 2; G.lordBubble = { text: '…왔구나.', t: 2.5 }; } }
   G.gutter = G.gutter && G.gutter.t > 0 ? (G.gutter.t -= dt, G.gutter) : null; if (G.knock) { G.knock.t -= dt; if (G.knock.t <= 0) G.knock = null; }
   const d = dreadLevel(); if (d <= 0 || G.paused) return;
   G.dreadT = (G.dreadT == null ? 6 : G.dreadT) - dt;
   if (G.dreadT > 0) return;
-  G.dreadT = 15 - 8 * d + Math.random() * 5;
+  G.dreadT = d < 0.2 ? 22 + Math.random() * 5 : 15 - 8 * d + Math.random() * 5;
   const f = Math.floor(Math.random() * 3), x = 160 + Math.random() * 900;
-  if (Math.random() < 0.55) { SFX_POS = { x, f }; sfx('hit_stone'); setTimeout(() => { SFX_POS = { x: x + 40, f }; sfx('hit_stone'); SFX_POS = null; }, 260 + Math.random() * 200); SFX_POS = null; G.knock = { x, y: FLOOR_Y[f] - 90, t: 0.9 }; }
+  if (d < 0.2 || Math.random() < 0.55) { SFX_POS = { x, f }; sfx('hit_stone'); setTimeout(() => { SFX_POS = { x: x + 40, f }; sfx('hit_stone'); SFX_POS = null; }, 260 + Math.random() * 200); SFX_POS = null; G.knock = { x, y: FLOOR_Y[f] - 90, t: 0.9 }; }
   else G.gutter = { f, t: 0.5 + 0.5 * d };
 }
 function drawDread() {

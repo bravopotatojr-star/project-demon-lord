@@ -214,6 +214,7 @@ function drawWorld() {
       let dim = G.glimpseT != null && G.glimpseT >= 0 && G.glimpseT < 0.3 && glimpseFloor() === f ? (x === glimpseTorch() ? 1.0 : 0.15) : 1;   // mise-c3 #6: 가장 가까운 횃불만 → 형체가 역광
       if (G.screen === 'defeat') dim *= torchOut(x, f);
       dim *= 0.9;   // 사용자: 횃불 밝기 −10%
+      if (night && G.nightOdd && TORCH_ORDER && TORCH_ORDER[G.nightOdd.i] && G.screen === 'play') { const u = (G.nightT || 0) - G.nightOdd.at; if (u > 0 && u < 0.9 && TORCH_ORDER[G.nightOdd.i].k === f + ':' + x) dim *= u < 0.12 ? 1 - 0.85 * u / 0.12 : u < 0.55 ? 0.15 : 0.15 + 0.85 * (u - 0.55) / 0.35; }
       if (night && G.screen === 'play' && (G.nightT || 0) < 1.5) dim *= torchIn(x, f);   // TRANS: 밤이 되면 왕좌 쪽부터 다시 켜진다
       const R = (night ? 175 : 210) * fl;   // mise-c1 #3: 밤엔 작고 진한 빛 웅덩이 — mise-c3: 미리 그린 빛 이미지로
       if (!glowAt('warm', x, y, R * 2, R * 2, (night ? 0.62 : 0.40) * fl * dim)) { const g = ctx.createRadialGradient(x, y, 6, x, y, R); g.addColorStop(0, 'rgba(255,168,72,' + (night ? 0.62 : 0.40) * fl * dim + ')'); g.addColorStop(1, 'rgba(255,168,72,0)'); ctx.fillStyle = g; ctx.fillRect(x - 310, y - 310, 620, 620); }
@@ -255,7 +256,7 @@ function drawWorld() {
   ctx.fillStyle = 'rgba(255,230,190,0.25)'; ctx.font = 'bold 20px ' + FONT; ctx.textAlign = 'center';
   if (night) for (let f = 0; f < 3; f++) for (let x = 160; x < 1180; x += 250) if (f < 2 || x < 950) ctx.fillText(FLOOR_DIR[f] > 0 ? '›››' : '‹‹‹', x, FLOOR_Y[f] - 6);
   ctx.font = 'bold 13px ' + FONT; ctx.fillStyle = 'rgba(255,230,190,0.75)';
-  ctx.fillText('입구 ▼', 71, SKY_H + 18);   // 사용자: 마왕 뒤 「왕좌」 글씨는 지움
+  if (night || G.day <= 1) ctx.fillText('입구 ▼', 71, SKY_H + 18);   /* FABLE r6 미술: 낮에는 용사 밑에 깔린 얼룩이 된다 */   // 사용자: 마왕 뒤 「왕좌」 글씨는 지움
   // 낮/밤 전환: 색을 0.8초 동안 섞는다
   const k = 1 - G.phaseT;
   if (k > 0) { ctx.fillStyle = night ? 'rgba(255,200,120,' + (0.35 * k) + ')' : 'rgba(10,20,60,' + (0.5 * k) + ')'; ctx.fillRect(0, 0, W, H); }
@@ -655,7 +656,7 @@ function coachLines(st) {
     : ['설치한 칸을 누르면 강화·판매할 수 있어요', '강화하면 더 세지고 3강부터 모양이 바뀌어요'];
 }
 function drawCoachWorld() {
-  if (G.nudge && G.nudge.t > 0 && G.phase === 'night' && G.nudge.slot.unit) { const s = G.nudge.slot, u = (AMB() / 1.2) % 1, yy = s.kind === 'wall' ? s.y : s.y - 34; ctx.save(); ctx.strokeStyle = 'rgba(159,224,160,' + (0.9 * (1 - u)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, yy, 30 + 26 * u, 0, 7); ctx.stroke(); ctx.restore(); }   /* FABLE r5: 강화 길잡이 고리 */   // 세계 좌표: 놓을 칸 빛내기, 입구·마왕 화살표
+  if (G.nudge && G.nudge.t > 0 && G.phase === 'night' && G.nudge.slot.unit) { const s = G.nudge.slot, u = (AMB() / 1.2) % 1, yy = s.kind === 'wall' ? s.y : s.y - 34; ctx.save(); ctx.strokeStyle = 'rgba(0,0,0,' + (0.5 * (1 - u)) + ')'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(s.x, yy, 30 + 26 * u, 0, 7); ctx.stroke(); ctx.strokeStyle = 'rgba(170,255,175,' + (1 - u * 0.8) + ')'; ctx.lineWidth = 4; ctx.stroke(); ctx.font = 'bold 14px ' + FONT; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.strokeText('▲ 강화', s.x, yy - 44); ctx.fillStyle = '#aaffaf'; ctx.fillText('▲ 강화', s.x, yy - 44); ctx.restore(); }   /* FABLE r5: 강화 길잡이 고리 */   // 세계 좌표: 놓을 칸 빛내기, 입구·마왕 화살표
   if (!coachOn()) return; const st = coachStep(); if (st === -1) { coachDone(); return; } if (st < 0) return;
   const p = coachPulse(), it = DATA.shop[G.shopSel], night = G.phase === 'night';
   if (night && (st === 0 || st === 1 || st === 6) && G.gold >= DATA.price(it, G.slots)) {   // 첫 설치 뒤에도 골드가 있으면 옅게 계속 빛난다
@@ -1110,7 +1111,7 @@ function renderMain() {
     if (G.screen !== 'boon') drawSubtitle();
   } else { drawHud();
   if (G.screen !== 'boon') { drawCard(); drawSubtitle(); } }   // V2R2: 카드 화면 위로 자막이 겹치지 않게
-  if (G.paused && G.phase === 'day') { ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(0, 40, W, 578); ctx.fillStyle = '#fff'; ctx.font = 'bold 40px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('⏸ 일시정지 (P / Space)', 640, VIEW.fill ? (VIEW.T + H - VIEW.B) / 2 : 340); }
+  if (G.paused && G.phase === 'day') { ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(0, 40, W, 578); ctx.fillStyle = '#fff'; ctx.font = 'bold 40px ' + FONT; ctx.textAlign = 'center'; ctx.fillText(G.touch ? '⏸ 일시정지' : '⏸ 일시정지 (P / Space)', 640, VIEW.fill ? (VIEW.T + H - VIEW.B) / 2 : 340); }
   drawFilm();
   if (G.whiteF > 0) { const k = Math.min(1, G.whiteF / 6); const fx = G.bossKillAt ? G.bossKillAt.x : 640, fy2 = G.bossKillAt ? G.bossKillAt.y : 360; const g = ctx.createRadialGradient(fx, fy2, 40, fx, fy2, 760); g.addColorStop(0, 'rgba(255,248,225,' + 0.55 * k + ')'); g.addColorStop(1, 'rgba(255,230,190,' + 0.12 * k + ')'); ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = g; ctx.fillRect(0, SKY_H, W, 618 - SKY_H); ctx.restore(); }   // QA: HUD까지 덮는 70% 흰 판 대신 세상에만 퍼지는 빛
   if (G.screen === 'victory' || G.screen === 'defeat') drawEnd();
