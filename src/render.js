@@ -147,6 +147,7 @@ function torchOut(x, f) {   // mise-c3 #5: 패배 — 왕좌에서 먼 횃불부
   if (!TORCH_ORDER) { TORCH_ORDER = []; for (let ff = 0; ff < 3; ff++) for (const tx of TORCH_X[ff]) TORCH_ORDER.push({ k: ff + ':' + tx, d: Math.hypot(tx - 1172, FLOOR_Y[ff] - 600) }); TORCH_ORDER.sort((a, b) => b.d - a.d); }
   const i = TORCH_ORDER.findIndex(o => o.k === f + ':' + x); return Math.max(0, 1 - Math.max(0, G.endT - i * 0.08) / 0.15);
 }
+function torchIn(x, f) { torchOut(x, f); const i = TORCH_ORDER.length - 1 - TORCH_ORDER.findIndex(o => o.k === f + ':' + x); return Math.max(0.15, Math.min(1, ((G.nightT || 0) - i * 0.08) / 0.15)); }
 function drawWorld() {
   const night = G.phase === 'night';
   ctx.fillStyle = '#0a0a12'; ctx.fillRect(0, SKY_H, W, H - SKY_H);
@@ -200,6 +201,7 @@ function drawWorld() {
       let dim = G.glimpseT != null && G.glimpseT >= 0 && G.glimpseT < 0.3 && glimpseFloor() === f ? (x === glimpseTorch() ? 1.0 : 0.15) : 1;   // mise-c3 #6: 가장 가까운 횃불만 → 형체가 역광
       if (G.screen === 'defeat') dim *= torchOut(x, f);
       dim *= 0.9;   // 사용자: 횃불 밝기 −10%
+      if (night && G.screen === 'play' && (G.nightT || 0) < 1.5) dim *= torchIn(x, f);   // TRANS: 밤이 되면 왕좌 쪽부터 다시 켜진다
       const R = (night ? 175 : 210) * fl;   // mise-c1 #3: 밤엔 작고 진한 빛 웅덩이 — mise-c3: 미리 그린 빛 이미지로
       if (!glowAt('warm', x, y, R * 2, R * 2, (night ? 0.62 : 0.40) * fl * dim)) { const g = ctx.createRadialGradient(x, y, 6, x, y, R); g.addColorStop(0, 'rgba(255,168,72,' + (night ? 0.62 : 0.40) * fl * dim + ')'); g.addColorStop(1, 'rgba(255,168,72,0)'); ctx.fillStyle = g; ctx.fillRect(x - 310, y - 310, 620, 620); }
       glowAt('core', x, y, 80 * fl, 80 * fl, (night ? 0.55 : 0.35) * fl * dim);   // 뜨거운 심지
@@ -207,7 +209,8 @@ function drawWorld() {
     }
     ctx.restore();
   }
-  if (night) drawMoonlight();   // 사용자: 밤에도 달빛이 으스스하게 들어와 살짝 밝게
+  if (night) drawMoonlight(Math.min(1, G.phaseT * 1.25));   // 사용자: 밤에도 달빛 — TRANS: 밤이 열리며 스며든다
+  else if (G.phaseT < 0.75 && G.screen === 'play') drawMoonlight(1 - G.phaseT / 0.75);   // TRANS ★: 새벽엔 달빛이 천천히 걷힌다
   { const fl = 1 + Math.sin(AMB() * 9) * 0.08; glowAt('warm', BRAZIER.x, BRAZIER.y, 240 * fl, 200 * fl, (night ? 0.45 : 0.25) * fl); }   // mise-c3 #2: 2층 화로
   if (night) { const br = 0.20 * (1 + 0.3 * Math.sin(AMB() * Math.PI / 3)); const g = ctx.createRadialGradient(70, 160, 4, 70, 160, 260); g.addColorStop(0, 'rgba(110,150,235,' + br + ')'); g.addColorStop(1, 'rgba(110,150,235,0)'); ctx.fillStyle = g; ctx.fillRect(0, 140, 330, 260); }
   { const g = ctx.createRadialGradient(1150, 520, 8, 1150, 520, 240); g.addColorStop(0, 'rgba(255,70,40,' + (0.22 + G.lordHit * 0.5) + ')'); g.addColorStop(1, 'rgba(255,70,40,0)'); ctx.fillStyle = g; ctx.fillRect(910, 460, 330, 150); }
@@ -348,8 +351,9 @@ function drawUnit(s, u, alpha) {
 /* 달빛: 천장 틈으로 비스듬히 내려오는 차가운 빛줄기 + 바닥에 닿은 웅덩이. 구름이 지나가듯 천천히 밝아졌다 어두워진다. */
 const MOON_SHAFTS = [[0, 300], [0, 880], [1, 980], [1, 400], [2, 560], [2, 870]];
 function AMB() { return G.ambT != null ? G.ambT : G.time; }
-function drawMoonlight() {
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+function drawMoonlight(k = 1) {
+  if (k <= 0.01) return;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k;
   for (let f = 0; f < 3; f++) { const y0 = FLOOR_Y[f] - CEIL;   // 층 전체에 아주 옅은 푸른 빛 (어둠을 살짝 걷는다)
     const g = ctx.createLinearGradient(0, y0, 0, FLOOR_Y[f]); g.addColorStop(0, 'rgba(90,120,190,0.10)'); g.addColorStop(1, 'rgba(90,120,190,0.04)'); ctx.fillStyle = g; ctx.fillRect(40, y0, 1200, CEIL); }
   for (const [f, x0] of MOON_SHAFTS) {   // 사용자: 달빛이 흘러야 — 구름 따라 옆으로 옮겨 가며 흔들리고, 밝은 결이 위에서 아래로 흘러내린다
@@ -741,16 +745,20 @@ function drawCover(im) {
   else { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b1a4a'); g.addColorStop(1, '#000'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
 }
 function drawTitle() {
+  G.titleT = (G.titleT || 0) + (G.realDt || 1 / 60);   // TRANS ★: 검정에서 열리고, 제목은 첫 화음에, 안내는 2.6초부터
+  if (!G.organDone && G.titleT > 0.05) { G.organDone = true; if (typeof sfx === 'function' && typeof SFX_OK === 'undefined') try { sfx('opening_organ'); } catch (e) {} }
   for (let f = 0; f < 3; f++) if (IMG["floor" + (f + 1)] && IMG["floor" + (f + 1)].ok) reliefFor(f, IMG["floor" + (f + 1)]);   // 타이틀에서 미리 구워 둔다 (게임 중 멈칫 없게)
   drawCover(IMG.title);
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, W, H);
   ctx.textAlign = 'center';
+  const tk = Math.max(0, Math.min(1, (G.titleT - 0.4) / 0.5)); ctx.save(); ctx.globalAlpha = tk;
   ctx.font = 'bold 72px ' + FONT; ctx.fillStyle = '#000'; ctx.fillText('PROJECT DEMON LORD', 643, 203);
-  ctx.fillStyle = '#ffe2a0'; ctx.shadowColor = '#ff8a30'; ctx.shadowBlur = 24; ctx.fillText('PROJECT DEMON LORD', 640, 200); ctx.shadowBlur = 0;
+  ctx.fillStyle = '#ffe2a0'; ctx.shadowColor = '#ff8a30'; ctx.shadowBlur = 24 + 24 * Math.max(0, 1 - Math.abs(G.titleT - 0.9) / 0.5); ctx.fillText('PROJECT DEMON LORD', 640, 200); ctx.shadowBlur = 0;
   ctx.font = '22px ' + FONT; ctx.fillStyle = '#e8dcff'; ctx.fillText('7일씩 끝없이 돌아오는 용사들로부터, 마왕의 왕좌를 지켜라', 640, 250);
   const bg = ctx.createLinearGradient(0, 500, 0, H); bg.addColorStop(0, 'rgba(0,0,0,0)'); bg.addColorStop(0.3, 'rgba(0,0,0,0.78)'); bg.addColorStop(1, 'rgba(0,0,0,0.9)');
   ctx.fillStyle = bg; ctx.fillRect(0, 500, W, H - 500);
-  const a = 0.6 + Math.sin(G.time * 4) * 0.4; ctx.globalAlpha = a;
+  ctx.restore();
+  const a = (0.6 + Math.sin(G.time * 4) * 0.4) * Math.max(0, Math.min(1, (G.titleT - 2.6) / 0.4)); ctx.globalAlpha = a;
   ctx.font = 'bold 26px ' + FONT; ctx.fillStyle = '#fff'; ctx.fillText(G.touch ? '화면을 눌러 시작' : '클릭 / Enter / A 버튼으로 시작', 640, 560); ctx.globalAlpha = 1;
   if (typeof bestScore === 'function' && (bestScore() || souls())) { ctx.font = 'bold 18px ' + FONT; ctx.fillStyle = '#ffe9a8'; ctx.fillText('BEST ' + bestScore() + '   ·   모은 영혼 ' + souls(), 640, 592); }
   ctx.font = '15px ' + FONT; ctx.fillStyle = '#b8aacc';
@@ -809,7 +817,15 @@ function drawWorldFront() {
   const v = ctx.createRadialGradient(640, 380, 380, 640, 380, 820); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.55)');
   ctx.fillStyle = v; ctx.fillRect(0, 0, W, 618);
 }
-function render() {
+function render() { renderMain(); drawTransOverlay(); }
+function drawTransOverlay() {   // TRANS: 타이틀 검정 열림 + 첫 밤은 왕좌에서 둥글게 열린다 (처음 0.3초는 마왕 눈만)
+  if (G.screen === 'title' && (G.titleT || 0) < 1.6) { ctx.setTransform(RES, 0, 0, RES, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(0,0,0,' + (1 - G.titleT / 1.6) + ')'; ctx.fillRect(0, 0, W, H); }
+  if (G.irisT == null) return; G.irisT += G.realDt || 1 / 60; const t = G.irisT; if (t > 1.5) { G.irisT = null; return; }
+  ctx.setTransform(RES, 0, 0, RES, 0, 0); ctx.globalAlpha = 1; const cx = 1180, cy = 500, u = Math.max(0, (t - 0.3) / 1.1), r = t < 0.3 ? 0 : 40 + 1500 * u * u * (3 - 2 * u);
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.rect(0, 0, W, H); if (r > 0) ctx.arc(cx, cy, r, 0, Math.PI * 2, true); ctx.fill('evenodd');
+  if (t < 0.7) { const ea = 0.9 * Math.min(1, t / 0.12) * (t < 0.45 ? 1 : 1 - (t - 0.45) / 0.25); ctx.fillStyle = 'rgba(255,90,58,' + ea + ')'; ctx.shadowColor = '#ff3020'; ctx.shadowBlur = 12; for (const dx of [-7, 7]) { ctx.beginPath(); ctx.ellipse(1203 + dx, 489, 3.2, 1.6, 0, 0, 7); ctx.fill(); } ctx.shadowBlur = 0; }
+}
+function renderMain() {
   SPEECH = [];
   ctx.setTransform(RES, 0, 0, RES, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';   // QA: 앞 프레임이 중간에 멈춰도 확대가 굳지 않게
   if (G.zoomFx && !(isFinite(G.zoomFx.x) && isFinite(G.zoomFx.y) && isFinite(G.zoomFx.k))) G.zoomFx = null;
@@ -861,7 +877,7 @@ function partKind(c) {   // 색으로 알갱이 종류를 고른다
 
 // QA(공포): 보스가 25명 줄에 묻히지 않게 — 2.2초 동안 세상이 어두워지고 보스 자리에만 빛
 function drawBossIntro() {
-  const B = G.bossIntro; if (!B) return; if (B.wait) { if (B.h.floor == null || B.h.floor < 0) return; B.wait = false; fxZoom(1.12, B.h.x, B.h.y - 60, 0.9); sfx('boss_enter'); playVoice('nar_bossarrive', { force: true }); }   // 1층에 들어설 때 시작
+  const B = G.bossIntro; if (!B) return; if (B.wait) { if (B.h.floor == null || B.h.floor < 0) return; B.wait = false; fxZoom(1.18, B.h.x, B.h.y - 60, 1.2); fxTrauma(0.6, true); fxGlobal(6); sfx('boss_enter'); playVoice('nar_bossarrive', { force: true }); }   // 1층에 들어설 때 시작
   B.t -= G.paused ? 0 : (G.realDt || 1 / 60); if (B.t <= 0 || B.h.dead) { G.bossIntro = null; return; }
   const k = Math.min(1, (2.2 - B.t) / 0.25, B.t / 0.6), x = B.h.x, y = B.h.y - 60;
   const g = ctx.createRadialGradient(x, y, 50, x, y, 260); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(4,2,10,' + 0.62 * k + ')');

@@ -21,7 +21,8 @@ function moveCursor(dx, dy) {
 }
 function confirmAction() {
   if (G.screen === 'boon') { pickBoon(G.boonSel); return; }
-  if (G.screen === 'title') { G.screen = 'play'; sfx('night_start'); return; }
+  if (G.screen === 'title') { if ((G.titleT || 0) < 2.6) { G.titleT = 2.6; return; }   // TRANS: 연출 중 누르면 건너뛰기
+    G.screen = 'play'; G.irisT = 0; G.nightT = 0; sfx('night_start'); return; }
   if (G.screen !== 'play') { if (G.endLock > 0) return; newGame(); G.screen = 'play'; return; }
   const s = G.slots[G.cursor];
   if (s.unit) { upgrade(s); return; }

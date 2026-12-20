@@ -13,20 +13,20 @@ function endGame(kind, reason) {
 }
 function startDay() {
   if (G.phase !== 'night' || G.screen !== 'play') return;
-  G.leaks = {}; G.orgN = 0; G.dayClock = 0; G.bellRung = false; G.bellWarn = false; G.bossAloneCh = false; G.bellDmg = 0; G.harvestN = 0; G.dayStartT = G.time; G.hurry = false; G.dreadT = null; G.gutter = null; G.hush = G.day >= DATA.days ? 3 : null; G.phase = 'day'; G.phaseT = 0; G.stompReady = (G.stompCh || 0) > 0; G.stompArmed = false; G.paused = false;
+  G.leaks = {}; G.orgN = 0; G.dayClock = 0; G.bellRung = false; G.bellWarn = false; G.bossAloneCh = false; G.bellDmg = 0; G.harvestN = 0; G.dayStartT = G.time; G.hurry = false; G.dreadT = null; G.gutter = null; G.hush = G.day >= DATA.days ? 3 : null; G.phase = 'day'; G.phaseT = 0; G.endHold = null; G.later = []; G.stompReady = (G.stompCh || 0) > 0; G.stompArmed = false; G.paused = false;
   const wk = G.week || 1, P = dayPlan(G.day, wk), wd = P.wd, ws = P.ws;
   G.spawnList = P.list.slice(); for (let i = 0; i < (G.extraHeroes || 0); i++) G.spawnList.push(G.spawnList[i % G.spawnList.length]); G.extraHeroes = 0;
   if (false) { const L = G.spawnList; if (affixOn('torch') && DATA.heroReady('torchbearer')) for (let i = 3; i < L.length; i += 4) if (!DATA.heroes[L[i]].boss) L[i] = 'torchbearer'; if (affixOn('iron') && DATA.heroReady('shieldbearer')) for (let i = 4; i < L.length; i += 5) if (!DATA.heroes[L[i]].boss) L[i] = 'shieldbearer'; }   // AAA-c2 #7
   if (wk === 1 && G.day <= 3) for (let i = 0; i < 0; i++) G.spawnList.push(G.spawnList[i % G.spawnList.length]);   // (보류) QA2: 1주차가 너무 쉬웠다 (마왕 HP 20/20)
   if (wk === 1 && G.day >= DATA.days) G.spawnList.splice(-2, 2);   // final2 #2: 1주 7일 무리 −2명 (보스 날 한꺼번에 깎이던 것)
   if (G.day >= DATA.days) G.spawnList.splice(Math.min(3, G.spawnList.length), 0, 'champion');   // QA2: 보스가 줄 끝 통로에 묻히지 않게 앞쪽(4번째)으로
-  G.spawnT = 0.5; G.elitesLeft = eliteCount();
-  const th = P.theme; if (th.id !== 'mixed') G.texts.push({ x: 640, y: 200, msg: '「' + th.name + '」', color: '#ffcf9a', t: 2.2 });
+  G.spawnT = 1.2; G.elitesLeft = eliteCount();   // TRANS: 첫 용사는 흑백 필름이 끝난 뒤
+  const th = P.theme; if (th.id !== 'mixed') G.later.push({ t: 1.0, fn: () => G.texts.push({ x: 640, y: 200, msg: '「' + th.name + '」', color: '#ffcf9a', t: 2.2 }) });
   G.cameos = []; G.camDone = {}; G.fog = null; G.filmT = 1.2; sfx('reel_flicker');
-  playVoice(((G.week || 1) % 2 === 0 ? 'narb_day' : 'nar_day') + G.day, { force: true });   // QA2: 짝수 주는 다른 나레이션 (같은 말 반복 방지)
-  sfx('day_start');
-  toast('☀ ' + G.day + '일째 낮 — 용사들이 쳐들어온다!', 2.5);
-  G.lordBubble = { text: G.day === 7 ? '마지막 아침이다… 버텨라, 내 던전!' : '온다… 다들 제자리로!', t: 3 };
+  sfx('day_start'); fxTrauma(0.15);   // TRANS: 누른 프레임엔 소리·흔들림만, 나머지는 계단식
+  { const dd = G.day, wv = G.week || 1; G.later.push({ t: 0.6, fn: () => playVoice((wv % 2 === 0 ? 'narb_day' : 'nar_day') + dd, { force: true }) });   // QA2: 짝수 주는 다른 나레이션
+    G.later.push({ t: 0.9, fn: () => { if (!(typeof cardShown === 'function' && cardShown())) toast('☀ ' + dd + '일째 낮 — 용사들이 쳐들어온다!', 2.5); } });
+    G.lordBubble = null; G.later.push({ t: 2.4, fn: () => { G.lordBubble = { text: dd === 7 ? '마지막 아침이다… 버텨라, 내 던전!' : '온다… 다들 제자리로!', t: 3 }; } }); }
 }
 function startNight() {
   G.day++;
@@ -42,10 +42,10 @@ function startNight() {
   buildCreep();
   if (DATA.horror.on && [3, 5, 7].includes(G.day)) G.glimpseT = -4.5;   /* QA4: 흑백·토스트와 겹치지 않게 늦게 */
   G.slots.forEach(s => { const u = s.unit; if (u && u.maxHp) { u.hp = u.maxHp; u.dead = false; u.revived = false; } });
-  G.crossAt = 0.35;   // 밤이 열리고 잠깐 뒤에 갈림길
+  G.crossAt = 1.8;   // TRANS: 수입 알림을 읽은 뒤에 갈림길 (0.35 → 1.8)
   G.shots = [];
   sfx('night_start');
-  toast('🌙 ' + (G.day - 1) + '일째 버팀! 수입 +' + (inc + interest) + 'G' + (G.perfectB ? ' · 완벽한 방어 +' + G.perfectB + '점' : ''), 3.4); G.perfectB = 0;
+  { const msg = '🌙 ' + (G.day - 1) + '일째 버팀! 수입 +' + (inc + interest) + 'G' + (G.perfectB ? ' · 완벽한 방어 +' + G.perfectB + '점' : ''); G.later = [{ t: 0.6, fn: () => toast(msg, 3.0) }]; } G.perfectB = 0;   // TRANS: 밤의 주인이 먼저 깨어나고(횃불), 수입은 그 뒤
   G.lordBubble = null; G.lordBubbleLater = { text: pick(DATA.lines.lordNight), t: 4 };   // AAA-c2 #3: 말풍선은 3초 뒤
   if (G.prisoners.length) { G.lordBubbleLater = { text: pick(DATA.lines.lordLecture), t: 4 }; G.lectureT = 7; }
   if (DATA.horror.on && G.day === 5) G.lordBubbleLater = { text: DATA.lines.lordSpiral, t: 4 };
@@ -58,7 +58,7 @@ function spawnHero(type) {
   if (Math.random() < (d.boss ? 1 : 0.45)) h.bubble = { text: pick(DATA.lines[type]), t: 2.5 };
   if (d.dodge) h.dodge = d.dodge;
   G.heroes.push(h); if (!d.boss) maybeElite(h);
-  if (d.boss) { fxTrauma(0.6, true); fxZoom(1.12, 240, 300, 0.9); G.bossIntro = { t: 2.2, h, wait: true }; G.freeze = 1.0; toast('⚔ 「새벽의 용사」 등장!', 3); G.lordBubble = { text: '…저건 좀 크잖아. 아, 아니, 기다리고 있었다!', t: 3.5 }; }
+  if (d.boss) { fxTrauma(0.2);   /* TRANS ★: 쿵은 1층에 들어설 때 한 번만 */ G.bossIntro = { t: 2.2, h, wait: true }; G.freeze = 1.0; toast('⚔ 「새벽의 용사」 등장!', 3); G.lordBubble = { text: '…저건 좀 크잖아. 아, 아니, 기다리고 있었다!', t: 3.5 }; }
 }
 
 // ---------- 갱신 ----------
@@ -170,6 +170,7 @@ function update(dt) {
   SFX_POS = null;
   updateGore(dt);
   G.time += dt;
+  if (G.later && G.later.length) { for (const L of G.later) L.t -= dt; const due = G.later.filter(L => L.t <= 0); G.later = G.later.filter(L => L.t > 0); for (const L of due) try { L.fn(); } catch (e) {} }   // TRANS: 전환 정보를 계단식으로
   if (G.toast && !(typeof cardShown === 'function' && cardShown())) { G.toast.t -= dt; if (G.toast.t <= 0) G.toast = null; }
   if (G.startLock > 0) G.startLock -= dt;
   if (G.lordBubbleIn > 0) { G.lordBubbleIn -= dt; if (G.lordBubbleIn <= 0 && G.lordBubbleLater) { G.lordBubble = G.lordBubbleLater; G.lordBubbleLater = null; } }
@@ -216,7 +217,7 @@ function update(dt) {
 
   if (G.phase === 'day' && G.screen === 'play') { G.dayClock = (G.dayClock || 0) + dt;
     if (G.dayClock >= bellAt() - 10 && !G.bellWarn) { G.bellWarn = true; toast('🔔 10초 뒤 새벽 종 — 남은 용사들이 달려온다! 발구르기를 아껴 뒀다면 지금', 3.2); G.lordBubble = { text: '…저 종은 누가 단 거야?', t: 10 }; sfx('click'); }   // QA7: 경고 없는 종은 불공평
-    if (G.dayClock >= bellAt() && !G.bellRung) { G.bellRung = true; toast('🔔 새벽 종 — 남은 용사들이 왕좌로 달린다!', 2.6); sfx('cage_slam'); fxTrauma(0.2); }   // QA6: 2~3주차 샌 용사 0명 → 늘어진 낮을 끝내는 압박
+    if (G.dayClock >= bellAt() && !G.bellRung) { G.bellRung = true; toast('🔔 새벽 종 — 남은 용사들이 왕좌로 달린다!', 2.6); sfx('cage_slam'); fxTrauma(0.45); fxGlobal(3); }   /* TRANS: 종이 몸으로 느껴지게 */   // QA6: 2~3주차 샌 용사 0명 → 늘어진 낮을 끝내는 압박
   }
   updateCameos(dt);
   updateHeroes(dt);
@@ -302,9 +303,11 @@ function update(dt) {
   // 승패
   // 새벽의 용사가 왕좌에 닿으면 HP와 상관없이 패배
   if (G.bossReached || G.lordHp <= 0) { endGame('defeat', G.bossReached ? 'boss' : 'hp'); return; }
-  if (!G.spawnList.length && !G.heroes.length) {
-    if (G.day >= DATA.days) weekClear();   // 사용자 D-41: 7일씩 계속 반복
-    else { addScore(50); startNight(); }
+  if (!G.spawnList.length && !G.heroes.length) {   // TRANS(협의체) ★: 마지막 처치의 여운 — 바로 넘기지 않고 보통 0.9초, 보스 날 1.6초
+    if (G.endHold == null) { G.endHold = G.day >= DATA.days ? 1.6 : 0.9; G.slowF = Math.max(G.slowF || 0, 18); if (G.day < DATA.days) G.texts.push({ x: 640, y: 230, msg: '— 낮을 버텼다 —', color: '#ffd36b', t: 1.3 }); }
+    G.endHold -= dt;
+    if (G.endHold <= 0) { G.endHold = null; if (G.day >= DATA.days) weekClear();   // 사용자 D-41: 7일씩 계속 반복
+      else { addScore(50); startNight(); } }
   }
 }
 

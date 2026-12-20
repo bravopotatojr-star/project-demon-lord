@@ -40,7 +40,7 @@ function weekClear() {
   for (const id of ['stun', 'captor', 'harvest']) if ((G.boonsTaken || []).includes(id) || (typeof localStorage !== 'undefined' && boonLocked(id))) pool.splice(pool.findIndex(b => b.id === id), 1);   // 규칙 축복은 한 번씩만, 유산으로 해금
   while (G.boonOpts.length < (G.boonCards || 3)) G.boonOpts.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
   if (G.lordHp <= (G.up ? G.up.lordMax : DATA.lordHp) / 2 && !G.boonOpts.some(b => b.id === 'lord')) G.boonOpts[0] = BOONS[0];   // FUN-c1 #6: HP 절반 이하면 회복 카드를 꼭
-  G.boonSel = 0; G.screen = 'boon'; G.endLock = 1.0;
+  G.boonSel = 0; G.screen = 'boon'; G.endLock = 1.6;   // TRANS: 카드가 다 뜬 뒤에 고를 수 있다
   playVoice('nar_victory', { force: true }); sfx('victory');
   G.lordBubble = { text: G.week + '주를 버텼다! 더 강해져 주마…', t: 5 };
   G.heroes.forEach(h => { h.moving = false; });
@@ -58,7 +58,11 @@ function pickBoon(i) {
   toast('⚔ ' + G.week + '주차 — 적이 변했다: 「' + a.name + '」 ' + a.desc + (G.weekHeal ? '  ·  마왕 HP +' + G.weekHeal : ''), 4.5); G.weekHeal = 0;
 }
 function boonRects() { const n = G.boonOpts ? G.boonOpts.length : 3, w = n > 3 ? 230 : 260, gap = n > 3 ? 250 : 290, wk = G.choiceKind !== 'cross'; return Array.from({ length: n }, (_, i) => ({ x: 640 - (gap * (n - 1) + w) / 2 + i * gap, y: wk ? 448 : 300, w, h: wk ? 190 : 220 })); }   // mise-c3 #9: 주 클리어는 카드를 내려 마왕이 보이게
-function drawBoon() {
+function drawBoon() {   // TRANS ★: 주 클리어는 막 → 제목 → 카드 순서로 0.6초에 걸쳐 (갈림길도 짧게)
+  G.weekClearT = (G.weekClearT || 0) + (G.realDt || 1 / 60); const k = Math.min(1, G.weekClearT / (G.choiceKind === 'cross' ? 0.35 : 0.6)), e = 1 - (1 - k) * (1 - k);
+  ctx.save(); ctx.globalAlpha = e; ctx.translate(0, (1 - e) * 24); drawBoon0(); ctx.restore();
+}
+function drawBoon0() {
   ctx.fillStyle = 'rgba(0,0,0,0.74)'; ctx.fillRect(0, 0, W, H);
   if (G.choiceKind !== 'cross' && IMG.ui_end_week && IMG.ui_end_week.ok) { ctx.globalAlpha = 0.85; ctx.drawImage(IMG.ui_end_week, 0, -60, W, H + 60); ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 90, W, 160); }   /* mise-c1v: 마왕이 카드에 가리지 않게 올림 */   // mise-c1 #2: 주 클리어엔 달밤의 마왕
   if (G.choiceKind === 'cross') { ctx.textAlign = 'center'; ctx.font = 'bold 46px ' + FONT; ctx.fillStyle = '#c8b0ff'; ctx.shadowColor = '#6040c0'; ctx.shadowBlur = 20; ctx.fillText('밤의 갈림길', 640, 190); ctx.shadowBlur = 0;
@@ -145,7 +149,7 @@ function maybeCrossroads() {
   if (G.crossWk !== G.week) { G.crossWk = G.week; G.crossUsed = []; }
   let pool = CROSS.filter(c => !G.crossUsed.includes(c.name) && !(c.name === '검은 미사' && G.lordHp >= (G.up ? G.up.lordMax : DATA.lordHp) * 0.8) && !(/굴착|매수/.test(c.name) && G.gold < 120));   /* fun-c2 #6 */ if (pool.length < 3) pool = CROSS.slice(); G.boonOpts = [];   // QA7: 한 주에 같은 갈림길 두 번 금지
   while (G.boonOpts.length < 3) G.boonOpts.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-  G.boonSel = 0; G.choiceKind = 'cross'; G.screen = 'boon'; G.endLock = 1.3;   /* QA7v: 설치 클릭이 카드를 집던 것 */ sfx('organ_sting');
+  G.boonSel = 0; G.choiceKind = 'cross'; G.screen = 'boon'; G.weekClearT = 0; G.endLock = 1.3;   /* QA7v: 설치 클릭이 카드를 집던 것 */ sfx('organ_sting');
 }
 
 // 패배 원인 한 줄 (V2R2 게임감독 2순위): 오늘 왕좌에 닿은 용사들
