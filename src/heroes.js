@@ -79,8 +79,8 @@ function heroReachThrone(h, d) {
   if (d.boss && (G.week || 1) >= 2) G.bossReached = true;   // AAA-c1v: 1주차 보스는 즉사 대신 HP −8 (탱커 조합 3판 모두 1주차에 졌다)
   if (d.boss && (G.week || 1) < 2) { G.lordHp -= 8; G.lordHit = 0.8; fxTrauma(0.8, true); sfx('impact_low'); floatText(1160, 410, '-8', '#ff4040'); G.lordBubble = { text: '크윽… 이번만 봐주마!', t: 3 }; return; }
   if (d.steal && G.gold > 0) { const st = Math.min(G.gold, d.steal); G.gold -= st; floatText(1080, 400, '도둑맞았다! -' + st + 'G', '#ffd36b'); }
-  const dmg = h.rush ? Math.max(0, Math.min(Math.ceil(d.power / 2), 5 - (G.bellDmg || 0))) : d.power;   // 사용자: 종 뒤 달려온 용사도 제대로 깎는다 (공격력 절반·올림, 하루 최대 5) if (h.rush) G.bellDmg = (G.bellDmg || 0) + dmg;   // AAA-c1 #1: 종 피해는 하루 최대 3 (7일째 절벽 없애기)
-  G.lordHp -= dmg; if (G.lordHp <= 0 && !G.killer) G.killer = h.type; G.lordHit = dmg ? 0.5 : 0.15;   // QA7: 종 뒤 달려든 용사는 1씩 (7일째 20→3 사고 막기) fxGlobal(4); fxTrauma(0.45, true); sfx('impact_low');
+  const dmg = h.rush ? Math.max(0, Math.min(Math.ceil(d.power / 2), 5 - (G.bellDmg || 0))) : d.power;   /* 사용자: 종 뒤 달려온 용사도 제대로 깎는다 (공격력 절반·올림, 하루 최대 5) */ if (h.rush) G.bellDmg = (G.bellDmg || 0) + dmg;   // AAA-c1 #1: 종 피해는 하루 최대 3 (7일째 절벽 없애기)
+  G.lordHp -= dmg; if (G.lordHp <= 0 && !G.killer) G.killer = h.type; G.lordHit = dmg ? 0.5 : 0.15;   /* QA7 */ fxGlobal(4); fxTrauma(0.45, true); sfx('impact_low');
   sfx('lord_hurt'); if (G.lordHp <= 5 && !G.throneSaid) { G.throneSaid = true; playVoice('nar_throne', { force: true }); } burst(1150, 520, '#ff5050', 24, 200);
   floatText(1160, 440, dmg ? '-' + dmg : '종 피해 한도', dmg ? '#ff6060' : '#d8c8a0');
   G.lordBubble = { text: pick(DATA.lines.lordHurt), t: 2 };

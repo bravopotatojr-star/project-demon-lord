@@ -276,7 +276,7 @@ function drawSlots() {
     if (!s.unit && night) {
       const ok = item.slot === s.kind;
       ctx.save();
-      ctx.strokeStyle = ok ? 'rgba(220,180,255,0.55)' : s.kind === 'wall' ? 'rgba(200,190,255,0.42)' : 'rgba(255,255,255,0.22)';   // QA2: 벽 칸은 늘 보이게 ctx.setLineDash([5, 5]); ctx.lineWidth = 2;
+      ctx.strokeStyle = ok ? 'rgba(220,180,255,0.55)' : s.kind === 'wall' ? 'rgba(200,190,255,0.42)' : 'rgba(255,255,255,0.22)';   /* QA2: 벽 칸은 늘 보이게 (점선은 오래전부터 꺼져 있었고 지금 모습이 기준) */
       if (s.kind === 'wall') { const ss = ctx.strokeStyle, ld = ctx.getLineDash(); ctx.save(); ctx.setLineDash([]); ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(s.x, s.y, 22, 0, 7); ctx.stroke(); ctx.restore(); ctx.strokeStyle = ss; ctx.setLineDash(ld); ctx.beginPath(); ctx.arc(s.x, s.y, 22, 0, 7); ctx.stroke(); }   /* 검수: 장막 위에서도 칸이 읽히게 밑선 */
       else { ctx.setLineDash([]); ctx.strokeStyle = ok ? 'rgba(230,190,140,0.7)' : 'rgba(230,190,140,0.45)'; const x0 = s.x - 44, y0 = s.y - 64, x1 = s.x + 44, y1 = s.y - 2, L = 12; ctx.beginPath(); for (const [cx, cy, dx, dy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) { ctx.moveTo(cx + dx * L, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + dy * L); } ctx.stroke(); }   // mise-c2 #7: 보라 격자 대신 모서리
       ctx.restore();
@@ -787,7 +787,7 @@ function drawHeroes() {
     // 관절 실루엣이 있으면 그걸로 (D-36: 몸 전체 기울이기 없음. 미침·흡혈 같은 특수 상태만 통째로 움직임)
     const special = !!(h.mad || ds);
     { const tg = h.dir < 0 ? -1 : 1; if (h.faceS == null) h.faceS = tg; const st = (G.realDt || 1 / 60) * 15 * Math.max(1, Math.min(2, G.speed || 1)); h.faceS = Math.abs(tg - h.faceS) <= st ? tg : h.faceS + Math.sign(tg - h.faceS) * st; }   // FABLE r3 게임감독: 돌아서기는 8프레임 (뒤집기 대신 몸을 돌린다)
-    const turnK = Math.max(0.3, Math.abs(h.faceS)), flipF = h.faceS < 0;   // FABLE r4: 접힌 뒤에 뒤집는다 if (turnK < 1) { ctx.save(); ctx.translate(bx + swing, 0); ctx.scale(turnK, 1); ctx.translate(-(bx + swing), 0); }
+    const turnK = Math.max(0.3, Math.abs(h.faceS)), flipF = h.faceS < 0;   /* FABLE r4: 접힌 뒤에 뒤집는다 */ if (turnK < 1) { ctx.save(); ctx.translate(bx + swing, 0); ctx.scale(turnK, 1); ctx.translate(-(bx + swing), 0); }
     if (!drawHeroRig(h, d, bx + swing, by - jump - (h.slipT > 0 ? 8 * Math.sin(Math.PI * Math.min(1, h.slipT / 2.2)) : 0), flipF, walking, { light: h.floor >= 0 ? lightAt(bx, h.floor) : null, flash: h.hurt > 0 ? 0.7 * Math.pow(Math.min(1, h.hurt / 0.12), 2) : 0, alpha: fade * (h.slipT > 0 ? 0.8 : 1), rot: special ? rot : 0, squash: special ? sq : 1, sx: pinch }))
     drawSprite(h.type, bx + swing, by - bob - jump, d.h, flipF, { light: h.floor >= 0 ? lightAt(bx, h.floor) : null, flash: h.hurt > 0 ? 0.7 : 0, eye: '#e0f0ff', alpha: fade, rot, squash: sq, sx: pinch, stride: wb > 0.5 ? Math.sin(ph) * wb : 0, cycle: wb > 0.5 ? beat : null });
     if (turnK < 1) ctx.restore();
