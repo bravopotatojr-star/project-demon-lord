@@ -149,10 +149,30 @@ function torchOut(x, f) {   // mise-c3 #5: 패배 — 왕좌에서 먼 횃불부
 }
 function torchIn(x, f) { torchOut(x, f); const i = TORCH_ORDER.length - 1 - TORCH_ORDER.findIndex(o => o.k === f + ':' + x); return Math.max(0.15, Math.min(1, ((G.nightT || 0) - i * 0.08) / 0.15)); }
 // 성능(사용자: 아름다움은 그대로): 큰 배경 그림을 매 프레임 줄여 그리지 않고, 지금 화면 배율로 한 번 고품질로 줄여 둔다 (픽셀 1:1)
+const FIT_SEEN = [];
+function fitPrewarm() {   // 낮 배율(×1.08) 배경을 밤 동안 한 프레임에 한 장씩 미리 만든다 (첫 낮이 시작될 때 큰 그림 9장을 한꺼번에 만들던 끊김)
+  if (G.phase !== 'night' || G.screen !== 'play' || (G.nightT || 0) < 1.5 || VIEW.fill) return;
+  for (const im of FIT_SEEN) { const F = im.__fit2; if (F && F[1] && F[1].res === RES) continue; ctx.save(); ctx.setTransform(RES * 1.08, 0, 0, RES * 1.08, 0, 0); const r = fitImg(im, im.__fitWH[0], im.__fitWH[1]); ctx.restore(); if (r !== im) return; }
+}
+/* 가벼운 모드: 배경 전체(하늘·층·빛)를 따로 구워 초당 15번만 다시 그리고, 그 사이 프레임은 한 장으로 붙인다. 전환·피격·엿보기처럼 매 프레임 바뀌는 순간에는 그대로 그린다 */
+const LB = { w: null, f: null };
+function liteDrop() { for (const k of ['w', 'f']) if (LB[k]) { LB[k].c.width = 0; LB[k].c.height = 0; LB[k] = null; } }
+function liteLayer(k, S, every, clear, fn) {
+  const w = Math.ceil(W * S), h = Math.ceil(H * S), now = performance.now(); let L = LB[k];
+  if (!L || L.c.width !== w || L.c.height !== h) { if (L) { L.c.width = 0; L.c.height = 0; } const c = document.createElement('canvas'); c.width = w; c.height = h; L = LB[k] = { c, x: c.getContext('2d'), t: -1e9, key: '' }; }
+  const key = G.phase + '|' + G.day + '|' + G.screen;
+  if (now - L.t >= every || L.key !== key) { L.t = now; L.key = key; const main = ctx; ctx = L.x; try { ctx.setTransform(S, 0, 0, S, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; if (clear) ctx.clearRect(0, 0, W, H); fn(); } finally { ctx = main; } }
+  ctx.drawImage(L.c, 0, 0, w / S, h / S);
+}
+function liteBusy() {
+  return LB.moved || G.screen !== 'play' || G.phaseT < 1 || G.lordHit > 0 || G.glimpseT != null || G.gutter || G.hush != null || (G.phase === 'night' && (G.nightT || 0) < 1.6) || (G.nightOdd && G.phase === 'night' && Math.abs((G.nightT || 0) - G.nightOdd.at - 0.45) < 0.6) || (G.dawnAmb != null && AMB() - G.dawnAmb < 1.2);
+}
+function drawWorldL() { { const k = camK(); LB.moved = LB.k !== k; LB.k = k; } if (!LITE || liteBusy()) return drawWorld(); liteLayer('w', RES * camK(), 66, false, drawWorld); }
+function drawWorldFrontL() { if ((!LITE && G.touch) || G.screen !== 'play' || LB.moved) return drawWorldFront();   /* 틀·가장자리 어둠은 거의 안 변하니 PC 일반 모드에서도 한 장으로 (폰 일반 모드는 메모리를 아껴 그대로) */ liteLayer('f', RES * camK(), 400, true, drawWorldFront); }
 function fitImg(im, w, h) {   // 화면 확대(처치 줌·상점 내려가기) 중에는 새로 만들지 않는다: 밤 배율(RES)과 낮 배율(RES×1.08) 두 장만 두고, 그 사이는 있는 것을 쓴다 (전엔 줌 0.8초 동안 135번 다시 만들어 화면이 깨졌다)
   if (!im || !im.width || typeof document === 'undefined') return im;
   const s = ctx.getTransform().a, s2 = RES * 1.08, slot = Math.abs(s - RES) < 0.004 ? 0 : Math.abs(s - s2) < 0.004 ? 1 : -1;
-  const F = im.__fit2 || (im.__fit2 = [null, null]);
+  const F = im.__fit2 || (im.__fit2 = [null, null]); if (!im.__fitWH) { im.__fitWH = [w, h]; FIT_SEEN.push(im); }
   for (let i = 0; i < 2; i++) if (F[i] && F[i].res !== RES) { F[i].width = 0; F[i].height = 0; F[i] = null; }   // 해상도가 바뀌면 버린다 (아이폰 메모리)
   if (slot < 0) return F[1] || F[0] || im;
   if (F[slot]) return F[slot];
@@ -1102,8 +1122,8 @@ function renderMain() {
   { const k = camK(); if (k !== 1) { ctx.translate(640, 0); ctx.scale(k, k); ctx.translate(-640, 0); } }
   if (G.zoomFx) { const z = G.zoomFx, u = z.t / z.dur, k = 1 + (z.k - 1) * (u < 0.12 ? u / 0.12 : (1 - (u - 0.12) / 0.88) ** 2); ctx.translate(z.x, z.y); ctx.scale(k, k); ctx.translate(-z.x, -z.y); }
   const tr = Math.pow(G.trauma || 0, 1.5); if (tr > 0) ctx.translate((Math.random() * 2 - 1) * 20 * tr, (Math.random() * 2 - 1) * 20 * tr);   // FABLE r3 손맛: 처치 흔들림이 2px 아래로 안 보이던 것 (14·tr² → 20·tr^1.5)
-  if (G.screen === 'title') { drawTitle(); ctx.restore(); if (typeof drawLangBtn === 'function') drawLangBtn(); drawRecBtn(); if (G.recOpen) drawRecords(); if (typeof drawTouchOverlay === 'function') drawTouchOverlay(); return; }
-  drawWorld(); drawGoreBack(); drawMeltPools(); drawEyes(); drawSlots(); drawCage(); drawLord(); drawFeed(); drawCaptures(); drawBossIntro(); drawHeroes(); drawHeroFx(); drawPossessFx(); drawKillMarks(); drawCoachWorld(); drawLordBubble(); drawCameos(); drawGoreFront(); drawGlimpse(); drawShots(); drawWorldFront();
+  if (G.screen === 'title') { drawTitle(); ctx.restore(); if (typeof drawLangBtn === 'function') drawLangBtn(); drawRecBtn(); if (!G.recOpen) drawLiteBtn(LITE_BTN); if (G.recOpen) drawRecords(); if (typeof drawTouchOverlay === 'function') drawTouchOverlay(); return; }
+  drawWorldL(); fitPrewarm(); if (typeof rigPrewarm === 'function') rigPrewarm(); drawGoreBack(); drawMeltPools(); drawEyes(); drawSlots(); drawCage(); drawLord(); drawFeed(); drawCaptures(); drawBossIntro(); drawHeroes(); drawHeroFx(); drawPossessFx(); drawKillMarks(); drawCoachWorld(); drawLordBubble(); drawCameos(); drawGoreFront(); drawGlimpse(); drawShots(); drawWorldFrontL();
   ctx.restore();
   if (VIEW.fill) {   // 레이아웃: 위 묶음(y<300)과 아래 독(y≥560)을 따로 안전 영역에 그린다
     ctx.save(); hudTop(); ctx.beginPath(); ctx.rect(-80, 0, W + 160, 300); ctx.clip(); HUD_PASS = 0; drawHud(); if (G.screen !== 'boon') drawCard(); ctx.restore();
@@ -1111,7 +1131,7 @@ function renderMain() {
     if (G.screen !== 'boon') drawSubtitle();
   } else { drawHud();
   if (G.screen !== 'boon') { drawCard(); drawSubtitle(); } }   // V2R2: 카드 화면 위로 자막이 겹치지 않게
-  if (G.paused && G.phase === 'day') { ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(0, 40, W, 578); ctx.fillStyle = '#fff'; ctx.font = 'bold 40px ' + FONT; ctx.textAlign = 'center'; ctx.fillText(G.touch ? '⏸ 일시정지' : '⏸ 일시정지 (P / Space)', 640, VIEW.fill ? (VIEW.T + H - VIEW.B) / 2 : 340); }
+  if (G.paused && G.phase === 'day') { ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(0, 40, W, 578); ctx.fillStyle = '#fff'; ctx.font = 'bold 40px ' + FONT; ctx.textAlign = 'center'; ctx.fillText(G.touch ? '⏸ 일시정지' : '⏸ 일시정지 (P / Space)', 640, VIEW.fill ? (VIEW.T + H - VIEW.B) / 2 : 340); drawLiteBtn(litePauseRect()); }
   drawFilm();
   if (G.whiteF > 0) { const k = Math.min(1, G.whiteF / 6); const fx = G.bossKillAt ? G.bossKillAt.x : 640, fy2 = G.bossKillAt ? G.bossKillAt.y : 360; const g = ctx.createRadialGradient(fx, fy2, 40, fx, fy2, 760); g.addColorStop(0, 'rgba(255,248,225,' + 0.55 * k + ')'); g.addColorStop(1, 'rgba(255,230,190,' + 0.12 * k + ')'); ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = g; ctx.fillRect(0, SKY_H, W, 618 - SKY_H); ctx.restore(); }   // QA: HUD까지 덮는 70% 흰 판 대신 세상에만 퍼지는 빛
   if (G.screen === 'victory' || G.screen === 'defeat') drawEnd();

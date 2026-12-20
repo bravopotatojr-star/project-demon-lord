@@ -91,6 +91,7 @@ function touchUI() {   // final2 #4: 폰 채우기 모드면 누르는 판을 �
   Object.assign(UI.stompBtn, f ? { x: 1094, y: 628, w: 90, h: 84 } : { x: 1108, y: 628, w: 84, h: 84 });
   Object.assign(UI.speedBtn, f ? { x: 1188, y: 628, w: 80, h: 84 } : { x: 1206, y: 628, w: 62, h: 84 });
   if (typeof LANG_BTN !== 'undefined') Object.assign(LANG_BTN, f ? { x: 1016, y: 548, w: 200, h: 60 } : { x: 1080, y: 672, w: 184, h: 36 });   // final2 #15 · FABLE r3: 기록 버튼 위로
+  if (typeof LITE_BTN !== 'undefined') Object.assign(LITE_BTN, f ? { x: 808, y: 606, w: 200, h: 60 } : { x: 688, y: 672, w: 184, h: 36 });
   if (typeof REC_BTN !== 'undefined') Object.assign(REC_BTN, f ? { x: 1016, y: 606, w: 200, h: 60 } : { x: 884, y: 672, w: 184, h: 36 });
 }   // fun-c1v #7: 해설 카드(x250~1030) 밑에 깔리지 않게 오른쪽으로
 function canHurry() { return G.screen === 'play' && G.phase === 'day' && !G.hurry && G.spawnList.length >= 1 && !G.bellWarn && G.time - (G.dayStartT || 0) > 2; }

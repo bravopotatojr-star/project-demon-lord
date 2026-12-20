@@ -58,6 +58,7 @@ function touchTap(x, y) {
       else { G.boonSel = i; G.touchPick = i; sfx('click'); toast('한 번 더 누르면 이 카드를 골라요', 1.4); } });
     return;
   }
+  if (liteClick(x, y)) return;
   if (G.screen === 'title' && G.recOpen) { recClick(x, y); return; }
   if (G.screen === 'title' && inRect(x, y, REC_BTN)) { toggleRecords(true); return; }
   if (G.screen === 'title' && (G.titleT || 0) >= 3 && ckptGet() && inRect(x, y, CONT_BTN)) { ckptLoad(); return; }

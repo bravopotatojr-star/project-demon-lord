@@ -75,12 +75,24 @@ function recWD(r) { return I18N.lang === 'ko' ? r.week + '주차 ' + r.day + '�
 function recHero(t) { return t && DATA.heroes[t] ? DATA.heroes[t].name : '?'; }
 function recWhy(r, short) { if (r.reason === 'boss') return short ? '새벽의 용사' : '「새벽의 용사」가 왕좌에 닿음'; return short ? (r.killer ? recHero(r.killer) : 'HP 0') : 'HP 0 — 마지막 일격: ' + (r.killer ? recHero(r.killer) : '?'); }
 function recKills(r) { return '엘리트 ' + r.elite + ' · 보스 ' + r.boss + ' · 포로 ' + r.cap + ' · 해골 ' + r.risen; }
-const REC_BTN = { x: 884, y: 672, w: 184, h: 36 }; if (typeof touchUI === 'function') try { touchUI(); } catch (e) {}   // FABLE r4 미술: touchUI가 REC_BTN보다 먼저 불려 폰 기록 버튼이 PC 자리에 남던 것
+const LITE_BTN = { x: 688, y: 672, w: 184, h: 36 }; const REC_BTN = { x: 884, y: 672, w: 184, h: 36 }; if (typeof touchUI === 'function') try { touchUI(); } catch (e) {}   // FABLE r4 미술: touchUI가 REC_BTN보다 먼저 불려 폰 기록 버튼이 PC 자리에 남던 것
 const REC_PANEL = { x: 150, y: 62, w: 980, h: 600 };
 function recRow(i) { return { x: 176, y: 150 + i * 44, w: 928, h: 40 }; }
 function toggleRecords(on) { G.recOpen = on === undefined ? !G.recOpen : on; G.recSel = 0; if (typeof sfx === 'function') sfx('click'); }
 function recMove(d) { const n = loadRuns().length; if (n) { G.recSel = ((G.recSel || 0) + d + n) % n; sfx('click'); } }
 function recClick(x, y) { const n = loadRuns().length; for (let i = 0; i < n; i++) if (inRect(x, y, recRow(i))) { G.recSel = i; sfx('click'); return; } if (!inRect(x, y, REC_PANEL)) toggleRecords(false); }
+function litePauseRect() { return { x: 500, y: (VIEW.fill ? (VIEW.T + H - VIEW.B) / 2 : 340) + 28, w: 280, h: G.touch ? 56 : 40 }; }
+function drawLiteBtn(B) {   // 사용자: 저사양 기기용 가벼운 모드 (타이틀 · 일시정지 화면)
+  ctx.save(); ctx.fillStyle = 'rgba(10,6,18,0.75)'; roundRect(B.x, B.y, B.w, B.h, 10); ctx.fill();
+  ctx.strokeStyle = LITE ? 'rgba(170,255,175,0.75)' : 'rgba(255,210,140,0.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = LITE ? '#c8ffcc' : '#ffe2a0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 17px ' + FONT;
+  const lb = tr(LITE ? '가벼운 모드 켬' : '가벼운 모드 끔'), tw = ctx.measureText(lb).width, k = Math.min(1, (B.w - 16) / tw);
+  ctx.translate(B.x + B.w / 2, B.y + B.h / 2 + 1); ctx.scale(k, 1); ctx.fillText(lb, 0, 0); ctx.restore();
+}
+function liteClick(x, y) {
+  const hit = (G.screen === 'title' && !G.recOpen && inRect(x, y, LITE_BTN)) || (G.screen === 'play' && G.paused && G.phase === 'day' && inRect(x, y, litePauseRect()));
+  if (!hit) return false; setLite(!LITE, true); sfx('click'); return true;
+}
 function drawRecBtn() {
   const B = REC_BTN; ctx.save(); ctx.fillStyle = 'rgba(10,6,18,0.75)'; roundRect(B.x, B.y, B.w, B.h, 10); ctx.fill();
   ctx.strokeStyle = 'rgba(255,210,140,0.6)'; ctx.lineWidth = 1.5; ctx.stroke();

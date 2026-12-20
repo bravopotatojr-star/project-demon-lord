@@ -126,6 +126,7 @@ cv.addEventListener('mousedown', e => {
   if (typeof TOUCH !== 'undefined' && performance.now() - TOUCH.lastT < 900) return;   // 터치 뒤에 따라오는 가짜 마우스 클릭은 무시
   const { x, y } = toCanvas(e);
   if (G.screen === 'boon') { boonRects().forEach((r, i) => { if (inRect(x, y, r)) { G.boonSel = i; pickBoon(i); } }); return; }
+  if (liteClick(x, y)) return;
   if (G.screen === 'title' && G.recOpen) { recClick(x, y); return; }
   if (G.screen === 'title' && inRect(x, y, REC_BTN)) { toggleRecords(true); return; }
   if (G.screen === 'title' && (G.titleT || 0) >= 3 && ckptGet() && inRect(x, y, CONT_BTN)) { ckptLoad(); return; }

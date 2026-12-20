@@ -3,7 +3,7 @@
 // Project Demon Lord — 메인 게임
 const W = 1280, H = 720;
 const cv = document.getElementById('game');
-const ctx = cv.getContext('2d');
+let ctx = cv.getContext('2d');   // 가벼운 모드가 배경을 따로 구울 때 잠깐 바꿔 끼운다
 const FONT = '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Hiragino Sans","Yu Gothic","Meiryo","Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif';   // D-54: 일본어·중국어 글꼴도
 window.__lastError = null;
 window.addEventListener('error', e => { window.__lastError = String(e.message || e); });
@@ -14,9 +14,19 @@ window.addEventListener('error', e => { window.__lastError = String(e.message ||
 const VIEW = { fill: false, s: 1, T: 0, B: 0, k: 1 };
 // 사용자: 해상도 — 보이는 크기 × 화면 밀도로 그린다 (QHD 2560 폭까지). 게임 좌표는 그대로 1280×720, 프레임 시작에 RES 배로 늘린다.
 let RES = 1, RES_CAP = 2560 / 1280;   // 성능: 동적 해상도 — 기본은 최고 선명도, 실제로 끊기는 기기에서만 조금씩 낮춘다
+/* 가벼운 모드 (저사양 태블릿): 그림은 그대로 두고 덧칠 횟수만 줄인다 — 거의 안 움직이는 배경과 앞 틀을 따로 구워 초당 15번만 다시 그리고, 캔버스는 화면 실제 픽셀 수까지만 */
+let LITE = false, LITE_SET = false;
+try { const v = localStorage.getItem('pdl_lite'); if (v != null) { LITE = v === '1'; LITE_SET = true; } else LITE = /\bSilk\b|\bKF[A-Z]{2,}\b/.test(navigator.userAgent); } catch (e) {}
+if (LITE) RES_CAP = 1;
+function setLite(on, save) {
+  LITE = !!on; if (save) { LITE_SET = true; try { localStorage.setItem('pdl_lite', on ? '1' : '0'); } catch (e) {} }
+  RES_CAP = on ? 1 : 2560 / 1280; DYN.low = false; DYN.slow = 0; DYN.fast = 0; DYN.ema = 16.7; DYN.lite = 0; DYN.t0 = performance.now() - 2500;
+  if (typeof rigPurge === 'function') try { rigPurge(); } catch (e) {}
+  if (typeof liteDrop === 'function') liteDrop(); fitRes();
+}
 function fitRes() {
   const cssW = parseFloat(cv.style && cv.style.width), dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
-  let r = Math.min(2560 / W, RES_CAP, cssW * dpr / W); if (!isFinite(r) || r < 1) r = 1; r = Math.round(r * 100) / 100;
+  let r = Math.min(2560 / W, RES_CAP, cssW * dpr / W); { const lo = LITE ? 0.75 : 1; if (!isFinite(r) || r < lo) r = lo; } r = Math.round(r * 100) / 100;   /* 가벼운 모드: 화면이 1280보다 좁으면 그 픽셀 수만큼만 그린다 */
   const nw = Math.round(W * r), nh = Math.round(H * r);
   if (cv.width !== nw || cv.height !== nh) { cv.width = nw; cv.height = nh; }
   if (RES !== r && typeof rigPurge === 'function') try { rigPurge(); } catch (e) {}
@@ -27,8 +37,9 @@ function dynRes(ms) {   // 프레임 간격(ms)을 보고 1.5초 넘게 42fps �
   if (typeof document !== 'undefined' && document.hidden) return; if (ms > 100 || ms <= 0) return;
   if (!DYN.t0) DYN.t0 = performance.now(); if (performance.now() - DYN.t0 < 4000) return;   // 처음 4초(불러오기)는 안 본다
   DYN.ema += (ms - DYN.ema) * 0.05;
-  if (DYN.ema > 24 && RES > 1.01) { if (++DYN.slow > 90) { if (performance.now() - DYN.upAt < 10000) DYN.need = Math.min(14400, DYN.need * 2); RES_CAP = Math.max(1, RES * 0.85); DYN.low = true; DYN.slow = 0; DYN.fast = 0; DYN.ema = 16.7; fitRes(); } } else DYN.slow = 0;
-  if (DYN.low && DYN.ema < 18.5 && !(typeof G !== 'undefined' && G && G.screen === 'play' && G.phase === 'day')) {   /* 낮 전투 중에는 해상도를 다시 올리지 않는다 (올렸다 내렸다 하며 화면이 출렁이던 것) */ if (++DYN.fast > DYN.need) { DYN.upAt = performance.now(); RES_CAP = Math.min(2560 / 1280, RES_CAP * 1.1); if (RES_CAP >= 2560 / 1280) DYN.low = false; DYN.fast = 0; fitRes(); } } else DYN.fast = 0;
+  if (!LITE && !LITE_SET && RES <= 1.01 && DYN.ema > 30) { if ((DYN.lite = (DYN.lite || 0) + 1) > 240) { setLite(true, false); if (typeof toast === 'function' && G.screen === 'play') toast('가벼운 모드로 바꿨어요', 2.5); } } else DYN.lite = 0;   /* 가장 낮은 해상도에서도 4초 넘게 33fps 아래면 스스로 가벼운 모드로 (직접 고른 적이 있으면 그대로 둔다) */
+  if (DYN.ema > 24 && RES > (LITE ? 0.76 : 1.01)) { if (++DYN.slow > 90) { if (performance.now() - DYN.upAt < 10000) DYN.need = Math.min(14400, DYN.need * 2); RES_CAP = Math.max(LITE ? 0.75 : 1, RES * 0.85); DYN.low = true; DYN.slow = 0; DYN.fast = 0; DYN.ema = 16.7; fitRes(); } } else DYN.slow = 0;
+  if (DYN.low && DYN.ema < 18.5 && !(typeof G !== 'undefined' && G && G.screen === 'play' && G.phase === 'day')) {   /* 낮 전투 중에는 해상도를 다시 올리지 않는다 (올렸다 내렸다 하며 화면이 출렁이던 것) */ if (++DYN.fast > DYN.need) { DYN.upAt = performance.now(); RES_CAP = Math.min(LITE ? 1 : 2560 / 1280, RES_CAP * 1.1); if (RES_CAP >= (LITE ? 1 : 2560 / 1280)) DYN.low = false; DYN.fast = 0; fitRes(); } } else DYN.fast = 0;
 }
 function fit() {
   const sab = (document.getElementById('sab') || {}).offsetHeight || 0;   // 아이폰 홈 막대 여백
@@ -133,6 +144,11 @@ function audInit() {
 }
 // 아이폰 소리 끊김: 잠금·앱 전환·전화·알림 뒤 AudioContext가 'interrupted'/'suspended'로 남는다 → 손이 닿을 때마다, 돌아올 때마다 깨우고
 // 무음 1샘플을 한 번 재생해 iOS 잠금을 푼다. 그래도 안 깨어나면 다음 손길에 다시.
+let AUD_CHK = 0;
+function audWatch() {   // 화면이 멈칫한 뒤 소리가 꺼진 채 남는 것: 2초마다 오디오 상태를 보고 멈춰 있으면 다시 깨운다 (아이폰은 손이 닿아야 깨어나므로 다음 손길에 깨운다)
+  const now = performance.now(); if (now - AUD_CHK < 2000) return; AUD_CHK = now;
+  if (AUD.ac && AUD.ac.state !== 'running' && AUD.ac.state !== 'closed' && !(typeof document !== 'undefined' && document.hidden)) audWake(false);
+}
 function audWake(gesture) {
   const ac = audInit(); if (!ac || ac.state === 'running' || ac.state === 'closed') return;
   try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
@@ -149,7 +165,7 @@ function sfx(n, o) {
   const now = performance.now();
   if (lastPlay[n] && now - lastPlay[n] < (SFX_GAP[n] || 70)) return;   // FABLE r2: 마왕 피격은 0.9초에 한 번 (종을 가리지 않게)
   while (SFX_WIN.length && now - SFX_WIN[0] > 100) SFX_WIN.shift();   // QA3: 100ms에 4개까지 (x4에서 19개 겹치던 것), 중요한 소리는 늘 통과
-  if (!SFX_HI[n] && !SFX_KILL[n] && SFX_WIN.length >= 4) return;   // FABLE r4 소리: 처치음은 제한을 지난다 (1배속에서도 빠지던 것)
+  if (!SFX_HI[n] && !SFX_KILL[n] && SFX_WIN.length >= (LITE ? 3 : 4)) return;   // FABLE r4 소리: 처치음은 제한을 지난다 (1배속에서도 빠지던 것)
   if (n === 'organ_sting' && typeof G !== 'undefined' && G.phase === 'day') { if ((G.orgN || 0) >= 2) return; G.orgN = (G.orgN || 0) + 1; }   // QA5: 하루 5~10번 → 2번
   if (n === 'organ_sting') n = 'impact_low';   /* 사용자: 오르간 소리는 시작할 때(타이틀)만 */
   if (/^(kill_sting|kill_crack|kill_trap|kill_mon|kill_elite|blood_splat|mon_die)$/.test(n) && typeof G !== 'undefined' && G.bossFallAt && now - G.bossFallAt < 500) return;   // 보스 쓰러짐은 혼자 울린다
@@ -166,8 +182,8 @@ function sfx(n, o) {
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.015);
       if (SHORT[n]) { g.gain.setValueAtTime(v, t + len - 0.03); g.gain.linearRampToValueAtTime(0, t + len); }
       let node = src; src.connect(g); node = g;
-      if (P && P.x != null && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-0.6, Math.min(0.6, (P.x - 640) / 640 * 0.6)); g.connect(p); node = p; }
-      const fl = P && P.f != null && P.f >= 0 && AUD.floors[P.f] && !SFX_HI[n] ? AUD.floors[P.f] : null;
+      if (P && P.x != null && ac.createStereoPanner && !LITE) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-0.6, Math.min(0.6, (P.x - 640) / 640 * 0.6)); g.connect(p); node = p; }
+      const fl = P && P.f != null && P.f >= 0 && AUD.floors[P.f] && !SFX_HI[n] && !LITE ? AUD.floors[P.f] : null;   /* 가벼운 모드: 층 울림(컨볼버)·좌우 패너를 건너뛴다 — 약한 기기에서 소리 처리가 밀려 끊기는 것을 줄인다 */
       node.connect(fl || AUD.bus); src.start(t); if (SHORT[n]) src.stop(t + len + 0.01);
       live[n].push({ end: now + len * 1000 });
       return;
