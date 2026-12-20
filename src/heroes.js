@@ -18,10 +18,10 @@ function ghostPossessCheck() {
       floatText(h.x, h.y - DATA.heroes[h.type].h - 62, '빙의!', '#9fffd8'); toast('👻 유령이 빙의했다 — 미친 용사가 동료를 공격한다!', 2.4); break; } });
 }
 function possessHit(h, d, v) {   // FABLE r1 손맛: 빙의 타격 — 예비동작 뒤에 맞고, 양쪽이 멈칫하고, 밀려난다
-  if (!v || v.dead) return; const P = h.possessed, dmg = Math.max(POSSESS.minDmg, d.dmg * POSSESS.dmgMul);
+  if (!v || v.dead) return; const P = h.possessed, vm = v.maxHp || v.hp, dmg = Math.max(POSSESS.minDmg, d.dmg * POSSESS.dmgMul, vm * (v.elite || DATA.heroes[v.type].boss ? 0.06 : 0.25));   // FABLE r2 공포: 상대 체력에 맞춰 어느 날이든 동료를 잡는다
   damageHero(v, dmg, 'ghost', { kx: -h.dir * 14, kf: 8, hs: 6 }); fxHit(h, 4); fxTrauma(0.15); burst(v.x, v.y - 40, '#9fffd8', 8, 110);
   SFX_POS = { x: v.x, f: v.floor }; sfx('hit_bone', { x: v.x }); sfx('hit_heavy', { x: v.x }); P.swing = { x: v.x, y: v.y, t: 0.2 };
-  if (v.dead) { P.kills = (P.kills || 0) + 1; fxGlobal(4); fxHit(v, 12, -h.dir * 32, 0, 10); floatText(v.x, v.y - DATA.heroes[v.type].h - 30, '동료 살해!', '#9fffd8'); }
+  if (v.dead) { P.kills = (P.kills || 0) + 1; fxGlobal(4); { const c = G.corpses[G.corpses.length - 1]; if (c && c.type === v.type && Math.abs(c.x - v.x) < 2) fxHit(c, 12, -h.dir * 32, 0, 10); }   /* FABLE r2: 동료 살해는 시체에 정예 단 */ floatText(v.x, v.y - DATA.heroes[v.type].h - 30, '동료 살해!', '#9fffd8'); }
 }
 function possessEnd(h) {   // FABLE r1 공포: 영혼이 타 버리는 끝 박자 — 멈칫, 위로 타오름, 검은 재 실루엣
   const P = h.possessed, d = DATA.heroes[h.type], k = P.kills || 0;

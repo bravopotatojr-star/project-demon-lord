@@ -10,7 +10,7 @@ function setLang(l) {
   I18N.one = Object.keys(I18N.dict).filter(k => k.trim().length === 1 && /[\uac00-\ud7a3]/.test(k)); I18N.keys = Object.keys(I18N.dict).filter(k => k.trim().length >= 2)   /* i18n-c1 #2: 한 글자 열쇠(벽·밤)가 「새벽」을 깨뜨리던 것 */.sort((a, b) => b.length - a.length);
   try { localStorage.setItem('pdl_lang', l); } catch (e) {}
   try { document.documentElement.lang = l; } catch (e) {}
-  try { const rt = document.getElementById('rotT'); if (rt) rt.textContent = l === 'ko' ? '가로로 돌려 주세요' : (I18N.dict['가로로 돌려 주세요'] || 'Rotate to landscape'); } catch (e) {}   // 세로 화면 전체 안내판 (DOM)
+  try { const rt = document.getElementById('rotT'); if (rt) rt.textContent = l === 'ko' ? '가로로 돌려 주세요' : (I18N.dict['가로로 돌려 주세요'] || 'Rotate to landscape'); const rs = document.getElementById('rotS'); if (rs) rs.textContent = l === 'ko' ? '던전은 옆으로 넓어요 · Rotate to landscape' : (I18N.dict['던전은 옆으로 넓어요'] || 'The dungeon is wide'); } catch (e) {}   // 세로 화면 전체 안내판 (DOM)
 }
 function tr(s) {
   if (I18N.lang === 'ko' || typeof s !== 'string' || !/[\uac00-\ud7a3]/.test(s)) return s;
@@ -55,7 +55,7 @@ function drawLangBtn() {
   ctx.save(); ctx.fillStyle = 'rgba(10,6,18,0.75)'; roundRect(B.x, B.y, B.w, B.h, 10); ctx.fill();
   ctx.strokeStyle = 'rgba(255,210,140,0.6)'; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.fillStyle = '#ffe2a0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 17px ' + FONT;
-  P_fill('🌐 ' + name + '  ◂ ▸', B.x + B.w / 2, B.y + B.h / 2 + 1); ctx.restore();
+  { const lb = name + '  ◂ ▸', tw = ctx.measureText(lb).width, isz = 22, x0 = B.x + B.w / 2 - (tw + isz + 6) / 2; if (hudIcon('globe', x0, B.y + B.h / 2, isz)) { ctx.textAlign = 'left'; P_fill(lb, x0 + isz + 6, B.y + B.h / 2 + 1); } else P_fill('🌐 ' + lb, B.x + B.w / 2, B.y + B.h / 2 + 1); } ctx.restore();
 }
 function P_fill(t, x, y) { CanvasRenderingContext2D.prototype.fillText.call(ctx, t, x, y); }   // 언어 이름은 번역하지 않는다
 // en·es: 일본식 낫표 「」는 따옴표로 (조각으로 따로 붙는 」도)

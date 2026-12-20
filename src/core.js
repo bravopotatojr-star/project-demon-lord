@@ -61,6 +61,8 @@ const SPRITES = ['glimpse', 'glimpse_stain', 'lord', 'warrior', 'archer', 'mage'
   ];   // _lit 그림(옛 방식)은 없어서 404만 났다 — 리그가 대신한다
 const BGS = ['sky_night', 'sky_day', 'rock', 'title', 'floor1', 'floor2', 'floor3', 'floor1_mid', 'floor2_mid', 'floor3_mid', 'frame'];
 const UIS = ['bar', 'button', 'plaque', 'boon_card', 'cross_card', 'cage_front', 'card', 'panel', 'icon_spike', 'icon_fire', 'icon_crossbow', 'icon_eye', 'icon_tentacle', 'icon_skeleton', 'icon_golem'];
+['gold', 'moon', 'trophy', 'bell', 'globe'].forEach(n => setTimeout(() => loadImg('hud_' + n, 'assets/ui/hud_' + n + '@2x.png'), 0));   // FABLE r2 미술: OS 이모지 대신 그린 HUD 아이콘
+function hudIcon(n, x, cy, sz) { const im = IMG['hud_' + n]; if (!im || !im.ok) return false; ctx.drawImage(im, x, cy - sz / 2, sz, sz); return true; }
 function loadImg(key, src) {
   const im = new Image();
   im.onload = () => { im.ok = true; if (key === 'rock') rockPat = null; };

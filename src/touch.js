@@ -65,7 +65,7 @@ function touchTap(x, y) {
   const U = uiXY(x, y);   // 레이아웃: HUD 좌표로
   if (inRect(U.x, U.y, UI.goreBtn)) { toggleGore(); return; }
   const si = shopIndexAt(U.x, U.y);
-  if (si >= 0) { G.shopSel = si; TOUCH.pendSlot = -1; sfx('click'); return; }
+  if (si >= 0) { G.shopSel = si; G.cardFocus = G.cursor; TOUCH.pendSlot = -1; sfx('click'); return; }
   if (G.phase === 'night' && inRect(U.x, U.y, UI.btn)) { if (!(G.startLock > 0)) startDay(); return; }
   if (typeof prisonerClick === 'function' && prisonerClick(x, y)) return;
   if (typeof canHurry === 'function' && canHurry() && inRect(U.x, U.y, HURRY_BTN)) { hurryWave(); return; }

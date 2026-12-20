@@ -26,7 +26,7 @@ function startDay() {
   if (wk === 1 && G.day <= 3) for (let i = 0; i < 0; i++) G.spawnList.push(G.spawnList[i % G.spawnList.length]);   // (보류) QA2: 1주차가 너무 쉬웠다 (마왕 HP 20/20)
   if (wk === 1 && G.day >= DATA.days) G.spawnList.splice(-2, 2);   // final2 #2: 1주 7일 무리 −2명 (보스 날 한꺼번에 깎이던 것)
   if (G.day >= DATA.days) G.spawnList.splice(Math.min(3, G.spawnList.length), 0, 'champion');   // QA2: 보스가 줄 끝 통로에 묻히지 않게 앞쪽(4번째)으로
-  G.spawnT = 1.2; G.elitesLeft = eliteCount();   // TRANS: 첫 용사는 흑백 필름이 끝난 뒤
+  G.spawnT = 1.2; G.quietT = 0; G.quietGhost = false; G.dayFirstKill = false; G.elitesLeft = eliteCount();   // TRANS: 첫 용사는 흑백 필름이 끝난 뒤
   const th = P.theme; if (th.id !== 'mixed') G.later.push({ t: 1.0, fn: () => G.texts.push({ x: 640, y: 200, msg: '「' + th.name + '」', color: '#ffcf9a', t: 2.2 }) });
   G.cameos = []; G.camDone = {}; G.fog = null; G.filmT = 1.2; sfx('reel_flicker');
   sfx('day_start'); fxTrauma(0.15);   // TRANS: 누른 프레임엔 소리·흔들림만, 나머지는 계단식
@@ -81,11 +81,11 @@ function onKill(h) {
 const HURRY_BTN = { x: 1060, y: 50, w: 170, h: 28 };
 function touchUI() {   // final2 #4: 폰 채우기 모드면 누르는 판을 키운다 (화면 26px 이상)
   const f = typeof VIEW !== 'undefined' && VIEW.fill;
-  Object.assign(HURRY_BTN, f ? { x: 1040, y: 52, w: 200, h: 60 } : { x: 1060, y: 50, w: 170, h: 28 });
-  Object.assign(UI.goreBtn, f ? { x: 878, y: 2, w: 112, h: 44 } : { x: 878, y: 8, w: 104, h: 26 });
+  Object.assign(HURRY_BTN, f ? { x: 1040, y: 52, w: 200, h: 78 } : { x: 1060, y: 50, w: 170, h: 28 });
+  Object.assign(UI.goreBtn, f ? { x: 878, y: 2, w: 120, h: 60 } : { x: 878, y: 8, w: 104, h: 26 });
   Object.assign(UI.stompBtn, f ? { x: 1094, y: 628, w: 90, h: 84 } : { x: 1108, y: 628, w: 84, h: 84 });
   Object.assign(UI.speedBtn, f ? { x: 1188, y: 628, w: 80, h: 84 } : { x: 1206, y: 628, w: 62, h: 84 });
-  if (typeof LANG_BTN !== 'undefined') Object.assign(LANG_BTN, f ? { x: 1016, y: 628, w: 184, h: 40 } : { x: 1080, y: 672, w: 184, h: 36 });   // final2 #15
+  if (typeof LANG_BTN !== 'undefined') Object.assign(LANG_BTN, f ? { x: 1016, y: 618, w: 200, h: 60 } : { x: 1080, y: 672, w: 184, h: 36 });   // final2 #15
 }   // fun-c1v #7: 해설 카드(x250~1030) 밑에 깔리지 않게 오른쪽으로
 function canHurry() { return G.screen === 'play' && G.phase === 'day' && !G.hurry && G.spawnList.length >= 1 && !G.bellWarn && G.time - (G.dayStartT || 0) > 2; }
 function hurryWave() { if (!canHurry()) return false; G.hurry = true; G.hurryGold = 0; G.spawnT = Math.min(G.spawnT, 0.2); toast('⏩ 몰아오기! 남은 ' + G.spawnList.length + '명이 한꺼번에 — 처치 골드 +15%', 2.4); sfx('organ_sting'); fxTrauma(0.2); G.lordBubble = { text: '전부 와라. 한 번에 끝내주마.', t: 2.4 }; return true; }
@@ -125,6 +125,7 @@ function fxTick(real) {
   const dec = o => { if (o.hs > 0) o.hs--; if (o.kbT > 0) o.kbT--; if (o.rise > 0) o.rise = Math.max(0, o.rise - real); };
   G.heroes.forEach(dec); G.corpses.forEach(dec); allSlots().forEach(sl => sl.unit && dec(sl.unit));
   G.trauma = Math.max(0, (G.trauma || 0) - 1.6 * real);
+  if (G.zoomFx) { G.zoomFx.t += real; if (G.zoomFx.t >= G.zoomFx.dur) G.zoomFx = null; }   // FABLE r2 손맛: 줌은 화면 시계로 (멈춤·느림·배속과 무관하게 같은 박자)
   if (G.whiteF > 0) G.whiteF--;
   if (G.filmT > 0) G.filmT = Math.max(0, G.filmT - real);
   G.gfClock = (G.gfClock || 0) + real; if (G.gfClock >= 1) { G.gfClock = 0; G.gfUsed = 0; }
@@ -134,7 +135,7 @@ function resistOf(h, src) { const r = DATA.heroes[h.type].resist; return r && r[
 function damageHero(h, dmg, src, fx) {
   if (DATA.heroes[h.type].boss && !G.spawnList.length && !G.heroes.some(o => o !== h && !o.dead)) { dmg *= 1.5; if (!G.bossAloneCh) { G.bossAloneCh = true; G.stompCh = (G.stompCh || 0) + 1;   /* fun-c2v: 가득 차 있어도 버리지 않는다 */ G.stompReady = true; floatText(h.x, h.y - 140, '홀로 남은 용사 — 발구르기 +1', '#ffb0a0'); } }   // fun-c2 #5: 보스 혼자 60초 → 빨리
   if (src === 'fire' && typeof affixOn === 'function' && affixOn('torch') && G.heroes.some(t => t.type === 'torchbearer' && !t.dead && t.floor === h.floor && Math.abs(t.x - h.x) < 90)) dmg *= 0.5;   // AAA-c2 #7 횃불 행렬
-  if (h.dead) return; if (h.possessed && src !== 'ghost' && src !== 'ally') return; SFX_POS = { x: h.x, f: h.floor }; h.hitAt = G.time;
+  if (h.dead) return; if (h.possessed && src !== 'ghost' && src !== 'ally') return; if (h.possessed && src === 'ally' && !h.ash) dmg = Math.min(dmg, h.hp - 1);   /* FABLE r2 공포: 빙의는 9초를 반드시 채운다 */ SFX_POS = { x: h.x, f: h.floor }; h.hitAt = G.time;
   if (G.up && G.up.captor && G.prisoners && G.prisoners.length && /^(spike|fire|crossbow|eye)$/.test(src)) dmg *= 1 + 0.08 * G.prisoners.length;
   if (G.up && G.up.spikeStun && src === 'spike' && !DATA.heroes[h.type].boss) h.stunT = Math.max(h.stunT || 0, 0.5);
   const isBoss = DATA.heroes[h.type].boss;
@@ -166,9 +167,10 @@ function damageHero(h, dmg, src, fx) {
     const byMon = !!(fx && fx.attacker), tier = h.elite ? 2 : byMon ? 1 : 0;   // FABLE r1 손맛: 처치 3단 (함정 / 몬스터 / 정예)
     if (src !== 'ghost' && src !== 'ally' && CUR_SLOT) slotKill(CUR_SLOT, h);
     fxHit(corpse, [6, 8, 12][tier], away * [16, 24, 36][tier], 0, 10); corpse.holdX = h.x; corpse.holdY = h.y;
-    if (!goreOnKill(h, fx, d)) G.corpses.push(corpse);
+    if (h.ash) {} else if (!goreOnKill(h, fx, d)) G.corpses.push(corpse);   // FABLE r2: 재가 된 용사는 시체를 남기지 않는다
     if (fx && fx.attacker) fxHit(fx.attacker, 8);
     if (d.boss) G.bossFallAt = performance.now(); else { sfx('kill_sting'); sfx('kill_crack', { x: h.x }); } setTimeout(() => sfx('coin'), 100);
+    G.quietT = 0; G.quietGhost = false; if (!G.dayFirstKill) { G.dayFirstKill = true; fxGlobal(5); fxZoom(1.06, h.x, h.y - 40, 0.4); }   // FABLE r2 손맛: 그날 첫 처치는 크게
     if (!G.firstKillSaid) { G.firstKillSaid = true; playVoice('nar_firstkill'); }
     if (d.boss) { fxGlobal(18); G.slowF = 30; fxTrauma(0.8, true); G.whiteF = 3; G.bossKillAt = { x: h.x, y: h.y - 50 }; fxZoom(1.15, h.x, h.y - 50, 1.1); sfx('boss_fall'); } else { const tier2 = h.elite ? 2 : fx && fx.attacker ? 1 : 0; fxTrauma([0.15, 0.25, 0.35][tier2]); if (tier2 === 2) fxGlobal(3); }
     G.gold += d.reward * (h.elite ? 3 : 1); G.kills++; onKill(h); addScore(d.boss ? 300 : h.elite ? 40 : 10);
@@ -191,7 +193,7 @@ function update(dt) {
   if (G.lordBubbleIn > 0) { G.lordBubbleIn -= dt; if (G.lordBubbleIn <= 0 && G.lordBubbleLater) { G.lordBubble = G.lordBubbleLater; G.lordBubbleLater = null; } }
   if (G.lordBubble) { G.lordBubble.t -= dt; if (G.lordBubble.t <= 0) G.lordBubble = null; }
   G.lordHit = Math.max(0, G.lordHit - dt);
-  if (G.zoomFx) { G.zoomFx.t += (G.realDt || dt); if (G.zoomFx.t >= G.zoomFx.dur) G.zoomFx = null; }
+
   if (G.stompWind) { G.stompWind.t -= dt; if (G.stompWind.t <= 0) { const f = G.stompWind.floor; G.stompWind = null; stompImpact(f); } }
   if (G.lordStomp > 0) G.lordStomp -= dt;
   if (G.stompFx) { G.stompFx.t -= dt; if (G.stompFx.t <= 0) G.stompFx = null; }
@@ -224,7 +226,9 @@ function update(dt) {
 
   // 소환
   if (G.spawnList.length) {
-    G.spawnT -= dt;
+    G.spawnT -= dt; G.quietT = (G.quietT || 0) + dt;   // FABLE r2 손맛: 처치 없는 틈
+    if (G.quietT > 10 && G.spawnList.length) G.spawnT = Math.min(G.spawnT, 0.5);
+    if (G.quietT > 12 && !G.quietGhost) { G.quietGhost = true; const t = AMB(), byF = [0, 1, 2].map(f => G.heroes.filter(h => !h.dead && h.floor === f).length), bf = byF.indexOf(Math.max(...byF)); VEIL_ST.forEach((S, i) => { if (!S.on && MOON_VEILS[i][0] === bf) S.next = Math.min(S.next, t + 1); }); }
     const crowd = G.hurry ? 0 : G.heroes.filter(h => !h.dead && !h.gone && h.floor === 0).length;   // AAA-c1 #2·#3: 입구 층에 9명 넘으면 잠깐 기다린다 (한 덩어리 정체 줄이기)
     if (G.spawnT <= 0 && crowd >= 9 && !G.bellRung && !DATA.heroes[G.spawnList[0]].boss) G.spawnT = 0.4;   // 보스는 기다리지 않는다 (29초 묶였다가 종과 함께 달려 즉사하던 것)
     if (G.spawnT <= 0) { spawnHero(G.spawnList.shift()); G.spawnT = G.hurry ? 0.45 : G.day <= 3 ? DATA.spawnGapEarly : DATA.spawnGap; }
@@ -388,7 +392,7 @@ function dayPlan(day, wk) {
   const list = DATA.wave(wd, ws, wk, day).filter(t => t !== 'champion');
   const base = list.length; for (let i = 0; i < (wk - 1) * 4; i++) list.push(list[i % base]);
   if (wk === 1 && day >= DATA.days) { const cut = Math.floor(list.length * 0.15); list.splice(list.length - cut, cut); }   // FABLE r1 감독: 1주 7일(보스 날) 인원 −15% — 한 번에 무너지지 않게
-  if (wk === 2 && day <= 3) { const add = Math.ceil(base * 0.25); for (let i = 0; i < add; i++) list.push(list[i % base]); }   // 2주 1~3일 +25% — 1주 끝보다 쉬워지지 않게
+  if (wk >= 2 && day >= 3 && day < DATA.days) { const min = 18 + 2 * day; for (let i = 0; list.length < min; i++) list.push(list[i % base]); }   // FABLE r2 감독: 2주부터 가운데(3~6일)가 꺼지지 않게 인원 하한 18+2×일 (1~2일 +25%는 뺌)
   affixSub(list);   // final #15: 예보에도 주 효과 대체가 보이게 (startDay와 같은 목록)
   return { wd, ws, list, theme: DATA.waveTheme(wd, ws, wk, day) };
 }

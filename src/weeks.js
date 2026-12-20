@@ -84,7 +84,7 @@ function drawRecBtn() {
   const B = REC_BTN; ctx.save(); ctx.fillStyle = 'rgba(10,6,18,0.75)'; roundRect(B.x, B.y, B.w, B.h, 10); ctx.fill();
   ctx.strokeStyle = 'rgba(255,210,140,0.6)'; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.fillStyle = '#ffe2a0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 17px ' + FONT;
-  ctx.fillText(G.touch ? '🏆 기록' : '🏆 기록 [R]', B.x + B.w / 2, B.y + B.h / 2 + 1); ctx.restore();
+  { const lb = G.touch ? '기록' : '기록 [R]', tw = ctx.measureText(tr(lb)).width, isz = 22; if (hudIcon('trophy', B.x + B.w / 2 - (tw + isz + 6) / 2, B.y + B.h / 2, isz)) { ctx.textAlign = 'left'; ctx.fillText(lb, B.x + B.w / 2 - (tw + isz + 6) / 2 + isz + 6, B.y + B.h / 2 + 1); } else ctx.fillText('🏆 ' + lb, B.x + B.w / 2, B.y + B.h / 2 + 1); } ctx.restore();
 }
 function drawRecords() {
   const P = REC_PANEL, runs = loadRuns(); ctx.save(); ctx.textBaseline = 'alphabetic';
@@ -210,7 +210,7 @@ const CROSS = [
   { name: '도굴된 무덤', desc: '골드 +60 · 내일 정예 +1', apply: () => { G.gold += 60; G.eliteBonus = (G.eliteBonus || 0) + 1; } },
 ];
 function maybeCrossroads() {
-  if (G.day < 2 || G.day % 2 || G.crossDone === G.day || G.screen !== 'play') return;
+  if (G.day < ((G.week || 1) === 1 ? 4 : 2) || G.day % 2 || G.crossDone === G.day || G.screen !== 'play') return;
   if (G.crossWk !== G.week) { G.crossWk = G.week; G.crossUsed = []; }
   let pool = CROSS.filter(c => !G.crossUsed.includes(c.name) && !(c.name === '검은 미사' && G.lordHp >= (G.up ? G.up.lordMax : DATA.lordHp) * 0.8) && !(/굴착|매수/.test(c.name) && G.gold < 120));   /* fun-c2 #6 */ if (pool.length < 3) pool = CROSS.slice(); G.boonOpts = [];   // QA7: 한 주에 같은 갈림길 두 번 금지
   while (G.boonOpts.length < 3) G.boonOpts.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);

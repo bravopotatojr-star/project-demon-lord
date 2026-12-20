@@ -210,9 +210,6 @@ function drawWorld() {
     }
     ctx.restore();
   }
-  if (night) { if (G.screen === 'play' && G.moonShadow && G.moonShadow.at == null && G.nightAmb0 != null && AMB() - G.nightAmb0 > G.moonShadow.wait) G.moonShadow.at = AMB(); drawMoonlight(Math.min(1, G.phaseT * 1.25)); }   // 사용자: 밤에도 달빛 — 밤이 열리며 스며든다
-  else if (G.screen === 'play' && G.dawnAmb != null && AMB() - G.dawnAmb >= 1) drawMoonlight(0.8);   // 사용자: 유령은 낮에도 떠돈다 (빙의)
-  else if (G.screen === 'play' && G.dawnAmb != null && AMB() - G.dawnAmb < 1) { const u = (AMB() - G.dawnAmb) / 1; drawMoonlight((1 - u) * (1 - u), u * u); }   // 새벽: 실시간 1초 동안 천장으로 빨려 올라가며 걷힌다 (배속과 무관)
   { const fl = 1 + Math.sin(AMB() * 9) * 0.08; glowAt('warm', BRAZIER.x, BRAZIER.y, 240 * fl, 200 * fl, (night ? 0.45 : 0.25) * fl); }   // mise-c3 #2: 2층 화로
   if (night) { const br = 0.20 * (1 + 0.3 * Math.sin(AMB() * Math.PI / 3)); const g = ctx.createRadialGradient(70, 160, 4, 70, 160, 260); g.addColorStop(0, 'rgba(110,150,235,' + br + ')'); g.addColorStop(1, 'rgba(110,150,235,0)'); ctx.fillStyle = g; ctx.fillRect(0, 140, 330, 260); }
   { const g = ctx.createRadialGradient(1150, 520, 8, 1150, 520, 240); g.addColorStop(0, 'rgba(255,70,40,' + (0.22 + G.lordHit * 0.5) + ')'); g.addColorStop(1, 'rgba(255,70,40,0)'); ctx.fillStyle = g; ctx.fillRect(910, 460, 330, 150); }
@@ -230,6 +227,11 @@ function drawWorld() {
     ctx.fillStyle = '#0c080a'; ctx.fillRect(x - 3, y + 2, 6, 22); ctx.fillRect(x - 7, y + 2, 14, 4); ctx.fillStyle = '#2a1a14'; ctx.beginPath(); ctx.ellipse(x, y + 1, 6, 3, 0, 0, 7); ctx.fill();
     for (let i = 0; i < 4; i++) { const t = (AMB() * 0.35 + i / 4 + x * 0.001) % 1; ctx.fillStyle = 'rgba(150,150,170,' + 0.16 * (1 - t) + ')'; ctx.beginPath(); ctx.arc(x + Math.sin(t * 6 + i) * 5 * t, y - 4 - t * 40, 2 + t * 6, 0, 7); ctx.fill(); }
   }
+  ctx.save();   // FABLE r2: 유령은 꺼진 횃불 받침 앞에 떠 있다 (칸 사이 틈에 둘 수 있게)
+  if (night) { if (G.screen === 'play' && G.moonShadow && G.moonShadow.at == null && G.nightAmb0 != null && AMB() - G.nightAmb0 > G.moonShadow.wait) G.moonShadow.at = AMB(); drawMoonlight(Math.min(1, G.phaseT * 1.25)); }   // 사용자: 밤에도 달빛 — 밤이 열리며 스며든다
+  else if (G.screen === 'play' && G.dawnAmb != null && AMB() - G.dawnAmb >= 1) drawMoonlight(0.8);   // 사용자: 유령은 낮에도 떠돈다 (빙의)
+  else if (G.screen === 'play' && G.dawnAmb != null && AMB() - G.dawnAmb < 1) { const u = (AMB() - G.dawnAmb) / 1; drawMoonlight((1 - u) * (1 - u), u * u); }   // 새벽: 실시간 1초 동안 천장으로 빨려 올라가며 걷힌다 (배속과 무관)
+  ctx.restore();
   // 바닥선
   ctx.fillStyle = '#120c10';
   ctx.fillRect(40, FLOOR_Y[0], 1136, 8);
@@ -389,13 +391,14 @@ function skyStars(sky, sy, sh) {   // 하늘 그림에서 밝은 점(별)을 한
   return SKY_STARS;
 }
 // 달빛 = 오로라 장막 (사용자 결정). 검수(MOON/review_*): 늘 켜진 6장 → 가끔 찾아오는 1~2장, 칸을 피한 자리, 아래는 가닥으로 녹고 보라로 식는다, 새벽엔 천장으로 빨려 올라간다
-const MOON_VEILS = [[0, 455, 'c', 60], [0, 690, 'b', 72], [1, 585, 'b', 72], [1, 825, 'c', 60], [2, 345, 'c', 64], [2, 220, 'b', 56]];   // FABLE r1: 꺼진 횃불 받침(755·525·405)과 겹치지 않게
+const MOON_VEILS = [[0, 455, 'c', 60], [0, 755, 'b', 72], [1, 525, 'b', 72], [1, 825, 'c', 60], [2, 405, 'c', 64], [2, 275, 'b', 56]];   // FABLE r2 미술: 칸 사이 틈 (꺼진 받침보다 앞에 그린다)
 let VEIL_CV = null; const VEIL_ST = MOON_VEILS.map(() => ({ on: false, t0: 0, hold: 0, cloud: null, next: 6 + Math.random() * 20 }));   // 사용자: 「저건 유령 같아 — 유령이라고 하고 수를 줄이자」 → 이제 이건 유령: 한 번에 하나, 25~50초에 한 번
 function veilEnv(i, t) {   // 한 장의 일생: 4초 피어남 → 10~16초 머묾(중간에 구름이 2초 만에 ×0.25로 가렸다 5~9초 뒤 걷힘) → 3초 사라짐 → 8~20초 쉼
   const S = VEIL_ST[i];
-  if (!S.on) { if (t < S.next) { if (S.next - t > 40) S.next = t + 2; return 0; } if (VEIL_ST.filter(o => o.on).length >= 1 || VEIL_ST.some((o, j) => o.on && MOON_VEILS[j][0] === MOON_VEILS[i][0])) { S.next = t + 3 + Math.random() * 6; return 0; }
+  if (!S.on) { if (t < S.next) { if (S.next - t > 60) S.next = t + 2; return 0; } if (VEIL_ST.filter(o => o.on).length >= 1 || VEIL_ST.some((o, j) => o.on && MOON_VEILS[j][0] === MOON_VEILS[i][0])) { S.next = t + 3 + Math.random() * 6; return 0; }
     S.on = true; S.t0 = t; S.hold = 7 + Math.random() * 5; S.cloud = Math.random() < 0.6 ? { at: 4 + Math.random() * (S.hold - 4), back: 5 + Math.random() * 4 } : null; }
-  const u = t - S.t0, end = 4 + S.hold + 3; if (u < 0) { S.on = false; S.next = t + 2; return 0; }   // 시계가 되돌아가면(새 판) 처음부터 if (u > end) { S.on = false; S.next = t + 25 + Math.random() * 25; return 0; }
+  const u = t - S.t0, end = 4 + S.hold + 3; if (u < 0) { S.on = false; S.next = t + 2; return 0; }   // 시계가 되돌아가면(새 판) 처음부터
+  if (u > end) { S.on = false; const nx = t + 25 + Math.random() * 25; VEIL_ST.forEach(o => { if (!o.on) o.next = Math.max(o.next, nx + Math.random() * 8); }); return 0; }   // 사용자: 유령 수를 줄인다 — 다음 유령은 어느 자리든 25~50초 뒤
   let e = u < 4 ? (u / 4) * (u / 4) * (3 - 2 * u / 4) : u > 4 + S.hold ? 1 - (u - 4 - S.hold) / 3 : 1;
   if (S.cloud) { const c = u - S.cloud.at; if (c > 0) { const d = c < 2 ? c / 2 : c < 2 + S.cloud.back ? 1 : Math.max(0, 1 - (c - 2 - S.cloud.back) / 2); e *= 1 - 0.75 * d; } }
   return Math.max(0, Math.min(1, e));
@@ -618,7 +621,7 @@ function drawHeroFx() {   // AAA-c2 #6: 음유시인 노래·공병 해체가 �
 // FABLE r1 감독: 폰 채우기 모드에서도 보이게 배너는 위 HUD 묶음에서 그리고, 발구르기·배속·강화까지 짚는다
 function coachOn() { if (G.screen !== 'play' || (G.week || 1) !== 1 || G.day > 2) return false; if (G.coachOff) return false; try { if (localStorage.getItem('pdl_coach') === 'done') return false; } catch (e) {} return true; }
 function coachStep() {
-  const night = G.phase === 'night', t = G.phaseT || 0;
+  const night = G.phase === 'night', t = night ? (G.phaseT || 0) : (G.dayClock || 0);   // FABLE r2 감독: 낮은 dayClock (phaseT는 1에서 멈춘다)
   if (G.day === 1 && night) { if (slotsUsed() === 0) return 0; const wallFree = !G.slots.some(s => s.unit && s.kind === 'wall'); return wallFree && G.gold >= 65 ? 6 : 1; }
   if (G.day === 1) return t < 9 ? 2 : t < 16 ? 3 : t < 23 ? 4 : -2;
   if (G.day === 2 && night) return 5;
@@ -653,12 +656,14 @@ function drawCoachWorld() {   // 세계 좌표: 놓을 칸 빛내기, 입구·�
 function drawCoachBanner() {   // 위 HUD 묶음 좌표에서 그린다 (폰 채우기 모드에서도 화면 안)
   if (!coachOn() || HUD_PASS) return; const st = coachStep(); if (st < 0) return;
   const lines = coachLines(st), p = coachPulse(), night = G.phase === 'night', big = G.touch || VIEW.fill;
-  const bw = big ? 560 : 470, bh = big ? 64 : 52, bx = night ? 470 : 640 - bw / 2, by = night ? 98 : 150;
-  const fa = st === 2 && (G.phaseT || 0) < 0.6 ? (G.phaseT || 0) / 0.6 : 1;
+  const one = VIEW.fill && st === 6;   // 폰: 벽 칸 안내는 한 줄 (1층 벽 칸을 안 가리게)
+  const bw = big ? 560 : 470, bh = one ? 34 : VIEW.fill ? 46 : big ? 64 : 52, bx = night ? 470 : 640 - bw / 2, by = night ? 98 : 150;
+  if (G.toast && G.toast.t > 0) return;   // 알림과 겹치지 않게
+  const fa = st === 2 && (G.dayClock || 0) < 0.6 ? (G.dayClock || 0) / 0.6 : 1;
   ctx.save(); ctx.globalAlpha = fa;
   ctx.fillStyle = 'rgba(14,8,22,0.88)'; roundRect(bx, by, bw, bh, 10); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,110,' + (0.5 + 0.4 * p) + ')'; ctx.lineWidth = 2; roundRect(bx, by, bw, bh, 10); ctx.stroke();
-  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#ffe2a0'; ctx.font = 'bold ' + (big ? 20 : 16) + 'px ' + FONT; ctx.fillText(lines[0], bx + bw / 2, by + (big ? 27 : 22), bw - 24);
-  ctx.fillStyle = '#e8dcff'; ctx.font = (big ? 17 : 14) + 'px ' + FONT; ctx.fillText(lines[1], bx + bw / 2, by + (big ? 52 : 42), bw - 24);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#ffe2a0'; ctx.font = 'bold ' + (VIEW.fill ? 18 : big ? 20 : 16) + 'px ' + FONT; ctx.fillText(lines[0], bx + bw / 2, by + (VIEW.fill ? 21 : big ? 27 : 22), bw - 24);
+  if (!one) { ctx.fillStyle = '#e8dcff'; ctx.font = (VIEW.fill ? 15 : big ? 17 : 14) + 'px ' + FONT; ctx.fillText(lines[1], bx + bw / 2, by + (VIEW.fill ? 39 : big ? 52 : 42), bw - 24); }
   ctx.restore();
 }
 function drawCoachDock() {   // 카드·버튼을 짚어 준다 (아래 독 좌표)
@@ -685,9 +690,9 @@ function drawKillMarks() {   // FABLE r1 손맛: 처치한 칸 위에 해골 +1 
 }
 function drawPossessFx() {   // UX: 빙의된 용사를 한눈에 — 유령 눈, 머리 위를 맴도는 혼, 남은 시간 고리, 동료를 치는 유령빛 궤적
   if (G.ashes && G.ashes.length) {   // FABLE r1 공포: 타 버린 혼 — 0.5초 동안 위로 타오르고, 검은 재 실루엣이 4초 남는다
-    const dt = G.realDt || 1 / 60; G.ashes = G.ashes.filter(a => (a.t += dt) < 4.5);
+    const dt = G.realDt || 1 / 60; G.ashes = G.ashes.filter(a => (a.t += dt) < 7.2);   // FABLE r2: 0.8초 서 있다가 0.4초에 주저앉고 6초 남는다
     for (const a of G.ashes) { const hh = a.h * (typeof RIG_SCALE === 'number' ? RIG_SCALE : 1);
-      ctx.save(); ctx.globalAlpha = a.t < 0.5 ? 0.85 : 0.6 * Math.max(0, 1 - (a.t - 0.5) / 4); ctx.filter = 'brightness(0)'; drawSprite(a.type, a.x, a.y, hh, a.dir < 0, { eye: '#000' }); ctx.restore();
+      const sq = a.t < 0.8 ? 1 : Math.max(0.15, 1 - (a.t - 0.8) / 0.4 * 0.85); ctx.save(); ctx.globalAlpha = a.t < 0.8 ? 0.9 : a.t < 1.2 ? 0.8 : 0.7 * Math.max(0, 1 - (a.t - 1.2) / 6); ctx.filter = 'brightness(0)'; ctx.translate(a.x, a.y); ctx.scale(1 + (1 - sq) * 0.6, sq); drawSprite(a.type, 0, 0, hh, a.dir < 0, { eye: '#000' }); ctx.restore();
       if (a.t < 0.5) { const u = a.t / 0.5; ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(0, a.y - hh - 18 * u, 0, a.y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.3, 'rgba(230,255,245,' + 0.8 * (1 - u) + ')'); g.addColorStop(1, 'rgba(120,255,200,' + 0.5 * (1 - u) + ')'); ctx.fillStyle = g; ctx.fillRect(a.x - 16, a.y - hh - 18 * u, 32, hh + 18 * u); ctx.restore(); } } }
   if (G.possFlash > 0) { G.possFlash--; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(140,255,210,0.22)'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   const small = parseFloat(cv.style.width) < 900, Z = small ? 1.7 : 1;   // FABLE r1: 폰에선 빙의 표시를 키운다
@@ -704,12 +709,13 @@ function drawPossessFx() {   // UX: 빙의된 용사를 한눈에 — 유령 눈
     ctx.strokeStyle = left < 0.25 && Math.sin(t * 18) > 0 ? '#ffffff' : '#9fffd8'; ctx.beginPath(); ctx.arc(RX, ry, RR, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); ctx.stroke();
     { const q = RR / 11; ctx.fillStyle = '#d8fff0'; ctx.beginPath(); ctx.moveTo(RX, ry - 6 * q); ctx.quadraticCurveTo(RX + 6 * q, ry - 6 * q, RX + 5 * q, ry + 6 * q); ctx.lineTo(RX - 5 * q, ry + 6 * q); ctx.quadraticCurveTo(RX - 6 * q, ry - 6 * q, RX, ry - 6 * q); ctx.fill(); ctx.fillStyle = '#0a1612'; for (const e of [-1, 1]) { ctx.beginPath(); ctx.arc(RX + e * 2 * q, ry - 0.5 * q, 1.3 * q, 0, 7); ctx.fill(); } }   /* FABLE r1 미술: OS 이모지 대신 그린 두건 문양 */ ctx.restore();
     if (P.swing && P.swing.t > 0) { const k = P.swing.t / 0.2; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(160,255,215,' + 0.8 * k + ')'; ctx.lineWidth = 3 + 3 * k;   // 동료를 베는 유령빛 궤적
-      ctx.beginPath(); ctx.arc(P.swing.x, P.swing.y - hh * 0.55, 20, -Math.PI * 0.5 - 1.1 * k, -Math.PI * 0.5 + 1.1 * k); ctx.stroke(); ctx.restore(); P.swing.t -= 1 / 60; }
+      const ac = -Math.PI / 2 + (h.dir > 0 ? -1 : 1) * (Math.PI / 3) * (2 * (1 - k) - 1); ctx.beginPath(); ctx.arc(P.swing.x, P.swing.y - hh * 0.55, 22, ac - 0.45, ac + 0.45);   /* FABLE r2: 0.2초 동안 −60°→+60°로 쓸고 지나간다 */ ctx.stroke(); ctx.restore(); P.swing.t -= 1 / 60; }
   }
 }
 function drawHeroes() {
   drawCorpses();
   const list = [...G.heroes].sort((a, b) => a.s - b.s);
+  { const prev = {}; for (const h of [...G.heroes].sort((a, b) => a.x - b.x)) { if (h.dead) continue; const f = h.floor, q = prev[f]; h.row = q && Math.abs(h.x - q.x) < 20 && !h.possessed ? 1 - (q.row || 0) : 0; prev[f] = h; } }   // FABLE r2 게임감독: 겹친 용사는 한 명씩 뒷줄로 (y −5) — 한 덩어리로 안 보이게
   for (const h of list) {
     const d = DATA.heroes[h.type];
     // 걷기: 발 디딜 때마다 몸이 흔들리고 눌렸다 펴짐 (속도에 맞춘 걸음 주기)
@@ -735,8 +741,9 @@ function drawHeroes() {
     const pin = stopped && !h.moving;
     const gu = h.grabbedBy != null ? G.slots[h.grabbedBy] && G.slots[h.grabbedBy].unit : null, gr = gu && gu.grab && gu.grab.h === h ? gu.grab : null;
     const lift = gr ? 12 * Math.min(1, gr.t / 0.18) : 0; let pinch = gr && gr.pulse > 0 ? 0.9 : 1;
-    let bx = (pin ? h.holdX : h.x) + kb.x + jit, by = (pin ? h.holdY : h.y) + kb.y - lift - gravLift(h);
-    if (h.possessed) { bx += Math.sin(G.time * 39) * 1.6; rot = Math.sin(G.time * 23) * 0.05; const pk = 0.55 + 0.25 * Math.sin(G.time * 7);   // 빙의: 떨리고 유령빛이 감돈다
+    const rowY = (h.row || 0) * -5; let bx = (pin ? h.holdX : h.x) + kb.x + jit, by = rowY + (pin ? h.holdY : h.y) + kb.y - lift - gravLift(h);
+    if (h.possessed && h.possessed.t > POSSESS.t - 1.5 && Math.sin(G.time * Math.PI * 12) < 0) ctx.globalAlpha *= 0.55;   // FABLE r2: 끝나기 1.5초 전 깜빡임
+  if (h.possessed) { bx += Math.sin(G.time * 39) * 1.6; rot = Math.sin(G.time * 23) * 0.05; const pk = 0.55 + 0.25 * Math.sin(G.time * 7);   // 빙의: 떨리고 유령빛이 감돈다
       ctx.save(); ctx.globalCompositeOperation = 'screen'; const gg = ctx.createRadialGradient(bx, by - 45, 4, bx, by - 45, 60); gg.addColorStop(0, 'rgba(140,255,210,' + 0.35 * pk + ')'); gg.addColorStop(1, 'rgba(140,255,210,0)'); ctx.fillStyle = gg; ctx.fillRect(bx - 60, by - 105, 120, 120); ctx.restore(); }
     if (h.mad) {   // 미침: 머리를 쥐어뜯듯 떨림 → 녹아내림
       const C = DATA.cameo.doctor, m = h.mad, mk = Math.min(1, m.t / C.madT), k = m.meltStart ? Math.min(1, (m.t - C.madT) / C.meltT) : 0;
@@ -816,9 +823,10 @@ function drawHud() {
   // 위 막대
   if (!draw9('ui_bar', -8, -6, W + 16, 52, 0.95)) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, W, 40); }   // 레이아웃: 고딕 철 막대
   ctx.font = 'bold 20px ' + FONT; ctx.textAlign = 'left'; ctx.fillStyle = '#f2e6ff';
-  ctx.fillText((G.phase === 'night' ? '🌙 ' : '☀ ') + (G.week || 1) + '주차 ' + G.day + '일째 ' + (G.phase === 'night' ? '밤' : '낮') + '  (' + G.day + '/' + DATA.days + ')', 16, 27);
+  const mI = G.phase === 'night' && hudIcon('moon', 14, 20, G.touch ? 24 : 20);
+  ctx.fillText((G.phase === 'night' ? (mI ? '' : '🌙 ') : '☀ ') + (G.week || 1) + '주차 ' + G.day + '일째 ' + (G.phase === 'night' ? '밤' : '낮') + '  (' + G.day + '/' + DATA.days + ')', mI ? 16 + (G.touch ? 28 : 24) : 16, 27);
   ctx.font = 'bold 18px ' + FONT; ctx.fillStyle = '#ffe9c0'; ctx.textAlign = 'left'; { const sx = Math.max(700, 640 + ctx.measureText('💰 ' + G.gold + ' G').width * 0.6 + 24); ctx.fillText('SCORE ' + (G.score || 0), sx, 27, Math.max(60, 866 - sx)); }   /* fun-c1v 버그 c: 고어 버튼(x850)과 겹치지 않게 */ ctx.font = 'bold 20px ' + FONT;
-  ctx.fillStyle = '#ffd36b'; ctx.textAlign = 'center'; ctx.fillText('💰 ' + G.gold + ' G', 640, 27);
+  ctx.fillStyle = '#ffd36b'; ctx.textAlign = 'center'; { const gs = G.touch ? 28 : 24, gt = G.gold + ' G', gw = ctx.measureText(gt).width; if (hudIcon('gold', 640 + gs / 2 - gw / 2 - gs - 4 + 2, 20, gs)) ctx.fillText(gt, 640 + gs / 2, 27); else ctx.fillText('💰 ' + gt, 640, 27); }
   if (G.phase === 'day' && !G.bellRung && typeof bellAt === 'function' && G.screen === 'play') {   // FUN-c1 #3: 새벽 막대 — 낮 내내 종까지 남은 시간
     const k = Math.min(1, (G.dayClock || 0) / bellAt()); ctx.fillStyle = 'rgba(10,6,18,0.7)'; ctx.fillRect(440, 44, 400, 6); ctx.fillStyle = k > 0.85 ? '#ffcf70' : '#a88a60'; ctx.fillRect(440, 44, 400 * k, 6);
     ctx.font = '12px ' + FONT; ctx.fillStyle = '#d8c8a0'; ctx.textAlign = 'right'; ctx.fillText('🔔', 438, 51);
@@ -870,14 +878,14 @@ function drawHud() {
   const P = UI.info; infoBtns = []; ctx.save(); ctx.beginPath(); ctx.rect(P.x, P.y, P.w, P.h); ctx.clip();   // 큰 글씨(터치)에서도 패널 밖으로 넘치지 않게
   if (!draw9('ui_panel', P.x, P.y, P.w, P.h)) { ctx.fillStyle = '#120e19'; roundRect(P.x, P.y, P.w, P.h, 8); ctx.fill(); }
   const s = G.slots[G.cursor]; ctx.textAlign = 'left';
-  if (s && s.unit) {
+  if (s && s.unit && G.cardFocus !== G.cursor) {   // FABLE r2 감독: 카드를 막 골랐으면 카드 설명을 보여 준다
     const u = s.unit, it = shopItem(u.type);
     ctx.fillStyle = '#eee'; ctx.font = 'bold 15px ' + FONT; ctx.fillText(it.name + '  Lv ' + u.lv + (u.dead ? ' (쓰러짐)' : ''), P.x + 10, P.y + 22);
     if (night) {
       const canUp = u.lv < (( G.week || 1) < 2 ? 3 : DATA.maxLv); const c = canUp ? DATA.upgradeCost(it.cost, u.lv) : 0;
       const bt = G.touch ? { y: P.y + 28, h: 52 } : { y: P.y + 36, h: 40 };   // final2 #4
-      const b1 = { x: P.x + 8, y: bt.y, w: 116, h: bt.h, fn: () => upgrade(s) };
-      const b2 = { x: P.x + 130, y: bt.y, w: 98, h: bt.h, fn: () => sell(s), sell: true };
+      const b1 = { x: P.x + 8, y: bt.y, w: G.touch ? 106 : 116, h: bt.h, fn: () => upgrade(s) };
+      const b2 = { x: P.x + (G.touch ? 130 : 130), y: bt.y, w: G.touch ? 98 : 98, h: bt.h, fn: () => sell(s), sell: true };   // FABLE r2: 폰은 강화·판매 사이를 16px 띄워 잘못 팔기 방지
       btn(b1, canUp ? '강화 ' + c + 'G' : '최고 레벨', canUp && G.gold >= c, G.touch ? '' : '[U / X버튼]');
       btn(b2, G.touch && typeof TOUCH !== 'undefined' && TOUCH.sellArm === G.cursor ? '정말 판매?' : '판매 +' + Math.floor(u.invested / 2), true, G.touch ? '' : '[X키 / Y버튼]');
       infoBtns.push(b1, b2);
@@ -913,10 +921,10 @@ function drawHud() {
   if (night && G.screen === 'play') {
     const PL = dayPlan(G.day, G.week), list = PL.list.slice(); if (G.day >= DATA.days) list.push('champion'); const cnt = {}; list.forEach(t => cnt[t] = (cnt[t] || 0) + 1);
     const types = Object.keys(cnt), cw = Math.min(210, Math.floor(876 / Math.max(1, types.length))); const pw = 24 + types.length * cw;   // i18n-c1 #8: 5종이면 칸을 좁힌다
-    const FC = VIEW.fill, bh = FC ? 46 : 66;   // 레이아웃: 폰 채우기 모드는 두 줄짜리 작은 예보판 (1층을 덜 가림)
+    const FC = VIEW.fill, mini = FC && (G.nightT || 0) > 5, bh = mini ? 22 : FC ? 46 : 66;   // FABLE r2 미술: 폰은 5초 뒤 한 줄로 접혀 1층 벽 칸을 안 가린다   // 레이아웃: 폰 채우기 모드는 두 줄짜리 작은 예보판 (1층을 덜 가림)
     if (!draw9('ui_plaque', 8, 44, Math.min(pw, 900) + 8, bh + 4)) { ctx.fillStyle = 'rgba(8,6,14,0.6)'; roundRect(12, 46, Math.min(pw, 900), bh, 8); ctx.fill(); }   // 레이아웃: 예보판 틀
     ctx.textAlign = 'left'; ctx.font = 'bold 13px ' + FONT; ctx.fillStyle = '#ffcf9a'; ctx.fillText('내일 올 용사 — ' + PL.theme.name + (list.length > 1 ? '  (' + list.length + '명)' : ''), 22, 63);
-    types.forEach((t, i) => {
+    if (!mini) types.forEach((t, i) => {
       const x = 24 + i * cw, d = DATA.heroes[t];
       if (FC) { drawSprite(t, x + 10, 90, 22, false, { eye: '#e0f0ff' }); ctx.fillStyle = '#eee'; ctx.font = 'bold 13px ' + FONT; ctx.fillText(d.name + ' ×' + cnt[t], x + 24, 84, cw - 28); return; }
       ctx.fillStyle = 'rgba(220,210,240,0.35)'; ctx.beginPath(); ctx.arc(x + 14, 90, 15, 0, 7); ctx.fill();
@@ -1033,7 +1041,7 @@ function drawWorldFront() {
   const v = ctx.createRadialGradient(640, 380, 380, 640, 380, 820); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.55)');
   ctx.fillStyle = v; ctx.fillRect(0, 0, W, 618);
 }
-function render() { renderMain(); drawTransOverlay(); }
+function render() { try { if (G.screen === 'play' && G.phase === 'day' && matchMedia('(orientation: portrait) and (pointer: coarse)').matches) G.paused = true; } catch (e) {} renderMain(); drawTransOverlay(); }   // FABLE r2: 폰을 세로로 들면 낮을 멈춘다
 function drawTransOverlay() {   // TRANS: 타이틀 검정 열림 + 첫 밤은 왕좌에서 둥글게 열린다 (처음 0.3초는 마왕 눈만)
   if (G.screen === 'title' && (G.titleT || 0) < 1.6) { ctx.setTransform(RES, 0, 0, RES, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(0,0,0,' + (1 - G.titleT / 1.6) + ')'; ctx.fillRect(0, 0, W, H); }
   if (G.irisT == null) return; G.irisT += G.realDt || 1 / 60; const t = G.irisT; if (t > 1.5) { G.irisT = null; return; }

@@ -53,7 +53,7 @@ function armOrStomp() {
 function cycleShop(d) { G.shopSel = (G.shopSel + d + DATA.shop.length) % DATA.shop.length; sfx('click'); autoCursorForItem(); }
 function autoCursorForItem() {
   // 고른 아이템이 들어갈 수 없는 칸에 커서가 있으면 가까운 맞는 칸으로
-  const it = DATA.shop[G.shopSel]; const cur = G.slots[G.cursor];
+  const it = DATA.shop[G.shopSel]; const cur = G.slots[G.cursor]; G.cardFocus = G.cursor;
   if (cur.kind === it.slot) return;
   let best = null; for (const s of G.slots) if (s.floor === cur.floor && s.kind === it.slot && (!best || Math.abs(s.x - cur.x) < Math.abs(best.x - cur.x))) best = s;
   if (best) G.cursor = best.id;
@@ -101,7 +101,7 @@ addEventListener('keyup', e => { keys[e.code] = false; });
 let mouse = { x: -1, y: -1 };
 function toCanvas(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
 function slotAt(x, y) {
-  for (const s of G.slots) if (s.kind === 'wall' && Math.hypot(x - s.x, y - s.y) < 30) return s;
+  for (const s of G.slots) if (s.kind === 'wall' && Math.hypot(x - s.x, y - s.y) < (G.touch ? 40 : 30)) return s;   // FABLE r2: 폰에선 벽 칸 누르는 판을 넓게
   for (const s of G.slots) if (s.kind === 'floor' && Math.abs(x - s.x) < 50 && y > s.y - 75 && y < s.y + 6) return s;
   return null;
 }
