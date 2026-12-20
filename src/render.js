@@ -177,6 +177,7 @@ function drawWorld() {
   drawHorrorBack();
   // 흑백 영화 보정 (세상만, UI는 아님). 3층 장미창은 보정에서 뺀다
   ctx.save(); ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = 'rgba(128,128,128,' + (0.10 + (!night && G.day >= 4 && G.screen === 'play' ? 0.06 * (Math.min(G.day, 7) - 3) : 0)) + ')'; ctx.fillRect(0, SKY_H, W, 618 - SKY_H); ctx.restore();   // V2R1 미술: 크림슨·금·군청이 살아남게
+  drawBrazierFlame();   // 사용자: 2층 배경 화롯불이 움직이게
   // 대기 안개: 배경 무늬의 대비를 낮춰 검은 실루엣이 앞으로 나오게 (값 30~55% 구간 유지)
   ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(58,58,98,0.12)'; for (let f = 0; f < 3; f++) ctx.fillRect(40, FLOOR_Y[f] - CEIL, 1200, CEIL); ctx.restore();   // 사용자: 배경이 살게 0.20 → 0.12   // 짙은 군청 곱하기
   // 캐릭터가 다니는 띠(바닥 위 0~130px): 밝고 평평한 안개로 무늬를 눌러 실루엣 뒤를 비운다
@@ -414,6 +415,49 @@ function drawGearTurn(im, y0) {
   ctx.translate(cx, cy); ctx.rotate(a); ctx.translate(-cx, -cy); ctx.drawImage(im, 40, y0, 1200, 140); ctx.restore();
 }
 let CAGEC = null;
+// 사용자: 2층 배경의 화롯불이 움직이게 — 그림 속 불꽃만 떼어(밝은 주황·노랑) 자리는 주변 색으로 메우고, 불꽃을 위로 갈수록 크게 일렁이며 다시 그린다
+const FLAME = { x0: 754, x1: 822, y0: 360, y1: 434, cx: 787, base: 428 };
+let FLAMEC = null;
+function bakeFlame(im) {
+  const q = im.width / 1200, w = FLAME.x1 - FLAME.x0, h = FLAME.y1 - FLAME.y0, W2 = Math.round(w * q), H2 = Math.round(h * q), y0 = FLOOR_Y[1] - CEIL;
+  const src = document.createElement('canvas'); src.width = W2; src.height = H2; const sx = src.getContext('2d'); sx.drawImage(im, (FLAME.x0 - 40) * q, (FLAME.y0 - y0) * q, W2, H2, 0, 0, W2, H2);
+  const id = sx.getImageData(0, 0, W2, H2), d = id.data, m = new Float32Array(W2 * H2);
+  const cl = v => Math.max(0, Math.min(1, v));
+  for (let i = 0; i < W2 * H2; i++) { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2], lum = r * 0.3 + g * 0.59 + b * 0.11;
+    m[i] = Math.max(cl((r - 130) / 60) * cl((r - b - 40) / 60), cl((lum - 190) / 40) * cl((r - b + 10) / 50)); }   // 주황·빨강 불꽃 + 하얀 속불
+  const fl = document.createElement('canvas'); fl.width = W2; fl.height = H2; const fx = fl.getContext('2d'), fd = fx.createImageData(W2, H2);
+  for (let i = 0; i < W2 * H2; i++) { fd.data[i * 4] = d[i * 4]; fd.data[i * 4 + 1] = d[i * 4 + 1]; fd.data[i * 4 + 2] = d[i * 4 + 2]; fd.data[i * 4 + 3] = Math.round(255 * cl(m[i] * 1.5)); }
+  fx.putImageData(fd, 0, 0);
+  const R2 = Math.max(2, Math.round(3 * q)), M = new Uint8Array(W2 * H2);   // 메울 자리: 불꽃을 조금 넓힌 것
+  for (let j = 0; j < H2; j++) for (let i = 0; i < W2; i++) { if (m[j * W2 + i] < 0.04) continue; for (let y = Math.max(0, j - R2); y <= Math.min(H2 - 1, j + R2); y++) for (let x = Math.max(0, i - R2); x <= Math.min(W2 - 1, i + R2); x++) M[y * W2 + x] = 1; }
+  const pd = new Uint8ClampedArray(d);
+  for (let j = 0; j < H2; j++) { let i = 0; while (i < W2) { if (!M[j * W2 + i]) { i++; continue; } let e = i; while (e < W2 && M[j * W2 + e]) e++;
+      const L = i - 1, Rr = e < W2 ? e : -1;
+      for (let x = i; x < e; x++) { const t = L >= 0 && Rr >= 0 ? (x - L) / (Rr - L) : 0, ka = j * W2 + (L >= 0 ? L : Rr), kb = j * W2 + (Rr >= 0 ? Rr : L);
+        if (ka < j * W2) continue; for (let c = 0; c < 3; c++) pd[(j * W2 + x) * 4 + c] = pd[ka * 4 + c] * (1 - t) + pd[kb * 4 + c] * t; }
+      i = e; } }
+  const pc = document.createElement('canvas'); pc.width = W2; pc.height = H2; pc.getContext('2d').putImageData(new ImageData(pd, W2, H2), 0, 0);
+  const bl = document.createElement('canvas'); bl.width = W2; bl.height = H2; const bx = bl.getContext('2d'); bx.filter = 'blur(' + (4 * q) + 'px)'; bx.drawImage(pc, 0, 0); bx.filter = 'none';
+  const bd = bx.getImageData(0, 0, W2, H2).data, od = new Uint8ClampedArray(d);
+  for (let i = 0; i < W2 * H2; i++) if (M[i]) for (let c = 0; c < 3; c++) od[i * 4 + c] = bd[i * 4 + c] * 0.8;   // 불꽃 뒤 벽은 살짝 어둡게 (불꽃이 덮는다)
+  const patch = document.createElement('canvas'); patch.width = W2; patch.height = H2; patch.getContext('2d').putImageData(new ImageData(od, W2, H2), 0, 0);
+  FLAMEC = { patch, flame: fl, w, h };
+}
+function drawBrazierFlame() {
+  const im = IMG.floor2; if (!im || !im.ok) return; if (!FLAMEC) { try { bakeFlame(im); } catch (e) { FLAMEC = { bad: true }; } } if (FLAMEC.bad) return;
+  const t = AMB(), { patch, flame, w, h } = FLAMEC, N = 28, sh = flame.height / N, dh = h / N;
+  ctx.drawImage(patch, FLAME.x0, FLAME.y0, w, h);
+  const sy = 1 + 0.06 * Math.sin(t * 8.1) + 0.035 * Math.sin(t * 13.3 + 1), lean = 0.6 * Math.sin(t * 1.7);   // 위아래로 숨쉬고, 천천히 한쪽으로 기운다
+  for (let i = 0; i < N; i++) { const v = 1 - i / N, dx = (2.6 * v * v) * Math.sin(t * 6.3 - v * 5.5) + 1.1 * v * Math.sin(t * 11.7 + v * 3) + lean * v * 3;
+    const yy = FLAME.base - (FLAME.base - (FLAME.y0 + i * dh)) * sy;
+    ctx.drawImage(flame, 0, i * sh, flame.width, sh + 0.5, FLAME.x0 + dx, yy, w, dh * sy + 0.6); }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const fk = 0.12 + 0.05 * Math.sin(t * 9.3) + 0.03 * Math.sin(t * 17.1), g = ctx.createRadialGradient(FLAME.cx, FLAME.base - 18, 2, FLAME.cx, FLAME.base - 18, 34);
+  g.addColorStop(0, 'rgba(255,200,110,' + fk + ')'); g.addColorStop(1, 'rgba(255,120,40,0)'); ctx.fillStyle = g; ctx.fillRect(FLAME.cx - 36, FLAME.base - 54, 72, 72);
+  for (let i = 0; i < 7; i++) { const q = (t * (0.32 + i * 0.03) + i / 7) % 1, x = FLAME.cx + (i - 3) * 4 + Math.sin(t * 2.3 + i * 1.9) * 7 * q, y = FLAME.base - 30 - q * 70;   // 튀어 오르는 불티
+    ctx.fillStyle = 'rgba(255,' + (190 - q * 90 | 0) + ',80,' + 0.75 * (1 - q) + ')'; ctx.fillRect(x, y, 1.6, 1.6); }
+  ctx.restore();
+}
 function drawCageSwing(im, y0) {
   if (!CAGEC) { const q = im.width / 1200, c = document.createElement('canvas'), d = document.createElement('canvas');
     c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
