@@ -19,6 +19,7 @@ function fitRes() {
   let r = Math.min(2560 / W, RES_CAP, cssW * dpr / W); if (!isFinite(r) || r < 1) r = 1; r = Math.round(r * 100) / 100;
   const nw = Math.round(W * r), nh = Math.round(H * r);
   if (cv.width !== nw || cv.height !== nh) { cv.width = nw; cv.height = nh; }
+  if (RES !== r && typeof rigPurge === 'function') try { rigPurge(); } catch (e) {}
   RES = r;
 }
 const DYN = { ema: 16.7, slow: 0, fast: 0, t0: 0, low: false, need: 720, upAt: 0 };

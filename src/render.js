@@ -11,7 +11,7 @@ function cleanRock() {
 }
 // 피격 번쩍임용: 실루엣 모양 그대로 칠한 캐시 캔버스
 // D-47 성능: 다 만든 캐시 그림은 ImageBitmap(GPU 텍스처)으로 바꿔 둔다 — 캔버스 수백 장이 GPU 한도를 넘어 매 프레임 다시 올라가던 것
-function toBmp(set, c) { set(c); if (typeof createImageBitmap === 'function') createImageBitmap(c).then(b => set(b)).catch(() => {}); return c; }
+function toBmp(set, c) { set(c); if (typeof createImageBitmap === 'function') createImageBitmap(c).then(b => { set(b); c.width = 0; c.height = 0; }).catch(() => {}); return c; }   /* 메모리: 비트맵으로 바꾼 뒤 원래 캔버스는 바로 비운다 (아이폰은 늦게 치운다) */
 const TINT = {};
 function tintOf(key, im) {
   if (TINT[key]) return TINT[key];
