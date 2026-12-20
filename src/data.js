@@ -27,7 +27,7 @@ const DATA = {
       case 'crossbow': return { dmg: 16 * m, cd: 0.9, range: 280, twin: lv >= 3 };   // 석궁 2개: 0.6배 화살 2발
       case 'eye':      return { dmg: 16 * m, cd: 1.2, range: 240, slow: 0.45, slowT: 1.6, twin: lv >= 3 };   // 작은 눈 2개: 다른 용사에게 0.35배 + 느려짐
       case 'tentacle': return lv >= 3 ? { dmg: 22 * m, hold: 1.4, cd: 2.6 * 0.85, range: 144, bossHold: 0.4, lash: true } : { dmg: 22 * m, hold: 1.4, cd: 2.6, range: 120, bossHold: 0.4 };   // 사용자: 3강 쿨타임 −15%, 두 번째 가닥이 후려친다
-      case 'skeleton': return lv >= 5 ? { hp: 109 * m * 1.5, dmg: 11.88 * m * 1.3, cd: 0.7, king: true } : { hp: 109 * m, dmg: 11.88 * m, cd: 0.8 };   // 사용자: −10%, 5강은 「뼈의 집행자」
+      case 'skeleton': return lv >= 5 ? { hp: 114.45 * m * 1.5, dmg: 12.474 * m * 1.3, cd: 0.7, king: true } : { hp: 114.45 * m, dmg: 12.474 * m, cd: 0.8 };   // 사용자: −10% 뒤 +5% (109→114.45, 11.88→12.474), 5강은 「뼈의 집행자」
       case 'golem':    return { hp: 308 * m, dmg: 17.6 * m, cd: 1.3 };  // 사용자: +10%
     }
   },

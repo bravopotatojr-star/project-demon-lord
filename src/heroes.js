@@ -7,21 +7,23 @@ const ATK_WIND = 0.15, ATK_REC = 0.18;
 const POSSESS = { ch: 0.2, t: 9, dmgMul: 1.6, minDmg: 12, cd: 0.9, reach: 54 };
 function ghostPossessCheck() {
   if (G.phase !== 'day' || typeof VEIL_ST === 'undefined') return;
+  if (!G.ghostTip && VEIL_ST.some(S => S.on && (S.lastEnv || 0) > 0.5)) { G.ghostTip = true; let n = 0; try { n = +localStorage.getItem('pdl_ghostTip') || 0; } catch (e) {} if (n < 3) { try { localStorage.setItem('pdl_ghostTip', n + 1); } catch (e) {} toast('👻 유령이 떠돈다 — 닿은 용사는 가끔 빙의되어 동료를 공격한다', 3); } }   // UX: 처음 몇 판은 유령이 무엇인지 알려 준다
   VEIL_ST.forEach((S, i) => { if (!S.on || S.possessed || (S.lastEnv || 0) < 0.5) return; const [f, gx] = MOON_VEILS[i];
     for (const h of G.heroes) { if (h.dead || h.floor !== f || h.possessed || h.mad || DATA.heroes[h.type].boss || Math.abs(h.x - gx) > 28) continue;
       if (h.ghostSeen === S.t0) continue; h.ghostSeen = S.t0; if (Math.random() >= POSSESS.ch) continue;
       S.possessed = true; S.t0 = Math.min(S.t0, AMB() - 4 - S.hold);   // 유령은 몸속으로 들어가 사라진다
       h.possessed = { t: 0, cd: 0.4 }; h.atkT = null; h.moving = false; h.bubble = { text: pick(['으… 으아아!', '머릿속에… 누가…', '…죽여라…', '하하… 하하하!']), t: 2 };
-      burst(h.x, h.y - 50, '#9fffd8', 18, 120); sfx('tentacle_slither'); sfx('impact_low'); fxTrauma(0.2);
+      burst(h.x, h.y - 50, '#9fffd8', 18, 120); SFX_POS = { x: h.x, f: h.floor }; sfx('possess_enter'); fxTrauma(0.2); h.possessed.voT = 2.6 + Math.random();   /* 빙의 순간: 끌리는 신음 → 짧은 「악!」 */
       floatText(h.x, h.y - DATA.heroes[h.type].h - 62, '빙의!', '#9fffd8'); toast('👻 유령이 빙의했다 — 미친 용사가 동료를 공격한다!', 2.4); break; } });
 }
 function updatePossessed(h, d, dt) {   // 빙의된 용사: 뒤로 돌아서 뒤따라오던 동료를 친다, 9초 뒤 영혼이 타 버린다
-  const P = h.possessed; P.t += dt; P.cd -= dt; h.stunT = 0;
-  if (P.t >= POSSESS.t) { h.hp = 0; burst(h.x, h.y - 50, '#9fffd8', 24, 160); damageHero(h, 1, 'ghost'); return; }
+  const P = h.possessed; P.t += dt; P.cd -= dt; h.stunT = 0; P.voT = (P.voT || 0) - dt;
+  if (P.voT <= 0 && P.t < POSSESS.t - 1.5) { P.voT = 2.2 + Math.random() * 1.4; SFX_POS = { x: h.x, f: h.floor }; let n; do { n = 'possess_mad_' + (1 + Math.floor(Math.random() * 3)); } while (n === P.lastVo); P.lastVo = n; sfx(n); }   // 미친 중얼거림·킥킥 웃음 (같은 소리 연달아 안 나게)
+  if (P.t >= POSSESS.t) { h.hp = 0; burst(h.x, h.y - 50, '#9fffd8', 24, 160); SFX_POS = { x: h.x, f: h.floor }; sfx('possess_end'); damageHero(h, 1, 'ghost'); return; }
   let v = null, bd = 1e9; for (const o of G.heroes) { if (o === h || o.dead || o.possessed || o.floor !== h.floor) continue; const dd = (h.s - o.s); if (dd > -10 && dd < POSSESS.reach && dd < bd) { bd = dd; v = o; } }
   if (h.atkT != null) { h.atkT += dt; h.state = 'attack'; h.moving = false; if (h.atkT >= ATK_WIND + ATK_REC) h.atkT = null; return; }
   if (v && P.cd <= 0) { P.cd = POSSESS.cd; h.atkT = 0; h.state = 'attack'; h.moving = false; h.atkSlot = null;
-    const dmg = Math.max(POSSESS.minDmg, d.dmg * POSSESS.dmgMul); damageHero(v, dmg, 'ghost', { attacker: null, kx: -h.dir * 6 }); burst(v.x, v.y - 40, '#9fffd8', 6, 90); sfx('hit_bone', { x: v.x }); return; }
+    const dmg = Math.max(POSSESS.minDmg, d.dmg * POSSESS.dmgMul); damageHero(v, dmg, 'ghost', { attacker: null, kx: -h.dir * 6 }); burst(v.x, v.y - 40, '#9fffd8', 6, 90); P.swing = { x: v.x, y: v.y, t: 0.25 }; if (v.dead) { P.kills = (P.kills || 0) + 1; floatText(v.x, v.y - DATA.heroes[v.type].h - 30, '동료 살해!', '#9fffd8'); } sfx('hit_bone', { x: v.x }); return; }
   if (!v) { const ns = h.s - 34 * dt, p = pathPos(ns); if (p.floor === h.floor) { h.s = ns; h.moving = true; h.state = 'walk'; } else { h.moving = false; h.state = 'hold'; } }
   else { h.moving = false; h.state = 'hold'; }
 }

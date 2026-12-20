@@ -613,6 +613,57 @@ function drawHeroFx() {   // AAA-c2 #6: 음유시인 노래·공병 해체가 �
     if (h.workT > 0) { const k = 1 - h.workT / 1.4, y = h.y - (DATA.heroes[h.type].h || 67) - 34; ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.arc(h.x, y, 11, 0, 7); ctx.stroke(); ctx.strokeStyle = '#ffb040'; ctx.beginPath(); ctx.arc(h.x, y, 11, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke(); ctx.restore(); }
   }
 }
+// 사용자: 「처음 시작하는 사람들이 뭘 어떻게 해야 하는지 모르더라」 → 첫 밤·첫 낮 길잡이 (한 번 끝까지 하면 다시 안 나온다)
+function coachOn() { if (G.screen !== 'play' || (G.week || 1) !== 1 || G.day !== 1) return false; if (G.coachOff) return false; try { if (localStorage.getItem('pdl_coach') === 'done') return false; } catch (e) {} return true; }
+function coachStep() { if (G.phase === 'night') return slotsUsed() === 0 ? 0 : 1; return (G.phaseT || 0) < 9 ? 2 : -1; }
+function coachDone() { G.coachOff = true; try { localStorage.setItem('pdl_coach', 'done'); } catch (e) {} }
+function coachPulse() { return 0.55 + 0.45 * Math.sin(G.time * 5); }
+function drawCoachWorld() {
+  if (!coachOn()) return; const st = coachStep(); if (st < 0) { coachDone(); return; }
+  const p = coachPulse(), it = DATA.shop[G.shopSel];
+  if (st === 0) {   // 놓을 수 있는 칸을 금빛으로 숨 쉬게
+    ctx.save(); ctx.strokeStyle = 'rgba(255,214,110,' + (0.35 + 0.55 * p) + ')'; ctx.lineWidth = 3; ctx.shadowColor = '#ffb040'; ctx.shadowBlur = 12 * p;
+    for (const s of G.slots) { if (s.unit || s.kind !== it.slot) continue; ctx.beginPath(); if (s.kind === 'wall') ctx.arc(s.x, s.y, 26 + 3 * p, 0, 7); else ctx.rect(s.x - 46 - 2 * p, s.y - 68 - 2 * p, 92 + 4 * p, 68 + 4 * p); ctx.stroke(); }
+    ctx.restore();
+  }
+  const lines = st === 0 ? [G.touch ? '① 아래 카드를 빛나는 칸으로 끌어 놓으세요' : '① 아래에서 카드를 고르고 (클릭 · 숫자 1~7)', G.touch ? '칸을 두 번 눌러도 설치돼요' : '② 금빛으로 빛나는 칸을 눌러 설치하세요']
+    : st === 1 ? ['좋아요! 골드가 남으면 더 놓아도 돼요', G.touch ? '준비되면 ③ 「해 뜨게 하기」를 누르세요' : '준비되면 ③ 「해 뜨게 하기」 (Space)']
+    : ['☀ 용사들이 입구(왼쪽 위)에서 길을 따라 내려와요', '마왕(오른쪽 아래)에게 닿으면 HP가 깎여요 — 함정이 막아 줘요'];
+  const bx = 470, by = 98, bw = 470, bh = 52;   /* 마왕의 유산 패널(y 155~) 위로 */
+  ctx.save(); ctx.globalAlpha = st === 2 ? Math.min(1, (9 - (G.phaseT || 0)) / 1) : 1;
+  ctx.fillStyle = 'rgba(14,8,22,0.86)'; roundRect(bx, by, bw, bh, 10); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,110,' + (0.5 + 0.4 * p) + ')'; ctx.lineWidth = 2; roundRect(bx, by, bw, bh, 10); ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#ffe2a0'; ctx.font = 'bold 16px ' + FONT; ctx.fillText(lines[0], bx + bw / 2, by + 22, bw - 24);
+  ctx.fillStyle = '#e8dcff'; ctx.font = '14px ' + FONT; ctx.fillText(lines[1], bx + bw / 2, by + 42, bw - 24);
+  if (st === 2) {   // 입구와 마왕을 가리키는 화살표
+    const ar = (x, y, dir) => { ctx.fillStyle = 'rgba(255,214,110,' + p + ')'; ctx.beginPath(); ctx.moveTo(x, y + dir * 12); ctx.lineTo(x - 9, y); ctx.lineTo(x + 9, y); ctx.fill(); };
+    ar(60, 160 + 6 * p, 1); ar(1180, 470 + 6 * p, 1);
+  }
+  ctx.restore();
+}
+function drawCoachDock() {   // 카드·해 뜨게 버튼을 짚어 준다 (아래 독 좌표)
+  if (!coachOn() || G.phase !== 'night') return; const st = coachStep(), p = coachPulse();
+  ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,214,110,' + (0.4 + 0.6 * p) + ')'; ctx.shadowColor = '#ffb040'; ctx.shadowBlur = 14 * p;
+  if (st === 0) { const x = UI.cardX(G.shopSel); roundRect(x - 3, UI.shopY - 3, UI.cardW + 6, UI.cardH + 6, 9); ctx.stroke(); }
+  else { const B = UI.btn; roundRect(B.x - 3 - 2 * p, B.y - 3 - 2 * p, B.w + 6 + 4 * p, B.h + 6 + 4 * p, 12); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,214,110,' + p + ')'; const ax = B.x + B.w / 2, ay = B.y - 10 - 6 * p; ctx.beginPath(); ctx.moveTo(ax, ay + 10); ctx.lineTo(ax - 10, ay - 4); ctx.lineTo(ax + 10, ay - 4); ctx.fill(); }
+  ctx.restore();
+}
+function drawPossessFx() {   // UX: 빙의된 용사를 한눈에 — 유령 눈, 머리 위를 맴도는 혼, 남은 시간 고리, 동료를 치는 유령빛 궤적
+  for (const h of G.heroes) { const P = h.possessed; if (!P || h.dead) continue;
+    const d = DATA.heroes[h.type], hh = d.h * (typeof RIG_SCALE === 'number' ? RIG_SCALE : 1), hx = h.x, hy = h.y - hh * 0.88, t = G.time;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(hx, hy, 0, hx, hy, 16); g.addColorStop(0, 'rgba(160,255,215,0.55)'); g.addColorStop(1, 'rgba(160,255,215,0)'); ctx.fillStyle = g; ctx.fillRect(hx - 16, hy - 16, 32, 32);
+    ctx.fillStyle = '#d8fff0'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(hx + h.dir * 2 + s * 3, hy, 1.6, 0, 7); ctx.fill(); }   // 유령 눈
+    for (let k = 0; k < 6; k++) { const a = t * 3.2 - k * 0.32, r = 15 + Math.sin(t * 2 + k) * 2; ctx.globalAlpha = 0.55 * (1 - k / 6); ctx.beginPath(); ctx.arc(hx + Math.cos(a) * r, hy - 6 + Math.sin(a) * r * 0.45, 3.2 - k * 0.4, 0, 7); ctx.fill(); }   // 맴도는 혼
+    ctx.globalAlpha = 1; ctx.restore();
+    const left = Math.max(0, 1 - P.t / POSSESS.t), ry = hy - 4;   /* 말풍선과 겹치지 않게 머리 옆에 */   // 남은 시간 고리
+    ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.beginPath(); ctx.arc(hx - h.dir * 24, ry, 9, 0, 7); ctx.stroke();
+    ctx.strokeStyle = left < 0.25 && Math.sin(t * 18) > 0 ? '#ffffff' : '#9fffd8'; ctx.beginPath(); ctx.arc(hx - h.dir * 24, ry, 9, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); ctx.stroke();
+    ctx.font = '11px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#d8fff0'; ctx.fillText('👻', hx - h.dir * 24, ry + 1); ctx.restore();
+    if (P.swing && P.swing.t > 0) { const k = P.swing.t / 0.25; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(160,255,215,' + 0.8 * k + ')'; ctx.lineWidth = 3 + 3 * k;   // 동료를 베는 유령빛 궤적
+      ctx.beginPath(); ctx.arc(P.swing.x, P.swing.y - hh * 0.55, 20, -Math.PI * 0.5 - 1.1 * k, -Math.PI * 0.5 + 1.1 * k); ctx.stroke(); ctx.restore(); P.swing.t -= 1 / 60; }
+  }
+}
 function drawHeroes() {
   drawCorpses();
   const list = [...G.heroes].sort((a, b) => a.s - b.s);
@@ -803,6 +854,7 @@ function drawHud() {
     else { ctx.fillStyle = hover ? '#c98a2a' : '#a86a1a'; roundRect(B.x, B.y, B.w, B.h, 10); ctx.fill(); }
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = 'bold 18px ' + FONT; ctx.fillText('☀ 해 뜨게 하기', B.x + B.w / 2, B.y + (G.touch ? 50 : 38), B.w - 16);
     ctx.font = '12px ' + FONT; ctx.fillStyle = '#ffe9c0'; if (!G.touch) ctx.fillText('Space / Start', B.x + B.w / 2, B.y + 62);
+    drawCoachDock();
   } else {
     const S = UI.stompBtn, P2 = UI.speedBtn;
     if (draw9('ui_panel', S.x, S.y, S.w, S.h, G.stompArmed ? 1.5 : G.stompReady ? 1.15 : 0.7)) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = G.stompArmed ? '#d04030' : G.stompReady ? '#9a3028' : '#5a5068'; roundRect(S.x + 4, S.y + 4, S.w - 8, S.h - 8, 8); ctx.fill(); ctx.restore(); } else { ctx.fillStyle = G.stompArmed ? '#c03020' : G.stompReady ? '#7a2018' : '#2a2238'; roundRect(S.x, S.y, S.w, S.h, 10); ctx.fill(); }
@@ -868,7 +920,8 @@ function drawTitle() {
   ctx.fillStyle = bg; ctx.fillRect(0, 500, W, H - 500);
   ctx.restore();
   if (typeof bestScore === 'function' && (bestScore() || souls())) { ctx.font = 'bold 18px ' + FONT; ctx.fillStyle = '#ffe9a8'; ctx.fillText('BEST ' + bestScore() + '   ·   모은 영혼 ' + souls(), 640, 560); }
-  drawBilling(Math.max(0, Math.min(1, (G.titleT - 3.0) / 0.8)));   // 사용자: 키 안내 대신 영화 포스터 아래 크레딧처럼
+  drawBilling(Math.max(0, Math.min(1, (G.titleT - 3.0) / 0.8)));
+  { const al = Math.max(0, Math.min(1, (G.titleT - 3.0) / 0.8)) * (0.55 + 0.45 * Math.sin(G.time * 3)); if (al > 0) { ctx.save(); ctx.globalAlpha = al; ctx.textAlign = 'center'; ctx.font = 'bold 17px ' + FONT; ctx.fillStyle = '#ffe2a0'; ctx.shadowColor = '#000'; ctx.shadowBlur = 6; ctx.fillText(G.touch ? '▶ 화면을 눌러 시작' : '▶ 클릭하여 시작', 640, 526); ctx.restore(); } }   // 사용자: 처음 온 사람이 할 일을 알게 — 작게 시작 안내만   // 사용자: 키 안내 대신 영화 포스터 아래 크레딧처럼
 }
 function drawBilling(al) {   // 영화 포스터의 빌링 블록: 좁고 길쭉한 대문자, 크기를 섞어 촘촘하게 (이름은 모두 우리가 지은 것)
   if (al <= 0) return;
@@ -952,7 +1005,7 @@ function renderMain() {
   if (G.zoomFx) { const z = G.zoomFx, u = z.t / z.dur, k = 1 + (z.k - 1) * (u < 0.12 ? u / 0.12 : (1 - (u - 0.12) / 0.88) ** 2); ctx.translate(z.x, z.y); ctx.scale(k, k); ctx.translate(-z.x, -z.y); }
   const tr = (G.trauma || 0) ** 2; if (tr > 0) ctx.translate((Math.random() * 2 - 1) * 14 * tr, (Math.random() * 2 - 1) * 14 * tr);
   if (G.screen === 'title') { drawTitle(); ctx.restore(); if (typeof drawLangBtn === 'function') drawLangBtn(); drawRecBtn(); if (G.recOpen) drawRecords(); if (typeof drawTouchOverlay === 'function') drawTouchOverlay(); return; }
-  drawWorld(); drawGoreBack(); drawMeltPools(); drawEyes(); drawSlots(); drawCage(); drawLord(); drawFeed(); drawCaptures(); drawBossIntro(); drawHeroes(); drawHeroFx(); drawLordBubble(); drawCameos(); drawGoreFront(); drawGlimpse(); drawShots(); drawWorldFront();
+  drawWorld(); drawGoreBack(); drawMeltPools(); drawEyes(); drawSlots(); drawCage(); drawLord(); drawFeed(); drawCaptures(); drawBossIntro(); drawHeroes(); drawHeroFx(); drawPossessFx(); drawCoachWorld(); drawLordBubble(); drawCameos(); drawGoreFront(); drawGlimpse(); drawShots(); drawWorldFront();
   ctx.restore();
   if (VIEW.fill) {   // 레이아웃: 위 묶음(y<300)과 아래 독(y≥560)을 따로 안전 영역에 그린다
     ctx.save(); hudTop(); ctx.beginPath(); ctx.rect(-80, 0, W + 160, 300); ctx.clip(); HUD_PASS = 0; drawHud(); if (G.screen !== 'boon') drawCard(); ctx.restore();
