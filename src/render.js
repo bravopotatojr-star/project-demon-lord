@@ -353,8 +353,8 @@ function drawUnit(s, u, alpha) {
 // 사용자: 달빛이 안 예쁘다 → 오로라 느낌 (미술 감독 MOON/art.md + 공포 연출 MOON/horror.md): 천장에서 늘어진 빛의 장막이 일렁이며 흘러내린다
 function AMB() { return G.ambT != null ? G.ambT : G.time; }   // 배속과 상관없이 1배속으로 가는 시계
 function drawSkyStrip(sky, sy, sh, off, night) {   // 사용자: 상단 그림도 아주 작게 움직이게 — 붓결이 1px 남짓 일렁이고 별이 가끔 반짝인다
-  const t = AMB(), N = 24, rh = SKY_H / N, sr = sh / N;
-  for (let i = 0; i < N; i++) { const dx = Math.sin(t * 0.45 + i * 0.55) * 2.4 + Math.sin(t * 0.17 - i * 0.9) * 1.1 + Math.sin(t * 0.83 + i * 1.7) * 0.5;   /* 사용자: 조금만 더 — 붓결 일렁임 약 2배 */
+  const t = AMB(), N = 80, rh = SKY_H / N, sr = sh / N;   /* 검수: 띠를 촘촘히 (계단 없앰) */
+  for (let i = 0; i < N; i++) { const hz = Math.max(0, Math.min(1, (i * rh - (SKY_H - 20)) / 20)), dx = (Math.sin(t * 0.45 + i * 0.165) * 2.4 + Math.sin(t * 0.17 - i * 0.27) * 1.1 + Math.sin(t * 0.83 + i * 0.51) * 0.5) * (1 - hz * hz * (3 - 2 * hz));   /* 사용자: 조금만 더 — 붓결 일렁임 약 2배 */
     for (const bx of [-off, W - off]) ctx.drawImage(sky, 0, sy + i * sr, sky.width, sr + 0.5, bx + dx, i * rh, W + 0.5, rh + 0.6); }
   drawUfo(t, night);   // 사용자: UFO 같은 것도 살짝
   if (!night) return;
@@ -407,28 +407,28 @@ function drawMoonlight(k = 1, lift = 0) {
   if (k <= 0.01) return;
   const t = AMB(), vb = IMG.fx_moon_veil_b, vc = IMG.fx_moon_veil_c, st = IMG.fx_moon_flow;
   if (!(vb && vb.ok && vc && vc.ok)) return;
-  if (!VEIL_CV) { VEIL_CV = document.createElement('canvas'); VEIL_CV.width = 160; VEIL_CV.height = 200; }
-  const oc = VEIL_CV.getContext('2d'), S = 48;
+  if (!VEIL_CV) { VEIL_CV = document.createElement('canvas'); VEIL_CV.width = 200; VEIL_CV.height = 200; }
+  const oc = VEIL_CV.getContext('2d');
   ctx.save(); ctx.globalCompositeOperation = 'screen';
   MOON_VEILS.forEach(([f, x0, kind, w], vi) => {
     const env = lift > 0 ? (VEIL_ST[vi].lastEnv || 0) : (VEIL_ST[vi].lastEnv = veilEnv(vi, t)); if (env <= 0.01) return;
-    const ph = x0 * 0.013 + f * 1.7, y0 = FLOOR_Y[f] - CEIL, hh = CEIL + 4, tex = kind === 'b' ? vb : vc;
+    const ph = x0 * 0.013 + f * 1.7, y0 = FLOOR_Y[f] - CEIL, hh = CEIL + 4, tex = kind === 'b' ? vb : vc; w = Math.round(w * (kind === 'b' ? 1.6 : 1.4));   /* 검수: 더 넓게 */
     const x = x0 + Math.sin(t * 0.157 + ph) * 6;   // 칸 사이 틈(62px)을 넘지 않게 ±6px
-    const near = Math.min(...TORCH_X[f].map(tx => Math.abs(tx - x))), torchK = near < 90 ? 0.4 : 1;
-    oc.setTransform(1, 0, 0, 1, 0, 0); oc.globalCompositeOperation = 'source-over'; oc.globalAlpha = 1; oc.clearRect(0, 0, 160, 200);
-    const ox = (160 - w) / 2, sh = tex.height / S, dh = hh / S;
-    for (let i = 0; i < S; i++) { const v = i / S, A = 6 * v;
+    const near = Math.min(...TORCH_X[f].map(tx => Math.abs(tx - x)), f === 1 ? Math.abs(BRAZIER.x - x) : 999), torchK = near < 90 ? 0.4 : 1;   /* 횃불·화로 가까이에선 옅게 */
+    oc.setTransform(1, 0, 0, 1, 0, 0); oc.globalCompositeOperation = 'source-over'; oc.globalAlpha = 1; oc.clearRect(0, 0, 200, 200);
+    const ox = (200 - w) / 2, S2 = Math.floor(hh * 0.8 / 2), sh = tex.height / S2;   // 검수: 2px 정수 행, 겹침 없이 (겹친 곳 알파가 두 번 쌓여 생기던 가로 줄무늬 제거)
+    for (let i = 0; i < S2; i++) { const v = i / S2, A = 5 * v;
       const dx = A * Math.sin(t * 0.6 + v * 5 + ph) + 0.4 * A * Math.sin(t * 1.3 - v * 9 + ph);
-      oc.drawImage(tex, 0, i * sh, tex.width, sh + 0.5, ox + dx, i * dh, w, dh + 0.6); }
-    if (st && st.ok) { oc.globalCompositeOperation = 'source-atop'; oc.globalAlpha = 0.32; const oy = (t * 12) % 208; for (let yy = -208 + oy; yy < hh; yy += 208) oc.drawImage(st, ox - 10, yy, w + 20, 208); }
-    { oc.globalCompositeOperation = 'source-atop'; oc.globalAlpha = 0.62; const tg = oc.createLinearGradient(0, 0, 0, hh);   // 위 청록 → 녹(채도 낮춤) → 아래 40%는 식어 가는 보라
-      tg.addColorStop(0, '#7fe8ff'); tg.addColorStop(0.35, '#86e2bf'); tg.addColorStop(0.6, '#7fdcb4'); tg.addColorStop(1, '#9a6cff'); oc.fillStyle = tg; oc.fillRect(0, 0, 160, 200); }
+      oc.drawImage(tex, 0, i * sh, tex.width, sh, ox + dx, i * 2, w, 2); }
+    if (st && st.ok) { oc.globalCompositeOperation = 'source-atop'; oc.globalAlpha = 0.2; const oy = 208 - (t * 12) % 208; for (let yy = -208 + oy; yy < hh; yy += 208) oc.drawImage(st, ox - 10, yy, w + 20, 208); }   /* 빛살은 위로 솟는다 */
+    { oc.globalCompositeOperation = 'source-atop'; oc.globalAlpha = 0.22; const tg = oc.createLinearGradient(0, 0, 0, hh);   // 위 청록 → 녹(채도 낮춤) → 아래 40%는 식어 가는 보라
+      tg.addColorStop(0, '#7fe8ff'); tg.addColorStop(0.35, '#86e2bf'); tg.addColorStop(0.6, '#7fdcb4'); tg.addColorStop(1, '#9a6cff'); oc.fillStyle = tg; oc.fillRect(0, 0, 200, 200); if (f === 2) { oc.globalAlpha = 0.35; oc.fillStyle = '#9a6cff'; oc.fillRect(0, hh * 0.5, 200, hh); } }
     { oc.globalCompositeOperation = 'destination-out'; oc.globalAlpha = 1; const fg = oc.createLinearGradient(0, hh * 0.6, 0, hh);   // 아래 끝은 덩어리 없이 가닥으로 녹는다
-      fg.addColorStop(0, 'rgba(0,0,0,0)'); fg.addColorStop(1, 'rgba(0,0,0,0.9)'); oc.fillStyle = fg; oc.fillRect(0, hh * 0.6, 160, hh * 0.4 + 2); }
+      fg.addColorStop(0, 'rgba(0,0,0,0)'); fg.addColorStop(1, 'rgba(0,0,0,0)'); oc.fillStyle = fg; oc.fillRect(0, hh * 0.6, 200, hh * 0.4 + 2); }   /* 검수: 새 텍스처는 아랫단이 주인공 — 지우지 않는다 */
     const a = k * env * torchK * moonShadow(t, x);
     ctx.save(); ctx.beginPath(); ctx.rect(40, y0, 1200, CEIL + 2); ctx.clip();
     const ly = -lift * 140;   // 새벽: 장막이 천장으로 빨려 올라간다
-    ctx.globalAlpha = a * 0.46; ctx.drawImage(VEIL_CV, 0, 0, 160, hh, x - 80, y0 + ly, 160, hh);
+    ctx.globalAlpha = a * 0.44; ctx.drawImage(VEIL_CV, 0, 0, 200, hh, x - 100, y0 + ly, 200, hh);
     if (lift <= 0) { const g = ctx.createRadialGradient(x, y0 + hh * 0.4, 10, x, y0 + hh * 0.4, 160); g.addColorStop(0, 'rgba(70,110,170,0.06)'); g.addColorStop(1, 'rgba(70,110,170,0)'); ctx.globalAlpha = a; ctx.fillStyle = g; ctx.fillRect(x - 160, y0, 320, CEIL);   // 장막 둘레만 아주 옅게 밝힌다
       for (let i = 0; i < 4; i++) { const up = i === 3, q = (t * (up ? 0.04 : 0.07) + i / 4 + x0 * 0.0037) % 1, u = up ? 1 - q : q;
         ctx.fillStyle = 'rgba(216,244,255,' + 0.5 * Math.sin(Math.PI * q) + ')'; ctx.fillRect(x - w * 0.3 + (i * 0.27 % 1) * w * 0.6 + Math.sin(t * 0.8 + i * 2 + x0) * 6, y0 + 8 + u * (CEIL * 0.6), 1.5, 1.5); } }
@@ -455,9 +455,9 @@ function bakeFlame(im) {
   for (let i = 0; i < W2 * H2; i++) { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2], lum = r * 0.3 + g * 0.59 + b * 0.11;
     m[i] = Math.max(cl((r - 130) / 60) * cl((r - b - 40) / 60), cl((lum - 190) / 40) * cl((r - b + 10) / 50)); }   // 주황·빨강 불꽃 + 하얀 속불
   const fl = document.createElement('canvas'); fl.width = W2; fl.height = H2; const fx = fl.getContext('2d'), fd = fx.createImageData(W2, H2);
-  for (let i = 0; i < W2 * H2; i++) { fd.data[i * 4] = d[i * 4]; fd.data[i * 4 + 1] = d[i * 4 + 1]; fd.data[i * 4 + 2] = d[i * 4 + 2]; fd.data[i * 4 + 3] = Math.round(255 * cl(m[i] * 1.5)); }
+  for (let i = 0; i < W2 * H2; i++) { fd.data[i * 4] = d[i * 4]; fd.data[i * 4 + 1] = d[i * 4 + 1]; fd.data[i * 4 + 2] = d[i * 4 + 2]; fd.data[i * 4 + 3] = m[i] < 0.18 ? 0 : Math.round(255 * cl((m[i] - 0.18) * 2.2)); }   /* 불꽃 픽셀만 움직인다 (주변 벽은 그대로) */
   fx.putImageData(fd, 0, 0);
-  const R2 = Math.max(2, Math.round(3 * q)), M = new Uint8Array(W2 * H2);   // 메울 자리: 불꽃을 조금 넓힌 것
+  const R2 = Math.max(1, Math.round(1 * q)), M = new Uint8Array(W2 * H2);   // 메울 자리: 불꽃을 조금 넓힌 것
   for (let j = 0; j < H2; j++) for (let i = 0; i < W2; i++) { if (m[j * W2 + i] < 0.04) continue; for (let y = Math.max(0, j - R2); y <= Math.min(H2 - 1, j + R2); y++) for (let x = Math.max(0, i - R2); x <= Math.min(W2 - 1, i + R2); x++) M[y * W2 + x] = 1; }
   const pd = new Uint8ClampedArray(d);
   for (let j = 0; j < H2; j++) { let i = 0; while (i < W2) { if (!M[j * W2 + i]) { i++; continue; } let e = i; while (e < W2 && M[j * W2 + e]) e++;
@@ -468,7 +468,7 @@ function bakeFlame(im) {
   const pc = document.createElement('canvas'); pc.width = W2; pc.height = H2; pc.getContext('2d').putImageData(new ImageData(pd, W2, H2), 0, 0);
   const bl = document.createElement('canvas'); bl.width = W2; bl.height = H2; const bx = bl.getContext('2d'); bx.filter = 'blur(' + (4 * q) + 'px)'; bx.drawImage(pc, 0, 0); bx.filter = 'none';
   const bd = bx.getImageData(0, 0, W2, H2).data, od = new Uint8ClampedArray(d);
-  for (let i = 0; i < W2 * H2; i++) if (M[i]) for (let c = 0; c < 3; c++) od[i * 4 + c] = bd[i * 4 + c] * 0.8;   // 불꽃 뒤 벽은 살짝 어둡게 (불꽃이 덮는다)
+  for (let i = 0; i < W2 * H2; i++) if (M[i]) { const a2 = cl(m[i] * 4); for (let c = 0; c < 3; c++) od[i * 4 + c] = d[i * 4 + c] * (1 - a2) + bd[i * 4 + c] * a2; }   /* 메운 자리만 부드럽게, 둘레는 원래 그림 */   // 불꽃 뒤 벽은 살짝 어둡게 (불꽃이 덮는다)
   const patch = document.createElement('canvas'); patch.width = W2; patch.height = H2; patch.getContext('2d').putImageData(new ImageData(od, W2, H2), 0, 0);
   FLAMEC = { patch, flame: fl, w, h };
 }
@@ -477,7 +477,7 @@ function drawBrazierFlame() {
   const t = AMB(), { patch, flame, w, h } = FLAMEC, N = 28, sh = flame.height / N, dh = h / N;
   ctx.drawImage(patch, FLAME.x0, FLAME.y0, w, h);
   const sy = 1 + 0.06 * Math.sin(t * 8.1) + 0.035 * Math.sin(t * 13.3 + 1), lean = 0.6 * Math.sin(t * 1.7);   // 위아래로 숨쉬고, 천천히 한쪽으로 기운다
-  for (let i = 0; i < N; i++) { const v = 1 - i / N, dx = (2.6 * v * v) * Math.sin(t * 6.3 - v * 5.5) + 1.1 * v * Math.sin(t * 11.7 + v * 3) + lean * v * 3;
+  for (let i = 0; i < N; i++) { const v = 1 - i / N, dx = (1.7 * v * v) * Math.sin(t * 6.3 - v * 5.5) + 0.7 * v * Math.sin(t * 11.7 + v * 3) + lean * v * 1.5;
     const yy = FLAME.base - (FLAME.base - (FLAME.y0 + i * dh)) * sy;
     ctx.drawImage(flame, 0, i * sh, flame.width, sh + 0.5, FLAME.x0 + dx, yy, w, dh * sy + 0.6); }
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -864,15 +864,23 @@ function drawTitle() {
   const bg = ctx.createLinearGradient(0, 500, 0, H); bg.addColorStop(0, 'rgba(0,0,0,0)'); bg.addColorStop(0.3, 'rgba(0,0,0,0.78)'); bg.addColorStop(1, 'rgba(0,0,0,0.9)');
   ctx.fillStyle = bg; ctx.fillRect(0, 500, W, H - 500);
   ctx.restore();
-  const a = (0.6 + Math.sin(G.time * 4) * 0.4) * Math.max(0, Math.min(1, (G.titleT - 3.0) / 0.4)); ctx.globalAlpha = a;
-  ctx.font = 'bold 26px ' + FONT; ctx.fillStyle = '#fff'; ctx.fillText(G.touch ? '화면을 눌러 시작' : '클릭 / Enter / A 버튼으로 시작', 640, 560); ctx.globalAlpha = 1;
-  if (typeof bestScore === 'function' && (bestScore() || souls())) { ctx.font = 'bold 18px ' + FONT; ctx.fillStyle = '#ffe9a8'; ctx.fillText('BEST ' + bestScore() + '   ·   모은 영혼 ' + souls(), 640, 592); }
-  ctx.font = '15px ' + FONT; ctx.fillStyle = '#b8aacc';
-  ctx.fillText('🌙 밤: 상점에서 함정·터렛·몬스터를 사서 배치   ☀ 낮: 용사들의 침공을 지켜보기', 640, 618);
-  if (G.touch) { ctx.fillText('카드를 칸으로 끌어 놓기 · 칸을 두 번 눌러 설치 · 길게 눌러 정보 · 발구르기 버튼 → 층 누르기', VIEW.fill ? 560 : 640, 650, VIEW.fill ? 740 : 1200); }   /* final2v #15: 언어 버튼 피하기 */
-  else {
-  ctx.fillText('마우스 · 방향키/WASD + Enter · 1~7 고르기 · U 강화 · X 판매 · Space 해 뜨게 · T 발구르기 · F 배속 · P 멈춤 · G 피 · M 소리', 640, 644);
-  ctx.fillText('게임패드: 십자키 이동 · A 배치/강화 · X 강화 · Y 판매 · LB/RB 고르기 · Start 해 뜨게 · Select 배속', 640, 660); }
+  if (typeof bestScore === 'function' && (bestScore() || souls())) { ctx.font = 'bold 18px ' + FONT; ctx.fillStyle = '#ffe9a8'; ctx.fillText('BEST ' + bestScore() + '   ·   모은 영혼 ' + souls(), 640, 560); }
+  drawBilling(Math.max(0, Math.min(1, (G.titleT - 3.0) / 0.8)));   // 사용자: 키 안내 대신 영화 포스터 아래 크레딧처럼
+}
+function drawBilling(al) {   // 영화 포스터의 빌링 블록: 좁고 길쭉한 대문자, 크기를 섞어 촘촘하게 (이름은 모두 우리가 지은 것)
+  if (al <= 0) return;
+  const rows = [
+    [[13, 'GAMJAS PRESENTS'], [13, '   A COUNCIL OF SIX PRODUCTION   '], [13, 'IN ASSOCIATION WITH THE THRONE BELOW']],
+    [[11, 'A GAME BY '], [20, 'THE COUNCIL OF SIX'], [11, '   '], [20, 'PROJECT DEMON LORD']],
+    [[11, 'ART DIRECTION '], [15, 'THE SWIRLING BRUSH'], [11, '   MUSIC & SOUND '], [15, 'THE ORGANIST BELOW'], [11, '   HORROR '], [15, 'THE SPIRAL'],
+     [11, '   IMPACT '], [15, 'THE HAMMER'], [11, '   GAME DIRECTION '], [15, 'THE MARIONETTE'], [11, '   LEAD PLANNER '], [15, 'GAMJAS']],
+    [[10, '© GAMJAS   ·   ALL SOULS RESERVED']]];
+  const ys = [604, 626, 650, 674], SX = 0.58;
+  ctx.save(); ctx.globalAlpha = al * 0.82; ctx.fillStyle = '#c9bcdc'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  rows.forEach((r, ri) => { let w = 0; for (const [sz, tx] of r) { ctx.font = 'bold ' + sz + 'px ' + FONT; w += P_fill.measure ? 0 : ctx.measureText(tx).width; }
+    const k = Math.min(SX, 1100 / w); let x = 640 - w * k / 2;
+    for (const [sz, tx] of r) { ctx.font = 'bold ' + sz + 'px ' + FONT; const tw = ctx.measureText(tx).width; ctx.save(); ctx.translate(x, ys[ri]); ctx.scale(k, 1.25); ctx.fillText(tx, 0, 0); ctx.restore(); x += tw * k; } });
+  ctx.restore();
 }
 function drawEnd() {
   const win = G.screen === 'victory';
