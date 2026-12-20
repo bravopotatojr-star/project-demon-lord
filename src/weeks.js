@@ -75,7 +75,8 @@ function recWD(r) { return I18N.lang === 'ko' ? r.week + '주차 ' + r.day + '�
 function recHero(t) { return t && DATA.heroes[t] ? DATA.heroes[t].name : '?'; }
 function recWhy(r, short) { if (r.reason === 'boss') return short ? '새벽의 용사' : '「새벽의 용사」가 왕좌에 닿음'; return short ? (r.killer ? recHero(r.killer) : 'HP 0') : 'HP 0 — 마지막 일격: ' + (r.killer ? recHero(r.killer) : '?'); }
 function recKills(r) { return '엘리트 ' + r.elite + ' · 보스 ' + r.boss + ' · 포로 ' + r.cap + ' · 해골 ' + r.risen; }
-const REC_BTN = { x: 884, y: 672, w: 184, h: 36 }, REC_PANEL = { x: 150, y: 62, w: 980, h: 600 };
+const REC_BTN = { x: 884, y: 672, w: 184, h: 36 }; if (typeof touchUI === 'function') try { touchUI(); } catch (e) {}   // FABLE r4 미술: touchUI가 REC_BTN보다 먼저 불려 폰 기록 버튼이 PC 자리에 남던 것
+const REC_PANEL = { x: 150, y: 62, w: 980, h: 600 };
 function recRow(i) { return { x: 176, y: 150 + i * 44, w: 928, h: 40 }; }
 function toggleRecords(on) { G.recOpen = on === undefined ? !G.recOpen : on; G.recSel = 0; if (typeof sfx === 'function') sfx('click'); }
 function recMove(d) { const n = loadRuns().length; if (n) { G.recSel = ((G.recSel || 0) + d + n) % n; sfx('click'); } }
@@ -171,7 +172,7 @@ const ELITES = {
 };
 function eliteCount() { const w = G.week || 1, eb = G.eliteBonus || 0; G.eliteBonus = 0; if (w === 1 && G.day < 3) return eb; return eb + 1 + Math.floor((w - 1) / 2) + (G.day >= 6 ? 1 : 0); }
 function maybeElite(h) {
-  const E = ELITES[h.type]; if (!E || (G.elitesLeft || 0) <= 0) return;
+  const E = ELITES[h.type]; if (!E || h.scout || (G.elitesLeft || 0) <= 0) return;
   const EN = G.eliteN || (G.eliteN = {}), mn = Math.min(...Object.keys(ELITES).map(k => EN[k] || 0));
   if ((EN[h.type] || 0) > mn && G.spawnList.some(t => ELITES[t] && (EN[t] || 0) === mn)) return;   // QA4: 광전사만 84% → 덜 나온 정예부터
   if (Math.random() > 0.35 && G.spawnList.length > G.elitesLeft) return;   // 무리 중간쯤에 섞여 나온다
@@ -254,7 +255,7 @@ function drawContBtn() {
   ctx.strokeStyle = 'rgba(255,200,120,' + (0.55 + 0.3 * Math.sin(G.time * 3)) + ')'; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle = '#ffe2a0'; ctx.font = 'bold 24px ' + FONT; ctx.fillText(G.touch ? '▶ 이어하기' : '▶ 이어하기 [C]', 640, B.y + 22);
   ctx.fillStyle = '#d8cfe8'; ctx.font = '15px ' + FONT; ctx.fillText((g.week || 1) + '주차 · ' + g.day + '일째 밤부터', 640, B.y + 47);
-  if (G.newArm && G.time - G.newArm < 2.5) { ctx.fillStyle = 'rgba(8,4,12,0.92)'; roundRect(390, 506, 500, 34, 10); ctx.fill(); ctx.fillStyle = '#ffb08a'; ctx.font = 'bold 16px ' + FONT; ctx.fillText('한 번 더 누르면 새로 시작 (저장된 판은 남아요)', 640, 523, 480); }   // FABLE r3 감독: 오탭 확인
+  if (G.newArm && AMB() - G.newArm < 2.5) { ctx.fillStyle = 'rgba(8,4,12,0.92)'; roundRect(390, 506, 500, 34, 10); ctx.fill(); ctx.fillStyle = '#ffb08a'; ctx.font = 'bold 16px ' + FONT; ctx.fillText('한 번 더 누르면 새로 시작 (저장된 판은 남아요)', 640, 523, 480); }   // FABLE r3 감독: 오탭 확인
   ctx.restore();
 }
 if (typeof window !== 'undefined' && window.addEventListener) {

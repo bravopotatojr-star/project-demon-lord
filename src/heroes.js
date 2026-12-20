@@ -18,7 +18,7 @@ function ghostPossessCheck() {
       S.possessed = true; S.t0 = Math.min(S.t0, AMB() - 4 - S.hold);   // 유령은 몸속으로 들어가 사라진다
       if (G.speed > 1 || G.possBack) { G.possBack = G.possBack || G.speed; G.possBackT = AMB() + 2; G.speed = 1; }   // FABLE r3 손맛: 배속을 먼저 내려야 멈춤·흔들림이 ×4에서도 온전히
       h.possessed = { t: 0, cd: 0.2 }; h.atkT = null; h.moving = false; h.bubble = { text: pick(['으… 으아아!', '머릿속에… 누가…', '…죽여라…', '하하… 하하하!']), t: 2 };
-      burst(h.x, h.y - 50, '#9fffd8', 18, 120); SFX_POS = { x: h.x, f: h.floor }; sfx('possess_enter'); fxHit(h, 10); fxGlobal(6); G.slowF = Math.max(G.slowF || 0, 18); fxZoom(1.08, h.x, h.y - 50, 0.6); fxTrauma(0.35); G.possFlash = 2; h.s -= 12;   /* FABLE r1 손맛: A급 사건 */ h.possessed.voT = 2.6 + Math.random();   /* 빙의 순간: 끌리는 신음 → 짧은 「악!」 */
+      burst(h.x, h.y - 50, '#9fffd8', 18, 120); SFX_POS = { x: h.x, f: h.floor }; sfx('possess_enter'); fxHit(h, 10); fxGlobal(6); G.slowF = Math.max(G.slowF || 0, 18); fxZoom(1.08, h.x, h.y - 50, 0.6); fxTrauma(0.35); G.possFlash = 2; h.possessed.back = 12;   /* FABLE r4: 뒤로 밀림은 8프레임에 걸쳐 */   /* FABLE r1 손맛: A급 사건 */ h.possessed.voT = 2.6 + Math.random();   /* 빙의 순간: 끌리는 신음 → 짧은 「악!」 */
       floatText(h.x, h.y - DATA.heroes[h.type].h - 62, '빙의!', '#9fffd8'); toast('👻 유령이 빙의했다 — 미친 용사가 동료를 공격한다!', 2.4); break; } });
 }
 function possessHit(h, d, v) {   // FABLE r1 손맛: 빙의 타격 — 예비동작 뒤에 맞고, 양쪽이 멈칫하고, 밀려난다
@@ -37,6 +37,7 @@ function possessEnd(h) {   // FABLE r1 공포: 영혼이 타 버리는 끝 박�
 }
 function updatePossessed(h, d, dt) {   // 빙의된 용사: 뒤로 돌아서 뒤따라오던 동료를 친다, 9초 뒤 영혼이 타 버린다
   const P = h.possessed; P.t += dt; P.cd -= dt; h.stunT = 0; P.voT = (P.voT || 0) - dt;
+  if (P.back > 0) { const b = Math.min(P.back, 90 * dt); P.back -= b; h.s -= b; }
   if (P.voT <= 0 && P.t < POSSESS.t - 1.5) { P.voT = 2.2 + Math.random() * 1.4; SFX_POS = { x: h.x, f: h.floor }; let n; do { n = 'possess_mad_' + (1 + Math.floor(Math.random() * 3)); } while (n === P.lastVo); P.lastVo = n; sfx(n); }   // 미친 중얼거림·킥킥 웃음
   if (P.t >= POSSESS.t) { possessEnd(h); return; }
   let v = null, bd = 1e9; for (const o of G.heroes) { if (o === h || o.dead || o.possessed || o.floor !== h.floor) continue; const dd = (h.s - o.s); if (dd > -10 && dd < POSSESS.reach && dd < bd) { bd = dd; v = o; } }
@@ -118,7 +119,10 @@ function updateHeroes(dt) {
       if (h.atkCd <= 0) { h.atkCd = d.cd; h.atkT = 0; h.atkSlot = null; h.state = 'attack'; h.moving = false; const tg = me; G.later.push({ t: ATK_WIND, fn: () => { if (!tg.dead && !h.dead) { damageHero(tg, d.dmg * 0.8, 'ally', { kx: h.dir * 8, hs: 3 }); sfx('hit_bone', { x: tg.x }); } } }); continue; }   /* 예비동작 뒤에 맞는다 */
       h.state = 'hold'; h.moving = false; continue; }
     h.qi = me && !me.moving && me.floor === h.floor && Math.abs(me.s - h.s) < 60 ? (me.qi || 0) + 1 : 0;   // 멈춘 줄에서 몇 번째인지
-    if (h.slipT > 0) h.slipT -= dt;
+    if (h.slipT > 0) { h.slipT -= dt;   // FABLE r4 게임감독: 비집기는 앞뒤 30px가 빈 자리에 내려선다 (최대 2.5초 더)
+      if (h.slipT <= 0 && !G.bellRung && (h.slipX = (h.slipX || 0) + dt) < 2.5)
+        for (const o of G.heroes) if (o !== h && !o.dead && !o.possessed && o.floor === h.floor && Math.abs(o.s - h.s) < 30) { h.slipT = dt; break; }
+      if (h.slipT <= 0) h.slipX = 0; }
     if (G.bellRung && !d.boss && h.floor >= 0) { h.slipT = Math.max(h.slipT || 0, 0.3); h.rush = 2.5; }
     if (h.stunT > 0) { h.stunT -= dt; h.state = 'stun'; h.atkT = null; h.moving = false; continue; }
     let { block, target } = heroTargets(h, d);
@@ -151,7 +155,7 @@ function updateHeroes(dt) {
     const slowF = (h.slowT > 0 && !d.noSlow) ? (1 - h.slow) : 1;
     const v = (h.rush || (h.slipT > 0 ? 0.6 : 1)) * d.speed * slowF * (G.hm ? G.hm.spd : 1) * (h.sv || 1) * emptyRush(h) * bardAura(h) * (h.hp < h.maxHp * 0.3 && typeof affixOn === 'function' && affixOn('blood') ? 1.6 : 1);   // QA: 빈 층은 서둘러 지나간다 (볼거리 없는 34초 줄이기)
     if (h.qi >= 2 && !(h.slipT > 0) && h.floor >= 0 && !d.boss && !h.elite) { h.jamT = (h.jamT || 0) + dt; if (h.jamT > 0.9) { h.jamT = 0; h.slipT = 1.4;   /* FUN-c1 #1: 몬스터 하나가 막는 건 2명까지 — 나머지는 비집고 아래층으로 */ h.bubble = h.bubble || { text: pick(['비켜!', '먼저 간다!', '틈이 있다!']), t: 1.4 }; } } else if (!(h.slipT > 0)) h.jamT = 0;   // QA5: 1층 정체(24명) — 넷째부터는 4초 뒤 비집고 지나간다
-    const maxS = me && !(h.slipT > 0) ? me.s - (me.moving ? HERO_GAP : (h.gapR || (h.gapR = 28 + Math.random() * 12))) : Infinity;   /* QA6: 20px 클론 울타리 → 28~40 */   // QA2: 앞사람이 막혀 서면 바짝 붙어 같이 싸운다 (한 줄 13명 정체 풀기)
+    const maxS = me && !(h.slipT > 0) ? me.s - (me.moving ? HERO_GAP : (h.gapR || (h.gapR = (d.range ? 24 : 30) + Math.random() * 8))) : Infinity;   /* QA6: 20px 클론 울타리 → 28~40 */   // QA2: 앞사람이 막혀 서면 바짝 붙어 같이 싸운다 (한 줄 13명 정체 풀기)
     const ns = Math.min(h.s + v * dt, Math.max(h.s, maxS));
     const step = ns - h.s;
     h.s = ns;

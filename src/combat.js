@@ -6,7 +6,7 @@ function endGame(kind, reason) {
   G.toast = null; G.texts = [];   // QA7: 패배 화면 뒤로 옛 알림이 비치던 것
   G.screen = kind; G.endReason = reason; G.endT = 0; G.endLock = 1.6;
   if (kind === 'defeat') { G.slowF = 30; G.lordHit = 0.4; }   // mise-c3 #5: 무너지는 박자 (반 속도 + 붉은 번쩍)
-  playVoice(kind === 'victory' ? 'nar_victory' : reason === 'boss' ? 'nar_defeat_boss' : (G.week || 1) % 2 === 0 ? 'nar_defeat_2' : Math.random() < 0.5 ? 'nar_defeat_hp' : 'nar_defeat', { force: true });   // FABLE r3 소리: 패배 원인별 해설
+  G.endVo = kind === 'victory' ? 'nar_victory' : reason === 'boss' ? 'nar_defeat_boss' : (G.week || 1) % 2 === 0 ? 'nar_defeat_2' : Math.random() < 0.5 ? 'nar_defeat_hp' : 'nar_defeat'; playVoice(G.endVo, { force: true });   // FABLE r3 소리: 패배 원인별 해설
   G.heroes.forEach(h => { h.moving = false; h.cheer = Math.random() * 6; });
   G.lordBubble = kind === 'victory' ? { text: '후하하! 일곱 번의 아침을 이겼다!', t: 6 } : { text: '내… 왕좌가…', t: 6 };
   sfx(kind); saveBest(); legacyEarn(); if (kind === 'defeat' && typeof ckptClear === 'function') ckptClear();   // 이어하기: 진 판은 지운다
@@ -61,11 +61,12 @@ function startNight() {
 }
 function spawnHero(type) {
   const d = DATA.heroes[type]; G.scoutN = G.scoutDay === G.day ? (G.scoutN || 0) + 1 : (G.scoutDay = G.day, 1);
-  const hd = (G.week || 1) >= 2 && G.day <= 5 ? Math.max(G.day, 2 + 0.5 * G.day) : G.day;   // FABLE r3 감독: 2주부터 1~5일이 무피해 → 조금 단단하게
+  const hd = (G.week || 1) >= 2 && G.day <= 5 ? Math.max(G.day, 3 + 0.5 * G.day) : G.day;   // FABLE r4 감독: 다시 재 보니 3+0.5d   // FABLE r3 감독: 2주부터 1~5일이 무피해 → 조금 단단하게
   const scout = G.day >= 4 && G.scoutN <= 2 && !d.boss ? DATA.hpMult(Math.max(1, hd - 2)) / DATA.hpMult(hd) : 1;   // FABLE r3 손맛: 4일부터 첫 두 명은 선발대 (12~18초에 첫 처치)
   const m = scout * DATA.hpMult(hd) * ((G.week || 1) === 1 && G.day >= 2 && G.day <= 6 ? (G.day <= 3 ? 1.08 : 1.1) * (G.day >= 3 && G.day <= 5 ? 1.1 : 1) : 1);   /* FABLE r1 감독: 1주 3~5일 ×1.10 (배울 구간) */   /* final2v #2: 1~3일도 조금 */   /* final2 #2: 1주 4~6일 조금 단단하게 */
   const hp = Math.round((d.boss ? d.hp : d.hp * m * 1.03) * (G.hm ? G.hm.hp : 1) * (G.fearT === G.day && !d.boss ? 0.85 : 1));
   const h = { type, s: 0, hp, maxHp: hp, slowT: 0, slow: 0, atkCd: 0.5, healCd: 1, moving: true, dir: 1, bob: Math.random() * 6, sv: d.boss ? 1 : 0.93 + Math.random() * 0.14, vs: d.boss ? 1 : 0.94 + Math.random() * 0.12, dead: false, bubble: null, hurt: 0 };
+  h.scout = scout < 1;   // FABLE r4 손맛: 선발대는 정예가 되지 않는다
   if (Math.random() < (d.boss ? 1 : 0.45)) h.bubble = { text: pick(DATA.lines[type]), t: 2.5 };
   if (d.dodge) h.dodge = d.dodge;
   G.heroes.push(h); if (!d.boss) maybeElite(h);
@@ -90,7 +91,7 @@ function touchUI() {   // final2 #4: 폰 채우기 모드면 누르는 판을 �
   Object.assign(UI.stompBtn, f ? { x: 1094, y: 628, w: 90, h: 84 } : { x: 1108, y: 628, w: 84, h: 84 });
   Object.assign(UI.speedBtn, f ? { x: 1188, y: 628, w: 80, h: 84 } : { x: 1206, y: 628, w: 62, h: 84 });
   if (typeof LANG_BTN !== 'undefined') Object.assign(LANG_BTN, f ? { x: 1016, y: 548, w: 200, h: 60 } : { x: 1080, y: 672, w: 184, h: 36 });   // final2 #15 · FABLE r3: 기록 버튼 위로
-  if (typeof REC_BTN !== 'undefined') Object.assign(REC_BTN, f ? { x: 1016, y: 618, w: 200, h: 60 } : { x: 884, y: 672, w: 184, h: 36 });
+  if (typeof REC_BTN !== 'undefined') Object.assign(REC_BTN, f ? { x: 1016, y: 606, w: 200, h: 60 } : { x: 884, y: 672, w: 184, h: 36 });
 }   // fun-c1v #7: 해설 카드(x250~1030) 밑에 깔리지 않게 오른쪽으로
 function canHurry() { return G.screen === 'play' && G.phase === 'day' && !G.hurry && G.spawnList.length >= 1 && !G.bellWarn && G.time - (G.dayStartT || 0) > 2; }
 function hurryWave() { if (!canHurry()) return false; G.hurry = true; G.hurryGold = 0; G.spawnT = Math.min(G.spawnT, 0.2); toast('⏩ 몰아오기! 남은 ' + G.spawnList.length + '명이 한꺼번에 — 처치 골드 +15%', 2.4); sfx('organ_sting'); fxTrauma(0.2); G.lordBubble = { text: '전부 와라. 한 번에 끝내주마.', t: 2.4 }; return true; }
@@ -167,7 +168,7 @@ function damageHero(h, dmg, src, fx) {
       G.captures.push({ type: h.type, x: h.x, y: h.y, dir: h.dir, h: d.h, t: 0, seat: G.prisoners.length + G.captures.length });
       G.gold += d.reward * (h.elite ? 3 : 1); G.kills++; onKill(h); addScore(d.boss ? 300 : h.elite ? 40 : 10); sfx('coin');
       if (CUR_SLOT) slotKill(CUR_SLOT, h); G.quietT = 0; G.quietGhost = false; if (!G.dayFirstKill) { G.dayFirstKill = true; fxGlobal(5); }   // FABLE r3 손맛: 생포에도 박자 (처치 기록·멈춤·흔들림·소리)
-      fxHit(h, 8); fxTrauma(0.25); sfx('kill_crack', { x: h.x }); setTimeout(() => sfx('cage_slam'), 800);
+      if (fx && fx.attacker) fxHit(fx.attacker, 8); fxTrauma(0.25); sfx('kill_crack', { x: h.x });   // FABLE r4 손맛: 멈춤은 남는 쪽(몬스터)에, 감옥 소리는 떨어질 때 한 번
       if (d.reward) floatText(h.x, h.y - 70, '+' + d.reward + 'G', '#ffd36b');
       return;
     }
