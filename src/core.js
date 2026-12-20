@@ -12,6 +12,15 @@ window.addEventListener('error', e => { window.__lastError = String(e.message ||
 // 레이아웃(docs/wp/LAYOUT/layout.md): 폰 가로는 화면 폭을 꽉 채우고 하늘 위·독 아래만 잘라 좌우 검은 띠를 없앤다.
 // 위 HUD 묶음과 아래 독 묶음은 안전 영역 안으로 따로 옮겨 그린다 (VIEW.k 배율, VIEW.T·B 잘린 만큼).
 const VIEW = { fill: false, s: 1, T: 0, B: 0, k: 1 };
+// 사용자: 해상도 — 보이는 크기 × 화면 밀도로 그린다 (QHD 2560 폭까지). 게임 좌표는 그대로 1280×720, 프레임 시작에 RES 배로 늘린다.
+let RES = 1;
+function fitRes() {
+  const cssW = parseFloat(cv.style && cv.style.width), dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+  let r = Math.min(2560 / W, cssW * dpr / W); if (!isFinite(r) || r < 1) r = 1; r = Math.round(r * 100) / 100;
+  const nw = Math.round(W * r), nh = Math.round(H * r);
+  if (cv.width !== nw || cv.height !== nh) { cv.width = nw; cv.height = nh; }
+  RES = r;
+}
 function fit() {
   const sab = (document.getElementById('sab') || {}).offsetHeight || 0;   // 아이폰 홈 막대 여백
   const touchDev = (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) || (typeof window !== 'undefined' && 'ontouchstart' in window);
@@ -27,6 +36,7 @@ function fit() {
     cv.style.width = (W * s) + 'px'; cv.style.height = (H * s) + 'px'; cv.style.marginTop = cv.style.marginBottom = '0px';
     document.body.style.alignItems = 'center';
   }
+  try { fitRes(); } catch (e) {}
   try { if (typeof touchUI === 'function') touchUI(); } catch (e) {}   // 아직 안 불린 스크립트면 input.js 끝에서 다시 부른다
 }
 function hudTop() { if (VIEW.fill) { ctx.translate(640, VIEW.T); ctx.scale(VIEW.k, VIEW.k); ctx.translate(-640, 0); } }   // 위 묶음: 잘린 하늘 아래로, 노치 안쪽으로
@@ -58,7 +68,7 @@ function loadImg(key, src) {
   im.src = src; IMG[key] = im;
 }
 SPRITES.forEach(k => loadImg(k, 'assets/sprites/' + k + '.png'));
-BGS.forEach(k => loadImg(k, 'assets/bg/' + k + '.png'));
+BGS.forEach(k => loadImg(k, 'assets/bg/' + k + (k.startsWith('sky_') ? '.jpg' : '.png')));   // QHD 하늘은 jpg (png 7MB)
 UIS.forEach(k => loadImg('ui_' + k, 'assets/ui/' + k + '.png'));
 ['end_defeat', 'end_week', 'cross_door'].forEach(k => loadImg('ui_' + k, 'assets/ui/' + k + '.jpg'));
 loadImg('fx_bone_spike', 'assets/fx/bone_spike.png');
@@ -163,7 +173,8 @@ function pathPos(s) {
 }
 const FLOOR_SLOT_X = [[230, 380, 530, 680, 830, 980], [1050, 900, 750, 600, 450, 300], [210, 340, 470, 600, 730, 860]];
 const WALL_SLOT_X = [[305, 605, 905, 1110], [975, 675, 375, 170], [205, 275 + 60, 535, 795]];   // 사용자: 벽 칸 층마다 4개
-const TORCH_X = [[150, 455, 755, 1055], [1130, 825, 525, 225], [140, 405, 665, 1010]];
+const TORCH_X = [[150, 455, 1055], [1130, 825, 225], [140, 665, 1010]];   // 사용자: 횃불 몇 개는 끈다 — 층마다 가운데 하나
+const TORCH_OUT = [[755], [525], [405]];   // 꺼진 횃불 (그림만, 빛 없음)
 function makeSlots() {
   const slots = [];
   for (let f = 0; f < 3; f++) {

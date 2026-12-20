@@ -152,7 +152,7 @@ function drawTouchOverlay() {
     }
   }
   if (innerHeight > innerWidth) {   // 세로: 가로로 돌려 달라고
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(4,2,10,0.92)'; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.setTransform(RES, 0, 0, RES, 0, 0); ctx.fillStyle = 'rgba(4,2,10,0.92)'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#ffe2a0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 44px ' + FONT;
     ctx.fillText('📱 ↻  가로로 돌려 주세요', W / 2, H / 2 - 20);
     ctx.font = '26px ' + FONT; ctx.fillStyle = '#d8cfe8'; ctx.fillText('던전은 옆으로 넓어요 · Rotate to landscape', W / 2, H / 2 + 40); ctx.restore();

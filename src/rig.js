@@ -171,7 +171,7 @@ function drawRig(R, x, footY, hWorld, flip, pose, st, opts = {}) {
   if (opts.rot) ctx.rotate(opts.rot);
   ctx.scale(sc * (opts.sx || 1), sc * (opts.squash || 1) * pose.squash);
   ctx.translate(-J.pelvis[0], -R.groundY - lift);
-  const MF = mipF(sc);   // D-47 성능: 조각을 화면 크기에 맞춰 미리 줄인 그림으로 (모양 그대로)
+  const MF = mipF(sc * RES);   // D-47 성능: 조각을 화면 크기에 맞춰 미리 줄인 그림으로 (모양 그대로)
   const DI = (img, dx, dy) => { const m = mipOf(img, MF); ctx.drawImage(m, dx, dy, img.width, img.height); };
   const L = opts.light, flash = opts.flash || 0; let PASS = 0;   // QA3: 두 번에 나눠 그린다 — 0: 모든 조각의 테두리 빛, 1: 몸통 (관절마다 테두리가 끼어 생기던 이음새 없애기)
   const part = (name) => {

@@ -26,7 +26,7 @@ let DARKM = null;   // mise-c3 #1: 층마다 어둠을 깔고 빛 자리만 뚫�
 function darkMask() {
   if (DARKM) return DARKM; const gw = IMG.glow_warm; if (!gw || !gw.ok) return null;
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  x.fillStyle = 'rgba(6,4,16,0.55)'; for (let f = 0; f < 3; f++) x.fillRect(40, FLOOR_Y[f] - CEIL, 1200, CEIL + 8);
+  x.fillStyle = 'rgba(6,4,16,0.46)'; for (let f = 0; f < 3; f++) x.fillRect(40, FLOOR_Y[f] - CEIL, 1200, CEIL + 8);   // 사용자: 배경이 살게 0.55 → 0.46
   x.globalCompositeOperation = 'destination-out';
   for (let f = 0; f < 3; f++) for (const tx of TORCH_X[f]) x.drawImage(gw, tx - 180, FLOOR_Y[f] - 82 - 150, 360, 300);
   x.drawImage(gw, BRAZIER.x - 130, BRAZIER.y - 130, 260, 260); x.drawImage(gw, 1150 - 200, FLOOR_Y[2] - 20 - 150, 400, 300);
@@ -173,21 +173,21 @@ function drawWorld() {
   }
   drawHorrorBack();
   // 흑백 영화 보정 (세상만, UI는 아님). 3층 장미창은 보정에서 뺀다
-  ctx.save(); ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = 'rgba(128,128,128,' + (0.22 + (!night && G.day >= 4 && G.screen === 'play' ? 0.06 * (Math.min(G.day, 7) - 3) : 0)) + ')'; ctx.fillRect(0, SKY_H, W, 618 - SKY_H); ctx.restore();   // V2R1 미술: 크림슨·금·군청이 살아남게
+  ctx.save(); ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = 'rgba(128,128,128,' + (0.10 + (!night && G.day >= 4 && G.screen === 'play' ? 0.06 * (Math.min(G.day, 7) - 3) : 0)) + ')'; ctx.fillRect(0, SKY_H, W, 618 - SKY_H); ctx.restore();   // V2R1 미술: 크림슨·금·군청이 살아남게
   // 대기 안개: 배경 무늬의 대비를 낮춰 검은 실루엣이 앞으로 나오게 (값 30~55% 구간 유지)
-  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(58,58,98,0.20)'; for (let f = 0; f < 3; f++) ctx.fillRect(40, FLOOR_Y[f] - CEIL, 1200, CEIL); ctx.restore();   // 짙은 군청 곱하기
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(58,58,98,0.12)'; for (let f = 0; f < 3; f++) ctx.fillRect(40, FLOOR_Y[f] - CEIL, 1200, CEIL); ctx.restore();   // 사용자: 배경이 살게 0.20 → 0.12   // 짙은 군청 곱하기
   // 캐릭터가 다니는 띠(바닥 위 0~130px): 밝고 평평한 안개로 무늬를 눌러 실루엣 뒤를 비운다
   for (let f = 0; f < 3; f++) { const y = FLOOR_Y[f], g = ctx.createLinearGradient(0, y - 132, 0, y);
     g.addColorStop(0, 'rgba(120,135,170,0)'); g.addColorStop(0.35, 'rgba(120,135,170,' + (night ? 0.05 : 0.12) + ')'); g.addColorStop(1, 'rgba(120,135,170,' + (night ? 0.08 : 0.19) + ')'); ctx.fillStyle = g; ctx.fillRect(40, y - 132, 1200, 132); }
-  if (ok('floor3')) ctx.drawImage(IMG.floor3, 1055, 0, 145, 140, 1095, FLOOR_Y[2] - CEIL, 145, 140);
+  if (ok('floor3')) { const q = IMG.floor3.width / 1200; ctx.drawImage(IMG.floor3, 1055 * q, 0, 145 * q, 140 * q, 1095, FLOOR_Y[2] - CEIL, 145, 140); }   // 2배 그림도 같은 자리
   for (let f = 0; f < 3; f++) { const k = 'floor' + (f + 1) + '_mid'; if (ok(k)) ctx.drawImage(IMG[k], 40, FLOOR_Y[f] - CEIL, 1200, 140); }   // 중간 깊이 소품 (보정 뒤)
   // QA(공포·미술): 밤은 확실히 어둡게, 2층은 낮에도 한 톤 눌러서 세 층 명암을 맞춘다
   ctx.save(); ctx.globalCompositeOperation = 'multiply';
-  if (night) { ctx.fillStyle = 'rgb(40,44,96)'; ctx.globalAlpha = 0.74; ctx.fillRect(0, SKY_H, W, 460); ctx.globalAlpha = 0.28; ctx.fillRect(40, FLOOR_Y[2] - CEIL, 1200, CEIL); }   // QA3: 3층도 밤엔 한 번 더
+  if (night) { ctx.fillStyle = 'rgb(40,44,96)'; ctx.globalAlpha = 0.52; ctx.fillRect(0, SKY_H, W, 460); ctx.globalAlpha = 0.28; ctx.fillRect(40, FLOOR_Y[2] - CEIL, 1200, CEIL); }   // QA3: 3층도 밤엔 한 번 더
   ctx.globalAlpha = 0.16; ctx.fillStyle = 'rgb(60,60,100)'; ctx.fillRect(40, FLOOR_Y[1] - CEIL, 1200, CEIL); ctx.fillRect(40, FLOOR_Y[0] - CEIL, 1200, CEIL);
   ctx.restore();
   { const g = ctx.createLinearGradient(0, 0, 0, 40); g.addColorStop(0, 'rgba(6,4,14,0.55)'); g.addColorStop(1, 'rgba(6,4,14,0)'); ctx.fillStyle = g; for (let f = 0; f < 3; f++) { ctx.save(); ctx.translate(0, FLOOR_Y[f] - CEIL); ctx.fillRect(40, 0, 1200, 40); ctx.restore(); } }   // 천장 어둠
-  drawCreep(); if (typeof drawDread === 'function') drawDread(); { const M = darkMask(), a = night ? 1 : G.screen === 'play' && G.day >= 4 ? [0.10, 0.16, 0.22, 0.30][Math.min(G.day, 7) - 4] / 0.55 : 0; if (M && a > 0) { ctx.globalAlpha = a; ctx.drawImage(M, 0, 0); ctx.globalAlpha = 1; } }   // mise-c3 #1·#3
+  drawCreep(); if (typeof drawDread === 'function') drawDread(); { const M = darkMask(), a = night ? 1 : G.screen === 'play' && G.day >= 4 ? [0.10, 0.16, 0.22, 0.30][Math.min(G.day, 7) - 4] / 0.46 : 0; if (M && a > 0) { ctx.globalAlpha = a; ctx.drawImage(M, 0, 0); ctx.globalAlpha = 1; } }   // mise-c3 #1·#3
   drawCarriedLight(); drawDayVignette();
   // 빛 웅덩이 (더하기 합성: 색이 보정에 묻히지 않음)
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -197,6 +197,7 @@ function drawWorld() {
       const y = FLOOR_Y[f] - 112, fl = 0.85 + Math.sin(G.time * 9 + x) * 0.08 + Math.sin(G.time * 23 + x * 3) * 0.05;
       let dim = G.glimpseT != null && G.glimpseT >= 0 && G.glimpseT < 0.3 && glimpseFloor() === f ? (x === glimpseTorch() ? 1.0 : 0.15) : 1;   // mise-c3 #6: 가장 가까운 횃불만 → 형체가 역광
       if (G.screen === 'defeat') dim *= torchOut(x, f);
+      dim *= 0.9;   // 사용자: 횃불 밝기 −10%
       const R = (night ? 175 : 210) * fl;   // mise-c1 #3: 밤엔 작고 진한 빛 웅덩이 — mise-c3: 미리 그린 빛 이미지로
       if (!glowAt('warm', x, y, R * 2, R * 2, (night ? 0.62 : 0.40) * fl * dim)) { const g = ctx.createRadialGradient(x, y, 6, x, y, R); g.addColorStop(0, 'rgba(255,168,72,' + (night ? 0.62 : 0.40) * fl * dim + ')'); g.addColorStop(1, 'rgba(255,168,72,0)'); ctx.fillStyle = g; ctx.fillRect(x - 310, y - 310, 620, 620); }
       glowAt('core', x, y, 80 * fl, 80 * fl, (night ? 0.55 : 0.35) * fl * dim);   // 뜨거운 심지
@@ -204,6 +205,7 @@ function drawWorld() {
     }
     ctx.restore();
   }
+  if (night) drawMoonlight();   // 사용자: 밤에도 달빛이 으스스하게 들어와 살짝 밝게
   { const fl = 1 + Math.sin(G.time * 9) * 0.08; glowAt('warm', BRAZIER.x, BRAZIER.y, 240 * fl, 200 * fl, (night ? 0.45 : 0.25) * fl); }   // mise-c3 #2: 2층 화로
   if (night) { const br = 0.20 * (1 + 0.3 * Math.sin(G.time * Math.PI / 3)); const g = ctx.createRadialGradient(70, 160, 4, 70, 160, 260); g.addColorStop(0, 'rgba(110,150,235,' + br + ')'); g.addColorStop(1, 'rgba(110,150,235,0)'); ctx.fillStyle = g; ctx.fillRect(0, 140, 330, 260); }
   { const g = ctx.createRadialGradient(1150, 520, 8, 1150, 520, 240); g.addColorStop(0, 'rgba(255,70,40,' + (0.22 + G.lordHit * 0.5) + ')'); g.addColorStop(1, 'rgba(255,70,40,0)'); ctx.fillStyle = g; ctx.fillRect(910, 460, 330, 150); }
@@ -216,6 +218,11 @@ function drawWorld() {
     if (IMG.torch.ok) drawSprite('torch', x, y + 22, 44, false);
     else { ctx.fillStyle = '#000'; ctx.fillRect(x - 3, y, 6, 22); ctx.fillStyle = '#ffb040'; ctx.beginPath(); ctx.arc(x, y - 4, 7 * fl, 0, 7); ctx.fill(); }
   }
+  for (let f = 0; f < 3; f++) for (const x of TORCH_OUT[f]) {   // 꺼진 횃불: 검은 받침과 가는 연기
+    const y = FLOOR_Y[f] - 112;
+    ctx.fillStyle = '#0c080a'; ctx.fillRect(x - 3, y + 2, 6, 22); ctx.fillRect(x - 7, y + 2, 14, 4); ctx.fillStyle = '#2a1a14'; ctx.beginPath(); ctx.ellipse(x, y + 1, 6, 3, 0, 0, 7); ctx.fill();
+    for (let i = 0; i < 4; i++) { const t = (G.time * 0.35 + i / 4 + x * 0.001) % 1; ctx.fillStyle = 'rgba(150,150,170,' + 0.16 * (1 - t) + ')'; ctx.beginPath(); ctx.arc(x + Math.sin(t * 6 + i) * 5 * t, y - 4 - t * 40, 2 + t * 6, 0, 7); ctx.fill(); }
+  }
   // 바닥선
   ctx.fillStyle = '#120c10';
   ctx.fillRect(40, FLOOR_Y[0], 1136, 8);
@@ -227,7 +234,7 @@ function drawWorld() {
   ctx.fillStyle = 'rgba(255,230,190,0.25)'; ctx.font = 'bold 20px ' + FONT; ctx.textAlign = 'center';
   if (night) for (let f = 0; f < 3; f++) for (let x = 160; x < 1180; x += 250) if (f < 2 || x < 950) ctx.fillText(FLOOR_DIR[f] > 0 ? '›››' : '‹‹‹', x, FLOOR_Y[f] - 6);
   ctx.font = 'bold 13px ' + FONT; ctx.fillStyle = 'rgba(255,230,190,0.75)';
-  ctx.fillText('입구 ▼', 71, SKY_H + 18); ctx.fillText('왕좌', 1172, FLOOR_Y[2] - CEIL + 18);
+  ctx.fillText('입구 ▼', 71, SKY_H + 18);   // 사용자: 마왕 뒤 「왕좌」 글씨는 지움
   // 낮/밤 전환: 색을 0.8초 동안 섞는다
   const k = 1 - G.phaseT;
   if (k > 0) { ctx.fillStyle = night ? 'rgba(255,200,120,' + (0.35 * k) + ')' : 'rgba(10,20,60,' + (0.5 * k) + ')'; ctx.fillRect(0, 0, W, H); }
@@ -336,6 +343,33 @@ function drawUnit(s, u, alpha) {
   }
 }
 /* ---- 뼈의 집행자 연출 ---- */
+/* 달빛: 천장 틈으로 비스듬히 내려오는 차가운 빛줄기 + 바닥에 닿은 웅덩이. 구름이 지나가듯 천천히 밝아졌다 어두워진다. */
+const MOON_SHAFTS = [[0, 300], [0, 880], [1, 980], [1, 400], [2, 560], [2, 870]];
+function drawMoonlight() {
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let f = 0; f < 3; f++) { const y0 = FLOOR_Y[f] - CEIL;   // 층 전체에 아주 옅은 푸른 빛 (어둠을 살짝 걷는다)
+    const g = ctx.createLinearGradient(0, y0, 0, FLOOR_Y[f]); g.addColorStop(0, 'rgba(90,120,190,0.10)'); g.addColorStop(1, 'rgba(90,120,190,0.04)'); ctx.fillStyle = g; ctx.fillRect(40, y0, 1200, CEIL); }
+  for (const [f, x0] of MOON_SHAFTS) {   // 사용자: 달빛이 흘러야 — 구름 따라 옆으로 옮겨 가며 흔들리고, 밝은 결이 위에서 아래로 흘러내린다
+    const y0 = FLOOR_Y[f] - CEIL, y1 = FLOOR_Y[f], ph = x0 * 0.013 + f * 1.7;
+    const x = x0 + Math.sin(G.time * 0.11 + ph) * 46 + Math.sin(G.time * 0.29 + ph * 2) * 12;   // 구름 따라 천천히 이동
+    const sk = 46 + Math.sin(G.time * 0.23 + ph) * 18, wd = 15 + 5 * Math.sin(G.time * 0.31 + ph);   // 기울기·폭이 흔들림
+    const cloud = 0.55 + 0.45 * Math.sin(G.time * 0.37 + ph) * Math.sin(G.time * 0.21 + f * 1.7), a = 0.13 * Math.max(0.2, cloud);
+    ctx.save(); ctx.beginPath(); ctx.rect(40, y0, 1200, CEIL + 2); ctx.clip();
+    const shaft = () => { ctx.beginPath(); ctx.moveTo(x - wd, y0); ctx.lineTo(x + wd, y0); ctx.lineTo(x + wd * 2.3 + sk, y1); ctx.lineTo(x - wd * 2.1 + sk, y1); ctx.closePath(); };
+    const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, 'rgba(185,210,255,' + a * 1.3 + ')'); g.addColorStop(1, 'rgba(185,210,255,' + a * 0.4 + ')');
+    ctx.fillStyle = g; shaft(); ctx.fill();
+    ctx.save(); shaft(); ctx.clip();   // 흘러내리는 밝은 결 (빛줄기 안에서만)
+    for (let i = 0; i < 3; i++) { const t = (G.time * 0.22 + i / 3 + x0 * 0.0021) % 1, cy = y0 - 30 + t * (CEIL + 60), bw = 26;
+      const bg = ctx.createLinearGradient(0, cy - bw, 0, cy + bw); bg.addColorStop(0, 'rgba(215,230,255,0)'); bg.addColorStop(0.5, 'rgba(215,230,255,' + a * 1.4 * Math.sin(Math.PI * t) + ')'); bg.addColorStop(1, 'rgba(215,230,255,0)');
+      ctx.fillStyle = bg; ctx.fillRect(x - 60, cy - bw, 200, bw * 2); }
+    ctx.restore();
+    ctx.translate(x + sk, y1 - 4); ctx.scale(1, 0.16); const p = ctx.createRadialGradient(0, 0, 0, 0, 0, 70); p.addColorStop(0, 'rgba(170,200,255,' + a * 1.6 + ')'); p.addColorStop(1, 'rgba(170,200,255,0)'); ctx.fillStyle = p; ctx.fillRect(-70, -70, 140, 140);
+    ctx.restore();
+    for (let i = 0; i < 4; i++) { const t = (G.time * 0.09 + i / 4 + x0 * 0.0037) % 1, px = x + sk * t + Math.sin(G.time * 0.8 + i * 2 + x0) * 10, py = y0 + 6 + t * (CEIL - 12);   // 빛 속을 떠내려가는 먼지
+      ctx.fillStyle = 'rgba(220,232,255,' + 0.35 * a / 0.1 * Math.sin(Math.PI * t) + ')'; ctx.fillRect(px, py, 1.5, 1.5); }
+  }
+  ctx.restore();
+}
 function gravLift(h) {   // 중력 손짓: 0.3초 동안 떠올라 버티다가 내리꽂힌다
   if (h.gravAt == null) return 0; const k = (G.time - h.gravAt) / (h.gravDur || 0.5);
   if (k >= 1 || k < 0) { if (k >= 1.5) h.gravAt = null; return 0; }
@@ -473,7 +507,7 @@ function drawHeroes() {
 let SPEECH = [];   // final #8: 한 프레임에 그린 말풍선 자리 — 겹치면 위로 쌓고, 셋째 이상은 숨긴다
 function speech(x, y, text) {
   ctx.font = '14px ' + FONT; const w = ctx.measureText(text).width + 16;
-  const m = ctx.getTransform(), k = m.a || 1, L = (40 - m.e) / k, R = (1230 - m.e) / k, T = (0 - m.f) / k;   // i18n-c1v #6: 돌 테두리(x≈1240) 안쪽까지   // i18n-c1 #6: 줌·흔들림 뒤 화면 기준으로 맞춘다
+  const m = ctx.getTransform(), k = (m.a / RES) || 1, L = (40 - m.e / RES) / k, R = (1230 - m.e / RES) / k, T = (0 - m.f / RES) / k;   // i18n-c1v #6: 돌 테두리(x≈1240) 안쪽까지   // i18n-c1 #6: 줌·흔들림 뒤 화면 기준으로 맞춘다
   x = Math.max(L + w / 2 + 4, Math.min(R - w / 2 - 4, x)); y = Math.max(T + 28, y);
   { const hit = (yy) => SPEECH.some(r => Math.abs(r.x - x) < (r.w + w) / 2 + 4 && Math.abs(r.y - yy) < 26); let n = 0; while (hit(y) && n < 3) { y -= 26; n++; } if (hit(y)) return; SPEECH.push({ x, y, w }); }
   ctx.fillStyle = 'rgba(245,240,230,0.92)'; roundRect(x - w / 2, y - 22, w, 24, 8); ctx.fill();
@@ -721,7 +755,7 @@ function drawWorldFront() {
 }
 function render() {
   SPEECH = [];
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';   // QA: 앞 프레임이 중간에 멈춰도 확대가 굳지 않게
+  ctx.setTransform(RES, 0, 0, RES, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';   // QA: 앞 프레임이 중간에 멈춰도 확대가 굳지 않게
   if (G.zoomFx && !(isFinite(G.zoomFx.x) && isFinite(G.zoomFx.y) && isFinite(G.zoomFx.k))) G.zoomFx = null;
   ctx.save();
   { const k = camK(); if (k !== 1) { ctx.translate(640, 0); ctx.scale(k, k); ctx.translate(-640, 0); } }
