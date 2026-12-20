@@ -211,6 +211,7 @@ function drawWorld() {
     ctx.restore();
   }
   if (night) { if (G.screen === 'play' && G.moonShadow && G.moonShadow.at == null && G.nightAmb0 != null && AMB() - G.nightAmb0 > G.moonShadow.wait) G.moonShadow.at = AMB(); drawMoonlight(Math.min(1, G.phaseT * 1.25)); }   // 사용자: 밤에도 달빛 — 밤이 열리며 스며든다
+  else if (G.screen === 'play' && G.dawnAmb != null && AMB() - G.dawnAmb >= 1) drawMoonlight(0.8);   // 사용자: 유령은 낮에도 떠돈다 (빙의)
   else if (G.screen === 'play' && G.dawnAmb != null && AMB() - G.dawnAmb < 1) { const u = (AMB() - G.dawnAmb) / 1; drawMoonlight((1 - u) * (1 - u), u * u); }   // 새벽: 실시간 1초 동안 천장으로 빨려 올라가며 걷힌다 (배속과 무관)
   { const fl = 1 + Math.sin(AMB() * 9) * 0.08; glowAt('warm', BRAZIER.x, BRAZIER.y, 240 * fl, 200 * fl, (night ? 0.45 : 0.25) * fl); }   // mise-c3 #2: 2층 화로
   if (night) { const br = 0.20 * (1 + 0.3 * Math.sin(AMB() * Math.PI / 3)); const g = ctx.createRadialGradient(70, 160, 4, 70, 160, 260); g.addColorStop(0, 'rgba(110,150,235,' + br + ')'); g.addColorStop(1, 'rgba(110,150,235,0)'); ctx.fillStyle = g; ctx.fillRect(0, 140, 330, 260); }
@@ -641,6 +642,8 @@ function drawHeroes() {
     const gu = h.grabbedBy != null ? G.slots[h.grabbedBy] && G.slots[h.grabbedBy].unit : null, gr = gu && gu.grab && gu.grab.h === h ? gu.grab : null;
     const lift = gr ? 12 * Math.min(1, gr.t / 0.18) : 0; let pinch = gr && gr.pulse > 0 ? 0.9 : 1;
     let bx = (pin ? h.holdX : h.x) + kb.x + jit, by = (pin ? h.holdY : h.y) + kb.y - lift - gravLift(h);
+    if (h.possessed) { bx += Math.sin(G.time * 39) * 1.6; rot = Math.sin(G.time * 23) * 0.05; const pk = 0.55 + 0.25 * Math.sin(G.time * 7);   // 빙의: 떨리고 유령빛이 감돈다
+      ctx.save(); ctx.globalCompositeOperation = 'screen'; const gg = ctx.createRadialGradient(bx, by - 45, 4, bx, by - 45, 60); gg.addColorStop(0, 'rgba(140,255,210,' + 0.35 * pk + ')'); gg.addColorStop(1, 'rgba(140,255,210,0)'); ctx.fillStyle = gg; ctx.fillRect(bx - 60, by - 105, 120, 120); ctx.restore(); }
     if (h.mad) {   // 미침: 머리를 쥐어뜯듯 떨림 → 녹아내림
       const C = DATA.cameo.doctor, m = h.mad, mk = Math.min(1, m.t / C.madT), k = m.meltStart ? Math.min(1, (m.t - C.madT) / C.meltT) : 0;
       bx = m.x + Math.sin(G.time * 47) * 3 * (1 - k); by = m.y;

@@ -3,6 +3,28 @@
 'use strict';
 const HERO_GAP = 56;          // 줄 간격(px, 길 거리)
 const ATK_WIND = 0.15, ATK_REC = 0.18;
+// 사용자: 유령은 낮은 확률로 빙의해서 적을 우리 편으로 — 용사가 미쳐서 돌아서 동료를 친다
+const POSSESS = { ch: 0.2, t: 9, dmgMul: 1.6, minDmg: 12, cd: 0.9, reach: 54 };
+function ghostPossessCheck() {
+  if (G.phase !== 'day' || typeof VEIL_ST === 'undefined') return;
+  VEIL_ST.forEach((S, i) => { if (!S.on || S.possessed || (S.lastEnv || 0) < 0.5) return; const [f, gx] = MOON_VEILS[i];
+    for (const h of G.heroes) { if (h.dead || h.floor !== f || h.possessed || h.mad || DATA.heroes[h.type].boss || Math.abs(h.x - gx) > 28) continue;
+      if (h.ghostSeen === S.t0) continue; h.ghostSeen = S.t0; if (Math.random() >= POSSESS.ch) continue;
+      S.possessed = true; S.t0 = Math.min(S.t0, AMB() - 4 - S.hold);   // 유령은 몸속으로 들어가 사라진다
+      h.possessed = { t: 0, cd: 0.4 }; h.atkT = null; h.moving = false; h.bubble = { text: pick(['으… 으아아!', '머릿속에… 누가…', '…죽여라…', '하하… 하하하!']), t: 2 };
+      burst(h.x, h.y - 50, '#9fffd8', 18, 120); sfx('tentacle_slither'); sfx('impact_low'); fxTrauma(0.2);
+      floatText(h.x, h.y - DATA.heroes[h.type].h - 62, '빙의!', '#9fffd8'); toast('👻 유령이 빙의했다 — 미친 용사가 동료를 공격한다!', 2.4); break; } });
+}
+function updatePossessed(h, d, dt) {   // 빙의된 용사: 뒤로 돌아서 뒤따라오던 동료를 친다, 9초 뒤 영혼이 타 버린다
+  const P = h.possessed; P.t += dt; P.cd -= dt; h.stunT = 0;
+  if (P.t >= POSSESS.t) { h.hp = 0; burst(h.x, h.y - 50, '#9fffd8', 24, 160); damageHero(h, 1, 'ghost'); return; }
+  let v = null, bd = 1e9; for (const o of G.heroes) { if (o === h || o.dead || o.possessed || o.floor !== h.floor) continue; const dd = (h.s - o.s); if (dd > -10 && dd < POSSESS.reach && dd < bd) { bd = dd; v = o; } }
+  if (h.atkT != null) { h.atkT += dt; h.state = 'attack'; h.moving = false; if (h.atkT >= ATK_WIND + ATK_REC) h.atkT = null; return; }
+  if (v && P.cd <= 0) { P.cd = POSSESS.cd; h.atkT = 0; h.state = 'attack'; h.moving = false; h.atkSlot = null;
+    const dmg = Math.max(POSSESS.minDmg, d.dmg * POSSESS.dmgMul); damageHero(v, dmg, 'ghost', { attacker: null, kx: -h.dir * 6 }); burst(v.x, v.y - 40, '#9fffd8', 6, 90); sfx('hit_bone', { x: v.x }); return; }
+  if (!v) { const ns = h.s - 34 * dt, p = pathPos(ns); if (p.floor === h.floor) { h.s = ns; h.moving = true; h.state = 'walk'; } else { h.moving = false; h.state = 'hold'; } }
+  else { h.moving = false; h.state = 'hold'; }
+}
 function heroTargets(h, d) {
   let block = null, target = null;
   if (h.floor >= 0) for (const s of monstersOnFloor(h.floor)) {
@@ -48,13 +70,15 @@ function updateHeroes(dt) {
   for (const h of G.heroes) {
     const p = pathPos(h.s); h.x = p.x; h.y = p.y; h.floor = p.floor;
     // 수직 통로에선 내려간 뒤 갈 방향을 미리 본다 (뒤로 걷는 것처럼 보이지 않게)
-    if (p.floor >= 0) { h.dir = FLOOR_DIR[p.floor]; h.inShaft = false; }
+    if (p.floor >= 0) { h.dir = FLOOR_DIR[p.floor] * (h.possessed ? -1 : 1); h.inShaft = false; }
     else { const nf = SEG_FLOOR[p.seg + 1]; if (nf != null && nf >= 0) h.dir = FLOOR_DIR[nf]; h.inShaft = true; }
   }
+  ghostPossessCheck();
   let leader = null;   // 바로 앞의 살아 있는 용사
   for (const h of G.heroes) {
     if (h.dead) continue; SFX_POS = { x: h.x, f: h.floor };
     const d = DATA.heroes[h.type];
+    if (h.possessed) { h.atkCd -= dt; h.hurt = Math.max(0, h.hurt - dt); if (h.bubble) { h.bubble.t -= dt; if (h.bubble.t <= 0) h.bubble = null; } leader = h; updatePossessed(h, d, dt); continue; }
     h.atkCd -= dt; h.slowT -= dt; h.hurt = Math.max(0, h.hurt - dt); h.resT = (h.resT || 0) - dt; h.flashCd = (h.flashCd || 0) - dt;
     if (h.jumpT > 0) h.jumpT -= dt;
     if (h.bubble) { h.bubble.t -= dt; if (h.bubble.t <= 0) h.bubble = null; }
@@ -69,6 +93,10 @@ function updateHeroes(dt) {
       }
     }
     const me = leader; leader = h;
+    if (me && me.possessed && !me.dead && me.floor === h.floor && me.s - h.s < 52 && !(h.stunT > 0)) {   // 빙의된 동료가 막아서면 맞서 싸운다
+      if (h.atkT != null) { h.atkT += dt; h.state = 'attack'; h.moving = false; if (h.atkT >= ATK_WIND + ATK_REC) h.atkT = null; continue; }
+      if (h.atkCd <= 0) { h.atkCd = d.cd; h.atkT = 0; h.atkSlot = null; h.state = 'attack'; h.moving = false; damageHero(me, d.dmg * 0.8, 'ally', { kx: h.dir * 4 }); continue; }
+      h.state = 'hold'; h.moving = false; continue; }
     h.qi = me && !me.moving && me.floor === h.floor && Math.abs(me.s - h.s) < 60 ? (me.qi || 0) + 1 : 0;   // 멈춘 줄에서 몇 번째인지
     if (h.slipT > 0) h.slipT -= dt;
     if (G.bellRung && !d.boss && h.floor >= 0) { h.slipT = Math.max(h.slipT || 0, 0.3); h.rush = 2.5; }
