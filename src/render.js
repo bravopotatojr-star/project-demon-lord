@@ -745,8 +745,8 @@ function drawCover(im) {
   else { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b1a4a'); g.addColorStop(1, '#000'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
 }
 function drawTitle() {
-  G.titleT = (G.titleT || 0) + (G.realDt || 1 / 60);   // TRANS ★: 검정에서 열리고, 제목은 첫 화음에, 안내는 2.6초부터
-  if (!G.organDone && G.titleT > 0.05) { G.organDone = true; if (typeof sfx === 'function' && typeof SFX_OK === 'undefined') try { sfx('opening_organ'); } catch (e) {} }
+  G.titleT = (window.GamjasIntro && GamjasIntro.active) ? 0 : (G.titleT || 0) + (G.realDt || 1 / 60);   // 감자스 인트로가 끝난 뒤부터 센다   // TRANS ★: 검정에서 열리고, 제목은 첫 화음에, 안내는 2.6초부터
+  if (!G.organDone && G.titleT > 0.05) { G.organDone = true; try { sfx('opening_organ'); } catch (e) {} }   // 사용자: 처음 시작할 때 빰빰빰빰빰빠 오르간
   for (let f = 0; f < 3; f++) if (IMG["floor" + (f + 1)] && IMG["floor" + (f + 1)].ok) reliefFor(f, IMG["floor" + (f + 1)]);   // 타이틀에서 미리 구워 둔다 (게임 중 멈칫 없게)
   drawCover(IMG.title);
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, W, H);

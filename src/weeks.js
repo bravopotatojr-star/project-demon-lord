@@ -1,4 +1,4 @@
-// ── 7일 주기 반복 (사용자 D-41): 7일째 새벽의 용사를 넘기면 다음 주. 주마다 적이 바뀌고, 우리는 레벨업(축복 1개 선택). SCORE ──
+// ── 7일 주기 반복 (사용자 D-41): 7일째 새벽의 용사를 넘기면 다음 주. 주마다 적이 바뀌고, 우리는 레벨업(어둠의 계약 1개 선택 — 사용자: 축복 → 어둠의 계약). SCORE ──
 const WEEK_AFFIX = [   // 2주차부터 하나씩 쌓인다 (5주차 이후엔 처음부터 다시 쌓이며 더 세짐) — AAA-c2 #7: 숫자 + 행동
   { id: 'torch', name: '횃불 행렬', desc: '4명마다 횃불잡이 · 그 빛 안의 불 함정 −50%', spd: 1.1, col: '#ffb060' },
   { id: 'holy', name: '성수 세례', desc: '치유 +60% · 해골병이 다시 일어나지 못한다', heal: 1.6, col: '#fff2b0' },
@@ -69,7 +69,7 @@ function drawBoon0() {
     ctx.font = '20px ' + FONT; ctx.fillStyle = '#e8dcff'; ctx.fillText('달이 뜨자 던전 어딘가에서 문이 열린다… 하나만 고를 수 있다', 640, 240); drawCards(); return; }
   ctx.textAlign = 'center'; ctx.font = 'bold 52px ' + FONT; ctx.fillStyle = '#ffd36b'; ctx.shadowColor = '#ff9a30'; ctx.shadowBlur = 20;
   ctx.fillText((G.week) + '주를 버텼다!', 640, 170); ctx.shadowBlur = 0;
-  ctx.font = '22px ' + FONT; ctx.fillStyle = '#e8dcff'; ctx.fillText('마왕이 레벨업한다 — 축복 하나를 골라라   (SCORE ' + G.score + ')', 640, 222);
+  ctx.font = '22px ' + FONT; ctx.fillStyle = '#e8dcff'; ctx.fillText('마왕이 레벨업한다 — 어둠의 계약 하나를 맺어라   (SCORE ' + G.score + ')', 640, 222);
   ctx.font = '16px ' + FONT; ctx.fillStyle = '#ffb0a0'; const nx = WEEK_AFFIX[(G.week - 1) % WEEK_AFFIX.length];
   { const s = '다음 주의 적: 「' + nx.name + '」 ' + nx.desc + ' · 용사 체력 ×' + heroMods(G.week + 1).hp.toFixed(2); const tw = Math.min(1180, ctx.measureText(s).width), ic = IMG['affix_' + nx.id]; if (ic && ic.ok) ctx.drawImage(ic, 640 - tw / 2 - 28, 246, 22, 22); ctx.fillText(s, 640, 262, 1180); }   // mise-c3 #9: 아이콘
   drawCards();
@@ -116,11 +116,11 @@ function maybeElite(h) {
 // ── 판 사이 성장 「마왕의 유산」 (V2R1 게임감독: 판 사이 해금): 판이 끝날 때 SCORE/400 만큼 영혼을 모은다 ──
 const LEGACY = [   // FUN-c1 #8: 유산은 숫자보다 「새 선택지」 — 규칙 축복은 영혼으로 해금된다
   { at: 5, name: '시작 골드 +40', apply: () => { G.gold += 40; } },
-  { at: 4, name: '축복 해금: 피의 수확', unlock: 'harvest', apply: () => {} },
+  { at: 4, name: '계약 해금: 피의 수확', unlock: 'harvest', apply: () => {} },
   { at: 20, name: '마왕 최대 HP +3', apply: () => { G.up.lordMax += 3; G.lordHp = G.up.lordMax; } },
 
   { at: 40, name: '레벨업 카드 4장', apply: () => { G.boonCards = 4; } },
-  { at: 9, name: '축복 해금: 간수의 기쁨', unlock: 'captor', apply: () => {} },
+  { at: 9, name: '계약 해금: 간수의 기쁨', unlock: 'captor', apply: () => {} },
   { at: 70, name: '첫 밤 무료 해골병', apply: () => { G.freeSkel = true; } },
   { at: 90, name: '발구르기 최대 충전 3', apply: () => { G.stompMax = 3; } },
 ];

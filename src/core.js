@@ -78,7 +78,7 @@ loadImg('fx_bone_spike', 'assets/fx/bone_spike.png');
 const FACE = { skeleton: 1, golem: 1 };
 
 const SFX_NAMES = ['tentacle_slither', 'flesh_rip', 'blood_splat', 'organ_sting', 'reel_flicker', 'hit_heavy', 'hit_bone', 'impact_low', 'kill_sting', 'place', 'coin', 'upgrade', 'click', 'sell', 'spike', 'fire', 'arrow', 'zap', 'hit',
-  'hero_die', 'mon_die', 'lord_hurt', 'hit_metal', 'hit_stone', 'kill_crack', 'stomp_boom', 'boss_enter', 'boss_fall', 'cage_slam', 'day_start', 'night_start', 'victory', 'defeat'];
+  'hero_die', 'mon_die', 'lord_hurt', 'hit_metal', 'hit_stone', 'kill_crack', 'stomp_boom', 'boss_enter', 'boss_fall', 'cage_slam', 'day_start', 'night_start', 'victory', 'defeat', 'opening_organ'];
 const SFX_VAR = ['hit_bone', 'hit_metal', 'hit_stone'];   // QA: 변주 파일이 있는 것만 (404 78번 없애기)
 const SFX = {}; const lastPlay = {}; const live = {};
 const SHORT = { spike: 500, hit: 500, arrow: 500 };
@@ -112,7 +112,7 @@ function audInit() {
   return ac;
 }
 if (typeof window !== 'undefined' && window.addEventListener) ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(e => window.addEventListener(e, () => { const ac = audInit(); if (ac && ac.state !== 'running') ac.resume(); }));
-const SFX_HI = { boss_enter: 1, boss_fall: 1, stomp_boom: 1, lord_hurt: 1, cage_slam: 1, day_start: 1, night_start: 1, victory: 1, defeat: 1, click: 1, place: 1, upgrade: 1, sell: 1 };
+const SFX_HI = { opening_organ: 1, boss_enter: 1, boss_fall: 1, stomp_boom: 1, lord_hurt: 1, cage_slam: 1, day_start: 1, night_start: 1, victory: 1, defeat: 1, click: 1, place: 1, upgrade: 1, sell: 1 };
 const SFX_WIN = [];
 function sfx(n, o) {
   if (muted || VOL[n] === 0) return;
