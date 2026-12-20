@@ -72,6 +72,7 @@ BGS.forEach(k => loadImg(k, 'assets/bg/' + k + (k.startsWith('sky_') ? '.jpg' : 
 UIS.forEach(k => loadImg('ui_' + k, 'assets/ui/' + k + '.png'));
 ['end_defeat', 'end_week', 'cross_door'].forEach(k => loadImg('ui_' + k, 'assets/ui/' + k + '.jpg'));
 loadImg('fx_bone_spike', 'assets/fx/bone_spike.png');
+loadImg('fx_moon_veil_b', 'assets/fx/moon_veil_b.png'); loadImg('fx_moon_veil_c', 'assets/fx/moon_veil_c.png'); loadImg('fx_moon_flow', 'assets/fx/moon_flow_streak.png');   // 오로라 달빛
 ['warm', 'core', 'cold', 'dark'].forEach(k => loadImg('glow_' + k, 'assets/fx/glow_' + k + '.png'));   // mise-c3: 미리 그린 빛 (프레임마다 그라디언트 대신)
 ['torch', 'holy', 'iron', 'blood'].forEach(k => loadImg('affix_' + k, 'assets/ui/affix_' + k + '@2x.png'));   // mise-c2 #1   // mise-c1: 끝 화면 그림
 // 스프라이트가 바라보는 방향(1 = 오른쪽). 다르면 여기서 고친다.
@@ -173,7 +174,7 @@ function pathPos(s) {
 }
 const FLOOR_SLOT_X = [[230, 380, 530, 680, 830, 980], [1050, 900, 750, 600, 450, 300], [210, 340, 470, 600, 730, 860]];
 const WALL_SLOT_X = [[305, 605, 905, 1110], [975, 675, 375, 170], [205, 275 + 60, 535, 795]];   // 사용자: 벽 칸 층마다 4개
-const TORCH_X = [[150, 455, 1055], [1130, 825, 225], [140, 665, 1010]];   // 사용자: 횃불 몇 개는 끈다 — 층마다 가운데 하나
+const TORCH_X = [[150, 1055], [1130, 225], [140, 665, 1010]];   // 사용자: 횃불 몇 개는 끈다 — 층마다 가운데 하나   /* 사용자: 1층 455·2층 825 횃불 제거 (오로라 장막 자리) */
 const TORCH_OUT = [[755], [525], [405]];   // 꺼진 횃불 (그림만, 빛 없음)
 function makeSlots() {
   const slots = [];

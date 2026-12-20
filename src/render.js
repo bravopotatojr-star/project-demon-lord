@@ -158,8 +158,8 @@ function drawWorld() {
   }
   // 하늘
   const sky = night ? IMG.sky_night : IMG.sky_day;
-  if (sky && sky.ok) { const sh = 128 * sky.width / 1024, sy = sky.height - sh - sky.height * 0.06, off = (G.time * 4) % W;   // 소용돌이 하늘이 천천히 흐른다
-    ctx.drawImage(sky, 0, sy, sky.width, sh, -off, 0, W, SKY_H); ctx.drawImage(sky, 0, sy, sky.width, sh, W - off, 0, W, SKY_H);
+  if (sky && sky.ok) { const sh = 128 * sky.width / 1024, sy = sky.height - sh - sky.height * 0.06, off = (AMB() * 4) % W;   // 소용돌이 하늘이 천천히 왼쪽으로 흐른다 (사용자: 배속과 상관없이)
+    drawSkyStrip(sky, sy, sh, off, night);
     if (!night && G.day >= DATA.days && G.screen === 'play') { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(150,30,16,0.55)'; ctx.fillRect(0, 0, W, SKY_H); ctx.restore(); }
     else if (!night && G.day >= 4 && G.screen === 'play') { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(150,70,60,' + 0.12 * (G.day - 3) + ')'; ctx.fillRect(0, 0, W, SKY_H); ctx.restore(); }   // mise-c3 #3: 날마다 붉고 어둡게
     if (night) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(60,60,110,0.25)'; ctx.fillRect(0, 0, W, SKY_H); ctx.restore(); } }   // mise-c3 #1: 밤하늘이 던전보다 밝지 않게   // mise-c1 #4: 보스 날은 피 노을   // QA: 이음새 없는 하늘이라 뒤집지 않고 이어 그린다
@@ -349,31 +349,60 @@ function drawUnit(s, u, alpha) {
 }
 /* ---- 뼈의 집행자 연출 ---- */
 /* 달빛: 천장 틈으로 비스듬히 내려오는 차가운 빛줄기 + 바닥에 닿은 웅덩이. 구름이 지나가듯 천천히 밝아졌다 어두워진다. */
-const MOON_SHAFTS = [[0, 300], [0, 880], [1, 980], [1, 400], [2, 560], [2, 870]];
-function AMB() { return G.ambT != null ? G.ambT : G.time; }
+// 사용자: 달빛이 안 예쁘다 → 오로라 느낌 (미술 감독 MOON/art.md + 공포 연출 MOON/horror.md): 천장에서 늘어진 빛의 장막이 일렁이며 흘러내린다
+function AMB() { return G.ambT != null ? G.ambT : G.time; }   // 배속과 상관없이 1배속으로 가는 시계
+const MOON_VEILS = [[0, 320, 'c', 70], [0, 760, 'b', 90], [1, 560, 'b', 90], [1, 980, 'c', 70], [2, 400, 'c', 80], [2, 860, 'b', 80]];
+let VEIL_CV = null;
+function drawSkyStrip(sky, sy, sh, off, night) {   // 사용자: 상단 그림도 아주 작게 움직이게 — 붓결이 1px 남짓 일렁이고 별이 가끔 반짝인다
+  const t = AMB(), N = 24, rh = SKY_H / N, sr = sh / N;
+  for (let i = 0; i < N; i++) { const dx = Math.sin(t * 0.45 + i * 0.55) * 1.2 + Math.sin(t * 0.17 - i * 0.9) * 0.6;
+    for (const bx of [-off, W - off]) ctx.drawImage(sky, 0, sy + i * sr, sky.width, sr + 0.5, bx + dx, i * rh, W + 0.5, rh + 0.6); }
+  if (!night) return;
+  const ST = skyStars(sky, sy, sh); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const s of ST) { const p = Math.pow(Math.max(0, Math.sin(t * s.r + s.p)), 6); if (p < 0.02) continue;
+    let x = s.u * W - off; if (x < -8) x += W;
+    const g = ctx.createRadialGradient(x, s.v * SKY_H, 0, x, s.v * SKY_H, 5 + 3 * p); g.addColorStop(0, 'rgba(255,244,200,' + 0.45 * p + ')'); g.addColorStop(1, 'rgba(255,244,200,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - 9, s.v * SKY_H - 9, 18, 18); }
+  ctx.restore();
+}
+let SKY_STARS = null;
+function skyStars(sky, sy, sh) {   // 하늘 그림에서 밝은 점(별)을 한 번 찾아 둔다
+  if (SKY_STARS) return SKY_STARS; SKY_STARS = [];
+  try { const cw = 320, chh = Math.max(8, Math.round(cw * SKY_H / W)), c = document.createElement('canvas'); c.width = cw; c.height = chh; const x = c.getContext('2d'); x.drawImage(sky, 0, sy, sky.width, sh, 0, 0, cw, chh);
+    const d = x.getImageData(0, 0, cw, chh).data, L = (i, j) => { const o = (j * cw + i) * 4; return d[o] * 0.3 + d[o + 1] * 0.59 + d[o + 2] * 0.11; }, cand = [];
+    for (let j = 1; j < chh - 1; j++) for (let i = 1; i < cw - 1; i++) { const v = L(i, j); if (v < 200) continue; let mx = true; for (let a = -1; a <= 1 && mx; a++) for (let b = -1; b <= 1; b++) if ((a || b) && L(i + a, j + b) > v) { mx = false; break; } if (mx) cand.push({ u: i / cw, v: j / chh, l: v }); }
+    cand.sort((a, b) => b.l - a.l); for (const c2 of cand.slice(0, 36)) SKY_STARS.push({ u: c2.u, v: c2.v, r: 0.35 + Math.random() * 0.5, p: Math.random() * 6.28 }); } catch (e) {}
+  return SKY_STARS;
+}
 function drawMoonlight(k = 1) {
   if (k <= 0.01) return;
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k;
-  for (let f = 0; f < 3; f++) { const y0 = FLOOR_Y[f] - CEIL;   // 층 전체에 아주 옅은 푸른 빛 (어둠을 살짝 걷는다)
-    const g = ctx.createLinearGradient(0, y0, 0, FLOOR_Y[f]); g.addColorStop(0, 'rgba(90,120,190,0.10)'); g.addColorStop(1, 'rgba(90,120,190,0.04)'); ctx.fillStyle = g; ctx.fillRect(40, y0, 1200, CEIL); }
-  for (const [f, x0] of MOON_SHAFTS) {   // 사용자: 달빛이 흘러야 — 구름 따라 옆으로 옮겨 가며 흔들리고, 밝은 결이 위에서 아래로 흘러내린다
-    const y0 = FLOOR_Y[f] - CEIL, y1 = FLOOR_Y[f], ph = x0 * 0.013 + f * 1.7;
-    const x = x0 + Math.sin(AMB() * 0.11 + ph) * 46 + Math.sin(AMB() * 0.29 + ph * 2) * 12;   // 구름 따라 천천히 이동
-    const sk = 46 + Math.sin(AMB() * 0.23 + ph) * 18, wd = 15 + 5 * Math.sin(AMB() * 0.31 + ph);   // 기울기·폭이 흔들림
-    const cloud = 0.55 + 0.45 * Math.sin(AMB() * 0.37 + ph) * Math.sin(AMB() * 0.21 + f * 1.7), a = 0.13 * Math.max(0.2, cloud);
+  const t = AMB(), vb = IMG.fx_moon_veil_b, vc = IMG.fx_moon_veil_c, st = IMG.fx_moon_flow;
+  ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = k;
+  ctx.fillStyle = 'rgba(70,110,170,0.05)'; for (let f = 0; f < 3; f++) ctx.fillRect(40, FLOOR_Y[f] - CEIL, 1200, CEIL);   // 밤을 아주 조금만 밝게
+  if (!(vb && vb.ok && vc && vc.ok)) { ctx.restore(); return; }
+  if (!VEIL_CV) { VEIL_CV = document.createElement('canvas'); VEIL_CV.width = 160; VEIL_CV.height = 200; }
+  const oc = VEIL_CV.getContext('2d'), S = 48;
+  for (const [f, x0, kind, w] of MOON_VEILS) {
+    const ph = x0 * 0.013 + f * 1.7, y0 = FLOOR_Y[f] - CEIL, hh = CEIL + 4, tex = kind === 'b' ? vb : vc;
+    const x = x0 + Math.sin(t * 0.157 + ph) * 14;   // 천천히 떠다님 (±14px)
+    const cloud = 0.62 + 0.38 * (0.5 + 0.5 * Math.sin(t * 0.21 + ph) * Math.sin(t * 0.083 + ph * 1.7));   // 구름 사이로 숨 쉬듯 (깜빡임 없이)
+    oc.setTransform(1, 0, 0, 1, 0, 0); oc.globalCompositeOperation = 'source-over'; oc.globalAlpha = 1; oc.clearRect(0, 0, 160, 200);
+    const ox = (160 - w) / 2, sh = tex.height / S, dh = hh / S;
+    for (let i = 0; i < S; i++) { const v = i / S, A = 6 * v;   // 물결: 위는 고정, 아래로 갈수록 크게 일렁임
+      const dx = A * Math.sin(t * 0.6 + v * 5 + ph) + 0.4 * A * Math.sin(t * 1.3 - v * 9 + ph);
+      oc.drawImage(tex, 0, i * sh, tex.width, sh + 0.5, ox + dx, i * dh, w, dh + 0.6); }
+    if (st && st.ok) { oc.globalCompositeOperation = 'source-atop'; oc.globalAlpha = 0.32; const oy = (t * 18) % 208;   // 장막 안에서만 결이 아래로 흐른다
+      for (let yy = -208 + oy; yy < hh; yy += 208) oc.drawImage(st, ox - 10, yy, w + 20, 208); }
+    { oc.globalCompositeOperation = 'source-atop'; oc.globalAlpha = 0.62; const tg = oc.createLinearGradient(0, 0, 0, hh), sh2 = Math.sin(t * 0.12 + ph) * 0.12;   // 오로라 색: 위 청록 → 가운데 녹 → 자락 보라 (색 경계가 천천히 오르내린다)
+      tg.addColorStop(0, '#7fe8ff'); tg.addColorStop(Math.max(0.2, 0.45 + sh2), '#8cffc8'); tg.addColorStop(1, f === 2 ? '#a070ff' : '#b48cff'); oc.fillStyle = tg; oc.fillRect(0, 0, 160, 200); }
     ctx.save(); ctx.beginPath(); ctx.rect(40, y0, 1200, CEIL + 2); ctx.clip();
-    const shaft = () => { ctx.beginPath(); ctx.moveTo(x - wd, y0); ctx.lineTo(x + wd, y0); ctx.lineTo(x + wd * 2.3 + sk, y1); ctx.lineTo(x - wd * 2.1 + sk, y1); ctx.closePath(); };
-    const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, 'rgba(185,210,255,' + a * 1.3 + ')'); g.addColorStop(1, 'rgba(185,210,255,' + a * 0.4 + ')');
-    ctx.fillStyle = g; shaft(); ctx.fill();
-    ctx.save(); shaft(); ctx.clip();   // 흘러내리는 밝은 결 (빛줄기 안에서만)
-    for (let i = 0; i < 3; i++) { const t = (AMB() * 0.22 + i / 3 + x0 * 0.0021) % 1, cy = y0 - 30 + t * (CEIL + 60), bw = 26;
-      const bg = ctx.createLinearGradient(0, cy - bw, 0, cy + bw); bg.addColorStop(0, 'rgba(215,230,255,0)'); bg.addColorStop(0.5, 'rgba(215,230,255,' + a * 1.4 * Math.sin(Math.PI * t) + ')'); bg.addColorStop(1, 'rgba(215,230,255,0)');
-      ctx.fillStyle = bg; ctx.fillRect(x - 60, cy - bw, 200, bw * 2); }
+    ctx.globalAlpha = k * 0.42 * cloud; ctx.drawImage(VEIL_CV, 0, 0, 160, hh, x - 80, y0, 160, hh);
+    const fy = FLOOR_Y[f] - 3, pg = ctx.createLinearGradient(x - 60, 0, x + 60, 0);   // 장막 아래 바닥에 옅은 빛 띠
+    pg.addColorStop(0, 'rgba(150,220,255,0)'); pg.addColorStop(0.5, 'rgba(150,220,255,' + 0.14 * cloud + ')'); pg.addColorStop(1, 'rgba(150,220,255,0)');
+    ctx.globalAlpha = k; ctx.fillStyle = pg; ctx.fillRect(x - 60, fy - 3, 120, 6);
+    for (let i = 0; i < 4; i++) { const up = i === 3, q = (t * (up ? 0.04 : 0.07) + i / 4 + x0 * 0.0037) % 1, u = up ? 1 - q : q;   // 장막 속 먼지 (하나는 거꾸로 떠오른다)
+      ctx.fillStyle = 'rgba(216,244,255,' + 0.5 * cloud * Math.sin(Math.PI * q) + ')'; ctx.fillRect(x - w * 0.3 + (i * 0.27 % 1) * w * 0.6 + Math.sin(t * 0.8 + i * 2 + x0) * 6, y0 + 8 + u * (CEIL - 16), 1.5, 1.5); }
     ctx.restore();
-    ctx.translate(x + sk, y1 - 4); ctx.scale(1, 0.16); const p = ctx.createRadialGradient(0, 0, 0, 0, 0, 70); p.addColorStop(0, 'rgba(170,200,255,' + a * 1.6 + ')'); p.addColorStop(1, 'rgba(170,200,255,0)'); ctx.fillStyle = p; ctx.fillRect(-70, -70, 140, 140);
-    ctx.restore();
-    for (let i = 0; i < 4; i++) { const t = (AMB() * 0.09 + i / 4 + x0 * 0.0037) % 1, px = x + sk * t + Math.sin(AMB() * 0.8 + i * 2 + x0) * 10, py = y0 + 6 + t * (CEIL - 12);   // 빛 속을 떠내려가는 먼지
-      ctx.fillStyle = 'rgba(220,232,255,' + 0.35 * a / 0.1 * Math.sin(Math.PI * t) + ')'; ctx.fillRect(px, py, 1.5, 1.5); }
   }
   ctx.restore();
 }
