@@ -220,7 +220,7 @@ function maybeCrossroads() {
 // 패배 원인 한 줄 (V2R2 게임감독 2순위): 오늘 왕좌에 닿은 용사들
 function leakLine() {
   const L = G.leaks || {}, k = Object.keys(L).sort((a, b) => L[b] - L[a]); if (!k.length) return '';
-  const top = k[0], tip = { warrior: '앞을 막을 몬스터', archer: '벽 칸 석궁·눈', mage: '골렘(마법 저항)', cleric: '치유보다 빠른 화력' }[top] || '방어';
+  const top = k[0], tip = { warrior: '앞을 막을 몬스터', archer: '벽 칸 석궁·눈', mage: '골렘(마법 저항)', cleric: '치유보다 빠른 화력', villager: '가시·불길로 한꺼번에', torchbearer: '불에 강하니 석궁·몬스터', rogue: '함정을 여러 겹 · 몬스터', sapper: '함정 대신 몬스터로 막기', bard: '음유시인부터 노리는 석궁', exorcist: '해골 대신 골렘·함정', climber: '2층 함정을 두껍게', shieldbearer: '방패를 넘는 불길·촉수', champion: '발구르기를 아껴 두기' }[top] || '방어';   // FABLE r3 감독: 모든 병종에 팁
   return '  —  ' + k.map(t => DATA.heroes[t].name + ' ' + L[t]).join(', ') + '명이 새어 나갔다. 필요한 것: ' + tip;
 }
 
@@ -254,9 +254,10 @@ function drawContBtn() {
   ctx.strokeStyle = 'rgba(255,200,120,' + (0.55 + 0.3 * Math.sin(G.time * 3)) + ')'; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle = '#ffe2a0'; ctx.font = 'bold 24px ' + FONT; ctx.fillText(G.touch ? '▶ 이어하기' : '▶ 이어하기 [C]', 640, B.y + 22);
   ctx.fillStyle = '#d8cfe8'; ctx.font = '15px ' + FONT; ctx.fillText((g.week || 1) + '주차 · ' + g.day + '일째 밤부터', 640, B.y + 47);
+  if (G.newArm && G.time - G.newArm < 2.5) { ctx.fillStyle = 'rgba(8,4,12,0.92)'; roundRect(390, 506, 500, 34, 10); ctx.fill(); ctx.fillStyle = '#ffb08a'; ctx.font = 'bold 16px ' + FONT; ctx.fillText('한 번 더 누르면 새로 시작 (저장된 판은 남아요)', 640, 523, 480); }   // FABLE r3 감독: 오탭 확인
   ctx.restore();
 }
 if (typeof window !== 'undefined' && window.addEventListener) {
   window.addEventListener('pagehide', () => ckptSave());
-  document.addEventListener('visibilitychange', () => { if (document.hidden) ckptSave(); });   // 밤에 산 것까지 남긴다
+  if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', () => { if (document.hidden) ckptSave(); });   // 밤에 산 것까지 남긴다
 }

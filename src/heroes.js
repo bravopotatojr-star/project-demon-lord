@@ -6,15 +6,19 @@ const ATK_WIND = 0.15, ATK_REC = 0.18;
 // 사용자: 유령은 낮은 확률로 빙의해서 적을 우리 편으로 — 용사가 미쳐서 돌아서 동료를 친다
 const POSSESS = { ch: 0.2, t: 9, dmgMul: 1.6, minDmg: 12, cd: 0.9, reach: 54 };
 function ghostPossessCheck() {
-  if (G.possBack && AMB() >= G.possBackT) { if (G.speed === 1) G.speed = G.possBack; G.possBack = 0; }   // 빙의 2초 동안 ×1로 보여 준다
+  if (G.possBack && AMB() >= G.possBackT) {   // 빙의 2초 동안 ×1로 보여 준다 → FABLE r3 공포: 나머지도 ×2까지만 (×4에서 9초가 2초 만에 지나가던 것), 끝나고 0.8초 뒤 원래 배속
+    const mid = Math.min(G.possBack, 2), any = G.heroes.some(h => h.possessed && !h.dead);
+    if (any) { if (G.speed === 1) G.speed = mid; G.possBackT = AMB() + 0.8; }
+    else { if (G.speed === mid || G.speed === 1) G.speed = G.possBack; G.possBack = 0; } }
   if (G.phase !== 'day' || typeof VEIL_ST === 'undefined') return;
   if (!G.ghostTip && VEIL_ST.some(S => S.on && (S.lastEnv || 0) > 0.5)) { G.ghostTip = true; let n = 0; try { n = +localStorage.getItem('pdl_ghostTip') || 0; } catch (e) {} if (n < 3) { try { localStorage.setItem('pdl_ghostTip', n + 1); } catch (e) {} toast('👻 유령이 떠돈다 — 닿은 용사는 가끔 빙의되어 동료를 공격한다', 3); } }   // UX: 처음 몇 판은 유령이 무엇인지 알려 준다
   VEIL_ST.forEach((S, i) => { if (!S.on || S.possessed || (S.lastEnv || 0) < 0.5) return; const [f, gx] = MOON_VEILS[i];
     for (const h of G.heroes) { if (h.dead || h.floor !== f || h.possessed || h.mad || DATA.heroes[h.type].boss || Math.abs(h.x - gx) > 28) continue;
       if (h.ghostSeen === S.t0) continue; h.ghostSeen = S.t0; if (Math.random() >= POSSESS.ch) continue;
       S.possessed = true; S.t0 = Math.min(S.t0, AMB() - 4 - S.hold);   // 유령은 몸속으로 들어가 사라진다
-      h.possessed = { t: 0, cd: 0.4 }; h.atkT = null; h.moving = false; h.bubble = { text: pick(['으… 으아아!', '머릿속에… 누가…', '…죽여라…', '하하… 하하하!']), t: 2 };
-      burst(h.x, h.y - 50, '#9fffd8', 18, 120); SFX_POS = { x: h.x, f: h.floor }; sfx('possess_enter'); fxHit(h, 10); fxGlobal(6); G.slowF = Math.max(G.slowF || 0, 18); fxZoom(1.08, h.x, h.y - 50, 0.6); fxTrauma(0.35); G.possFlash = 2; h.s -= 12;   /* FABLE r1 손맛: A급 사건 */ if (G.speed > 1) { G.possBack = G.speed; G.possBackT = AMB() + 2; G.speed = 1; } h.possessed.voT = 2.6 + Math.random();   /* 빙의 순간: 끌리는 신음 → 짧은 「악!」 */
+      if (G.speed > 1 || G.possBack) { G.possBack = G.possBack || G.speed; G.possBackT = AMB() + 2; G.speed = 1; }   // FABLE r3 손맛: 배속을 먼저 내려야 멈춤·흔들림이 ×4에서도 온전히
+      h.possessed = { t: 0, cd: 0.2 }; h.atkT = null; h.moving = false; h.bubble = { text: pick(['으… 으아아!', '머릿속에… 누가…', '…죽여라…', '하하… 하하하!']), t: 2 };
+      burst(h.x, h.y - 50, '#9fffd8', 18, 120); SFX_POS = { x: h.x, f: h.floor }; sfx('possess_enter'); fxHit(h, 10); fxGlobal(6); G.slowF = Math.max(G.slowF || 0, 18); fxZoom(1.08, h.x, h.y - 50, 0.6); fxTrauma(0.35); G.possFlash = 2; h.s -= 12;   /* FABLE r1 손맛: A급 사건 */ h.possessed.voT = 2.6 + Math.random();   /* 빙의 순간: 끌리는 신음 → 짧은 「악!」 */
       floatText(h.x, h.y - DATA.heroes[h.type].h - 62, '빙의!', '#9fffd8'); toast('👻 유령이 빙의했다 — 미친 용사가 동료를 공격한다!', 2.4); break; } });
 }
 function possessHit(h, d, v) {   // FABLE r1 손맛: 빙의 타격 — 예비동작 뒤에 맞고, 양쪽이 멈칫하고, 밀려난다
@@ -129,7 +133,7 @@ function updateHeroes(dt) {
     if (target && h.atkCd <= 0) { h.atkCd = d.cd; h.atkT = 0; h.atkSlot = target; h.state = 'attack'; h.moving = false; continue; }
     if (block || (d.range && target)) { h.state = 'hold'; h.moving = false; continue; }
     // D-50 3회차: 등반가 — 1층에 들어서면 바깥벽을 타고 2층으로
-    if (d.climb && !h.climbed && h.floor === 0 && h.x > 640) { h.climbed = true; h.climbT = 1.1; h.climbFrom = { x: h.x, y: h.y }; h.s = SEG_START[3] + (PATH[3][0] - h.x);   /* 1층 가운데에서 밧줄로 바로 아래층 같은 자리로 */ const p = pathPos(h.s); h.x = p.x; h.y = p.y; h.floor = p.floor; floatText(h.x, h.y - 90, '밧줄 타고 아래층으로!', '#ffd080'); sfx('whoosh'); }
+    if (d.climb && !h.climbed && h.floor === 0 && h.x > 640) { h.climbed = true; h.climbT = 1.1; h.climbFrom = { x: h.x, y: h.y }; h.s = SEG_START[3] + (PATH[3][0] - h.x);   /* 1층 가운데에서 밧줄로 바로 아래층 같은 자리로 */ const p = pathPos(h.s); h.x = p.x; h.y = p.y; h.floor = p.floor; floatText(h.x, h.y - 90, '밧줄 타고 아래층으로!', '#ffd080'); sfx('arrow'); }
     if (h.climbT > 0) { h.climbT -= dt; h.moving = false; continue; }
     // D-50 3회차: 퇴마사 — 주변 해골병을 정화한다
     if (d.purge && h.floor >= 0 && !(h.stunT > 0)) { h.purgeCd = (h.purgeCd || 0) - dt; if (h.purgeCd <= 0) { h.purgeCd = d.purge.cd; let hit = 0;

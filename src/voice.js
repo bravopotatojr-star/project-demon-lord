@@ -23,6 +23,9 @@ const VOICE = {
   nar_day6: ['여섯째 새벽… 하루만 더… 단 하루… 하지만 그게… 그의 마지막 날이 될까요?', 'The sixth dawn... one more day... just one... But will it be... his last?', 3],
   nar_day7: ['자, 이제… 일곱째 새벽… 새벽의 용사가 내려옵니다… 조심하십시오… 그는 왕좌를 노립니다!', 'And now... the seventh dawn... the Hero of Dawn descends... Beware... he comes for the throne!', 3],
   nar_victory: ['칠 일… 칠 밤… 마왕은 아직 서 있습니다… 끝… 일까요?', 'Seven days... seven nights... and the Demon Lord still stands... The End... or is it?', 4],
+  nar_defeat_boss: ['새벽의 용사가… 왕좌에 앉았습니다… 이제 어둠은… 숨을 곳이 없군요.', 'The Hero of Dawn... sits upon the throne... and the dark... has nowhere left to hide.', 4],
+  nar_defeat_hp: ['상처 하나가 많았습니다… 이 집의 주인은… 발부터 실려 나갑니다.', 'One wound too many... the master of the house... is carried out... feet first.', 4],
+  nar_defeat_2: ['촛불이 꺼집니다… 하나씩… 다시… 켜 볼까요?', 'The candles go out... one by one... Shall we... light them again?', 4],
   nar_defeat: ['그리하여… 마왕은 쓰러졌습니다… 전당은 고요합니다… 아니면 그는… 다시 일어설까요?', 'And so... the Demon Lord has fallen... his halls are silent... Or will he... rise again?', 4],
   lord_stomp: ['…아야. 다 계획대로다.', '...Ow. All... according to plan.', 2],
   champ_1: ['새벽이 왔다, 마왕!', 'Dawn has come, Demon Lord!', 2], champ_2: ['일곱 번째 아침이다!', 'This is the seventh morning!', 2],
@@ -129,7 +132,7 @@ function musInit() {
   if (MUS.ac || typeof window === 'undefined') return MUS.ac;
   // 아이폰: 소리 엔진을 하나로 (효과음과 같은 AudioContext) — 둘로 나뉘어 한쪽만 깨어나던 것, 메모리도 절반
   const ac = typeof audInit === 'function' ? audInit() : null; if (!ac) return null;
-  MUS.ac = ac; MUS.master = ac.createGain(); MUS.master.connect(ac.destination);
+  MUS.ac = ac; MUS.master = ac.createGain(); MUS.master.connect(AUD.master || ac.destination);
   musNeed();
   return MUS.ac;
 }

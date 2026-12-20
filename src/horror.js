@@ -67,6 +67,7 @@ function prisonerRise(p) {
   const sx = CAGE.seats[p.seat];
   G.prisoners = G.prisoners.filter(q => q !== p); G.prisoners.forEach((q, i) => { q.seat = i; });
   burst(sx, 560, '#d8d8d8', 18, 140); G.cageShake = 0.4; sfx('mon_die');
+  (G.cageRise = G.cageRise || []).push({ x: sx, type: p.type, h: p.h || 60, t: 0, n: 0 });   // FABLE r3 공포: 우리 안에서 포로가 해골로 바뀌는 0.9초
   const slot = G.slots.filter(s => s.kind === 'floor' && !s.unit).sort((a, b) => Math.hypot(a.x - sx, a.y - 600) - Math.hypot(b.x - sx, b.y - 600))[0];
   G.thrallWk = G.thrallWk && G.thrallWk.w === (G.week || 1) ? G.thrallWk : { w: G.week || 1, n: 0 };
   if (slot && G.thrallWk.n < 2) { G.thrallWk.n++;   // QA3: 공짜 해골은 주당 2까지 (1주차가 너무 쉬웠다)
@@ -249,6 +250,12 @@ function drawCage() {
   ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.ellipse(cx, 600, 70, 5, 0, 0, 7); ctx.fill();
   // 포로
   G.prisoners.forEach(p => drawPrisoner(p));
+  if (G.cageRise && G.cageRise.length) { const dt = G.realDt || 1 / 60; G.cageRise = G.cageRise.filter(r => (r.t += dt) < 0.9);
+    for (const r of G.cageRise) { const t = r.t, H = r.h * CAGE.scale;
+      if (r.n < 3 && t > 0.3 + r.n * 0.1) { r.n++; try { sfx('hit_bone'); } catch (e) {} if (r.n === 1) G.cageShake = Math.max(G.cageShake || 0, 0.3); }   // 뼈 소리 세 번
+      if (t < 0.3 && r.type && IMG[r.type]) { ctx.save(); ctx.translate(r.x, 600); ctx.scale(1 - t, 1); drawSprite(r.type, 0, 0, H, true, { alpha: 1 - t / 0.3 }); ctx.restore(); }   // 몸이 무너진다
+      const cold = t < 0.3 ? t / 0.3 : t < 0.6 ? 1 : 1 - (t - 0.6) / 0.3, gr = ctx.createRadialGradient(r.x, 570, 4, r.x, 570, 84); gr.addColorStop(0, 'rgba(160,210,255,' + 0.8 * cold + ')'); gr.addColorStop(1, 'rgba(160,210,255,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.fillRect(r.x - 84, 500, 168, 102); ctx.restore();
+      const up = t < 0.6 ? 0.6 : 0.6 + 0.4 * ((t - 0.6) / 0.3); drawSprite('skeleton', r.x, 600, H * 1.05 * up, true, { alpha: Math.min(1, t / 0.3), eye: '#9fd8ff' }); } }   // 그 자리에 해골이 일어선다
   // 떨어지는 중인 포로
   for (const c of G.captures) if (c.t >= 2.0) { const k = (c.t - 2) / 0.35; drawSprite(c.type, C.seats[c.seat], 460 + (598 - 460) * k * k, c.h * CAGE.scale, true, {}); }
   // 창살 (V2R2 미술: 고딕 철장 그림)

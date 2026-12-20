@@ -81,21 +81,21 @@ SPRITES.forEach(k => loadImg(k, 'assets/sprites/' + k + '.png'));
 BGS.forEach(k => loadImg(k, 'assets/bg/' + k + (k.startsWith('sky_') ? '.jpg' : '.png')));   // QHD 하늘은 jpg (png 7MB)
 UIS.forEach(k => loadImg('ui_' + k, 'assets/ui/' + k + '.png'));
 ['end_defeat', 'end_week', 'cross_door'].forEach(k => loadImg('ui_' + k, 'assets/ui/' + k + '.jpg'));
-loadImg('fx_bone_spike', 'assets/fx/bone_spike.png');
+loadImg('fx_bone_spike', 'assets/fx/bone_spike.png'); loadImg('fx_wall_mount', 'assets/fx/wall_mount.png');   // FABLE r3 미술: 벽 터렛 돌 받침
 loadImg('fx_moon_veil_b', 'assets/fx/ghost_wraith_b.png'); loadImg('fx_moon_veil_c', 'assets/fx/ghost_wraith_c.png');   /* FABLE r1 미술: 유령으로 읽히게 — 두건 쓴 해골 유령 */ loadImg('fx_moon_flow', 'assets/fx/moon_flow_streak.png');   // 오로라 달빛
 ['warm', 'core', 'cold', 'dark'].forEach(k => loadImg('glow_' + k, 'assets/fx/glow_' + k + '.png'));   // mise-c3: 미리 그린 빛 (프레임마다 그라디언트 대신)
 ['torch', 'holy', 'iron', 'blood'].forEach(k => loadImg('affix_' + k, 'assets/ui/affix_' + k + '@2x.png'));   // mise-c2 #1   // mise-c1: 끝 화면 그림
 // 스프라이트가 바라보는 방향(1 = 오른쪽). 다르면 여기서 고친다.
 const FACE = { skeleton: 1, golem: 1 };
 
-const SFX_NAMES = ['tentacle_slither', 'flesh_rip', 'blood_splat', 'organ_sting', 'reel_flicker', 'hit_heavy', 'hit_bone', 'impact_low', 'kill_sting', 'place', 'coin', 'upgrade', 'click', 'sell', 'spike', 'fire', 'arrow', 'zap', 'hit',
+const SFX_NAMES = ['kill_trap', 'kill_mon', 'kill_elite', 'arrow_hit', 'tentacle_slither', 'flesh_rip', 'blood_splat', 'organ_sting', 'reel_flicker', 'hit_heavy', 'hit_bone', 'impact_low', 'kill_sting', 'place', 'coin', 'upgrade', 'click', 'sell', 'spike', 'fire', 'arrow', 'zap', 'hit',
   'hero_die', 'mon_die', 'lord_hurt', 'hit_metal', 'hit_stone', 'kill_crack', 'stomp_boom', 'boss_enter', 'boss_fall', 'cage_slam', 'day_start', 'night_start', 'victory', 'defeat', 'opening_organ', 'lord_laugh', 'bell_warn', 'bell_toll', 'fog_hiss', 'possess_enter', 'possess_mad_1', 'possess_mad_2', 'possess_mad_3', 'possess_end'];
-const SFX_VAR = ['hit_bone', 'hit_metal', 'hit_stone'];   // QA: 변주 파일이 있는 것만 (404 78번 없애기)
+const SFX_VAR = ['hit_bone', 'hit_metal', 'hit_stone', 'arrow_hit'];   // QA: 변주 파일이 있는 것만 (404 78번 없애기)
 const SFX = {}; const lastPlay = {}; const live = {};
 const SHORT = { spike: 500, hit: 500, arrow: 500 };
 function sfxEl(n) { if (SFX[n] || typeof Audio === 'undefined') return SFX[n]; const a = new Audio(); a.preload = 'auto'; a.src = 'assets/sfx/' + n + '.mp3'; a.onerror = () => { a.bad = true; }; return (SFX[n] = a); }   // 로딩: <audio> 53개를 미리 만들지 않는다 (WebAudio가 없을 때만)
 // R2 사운드 보고: fire는 평균 -18dB로 재처리됨, click 새로 만듦. night_start는 여전히 큼
-const VOL = { opening_organ: 0.5, lord_laugh: 0.8, possess_enter: 0.63, possess_end: 0.63, possess_mad_1: 0.45, possess_mad_2: 0.45, possess_mad_3: 0.45 };   // FABLE r1 소리: 음량을 파일에 구웠다 (층별 LUFS) — 남은 건 따로 안 구운 파일뿐
+const VOL = { bell_toll: 0.8, stomp_boom: 1.2, opening_organ: 0.5, lord_laugh: 0.8, possess_enter: 0.63, possess_end: 0.63, possess_mad_1: 0.45, possess_mad_2: 0.45, possess_mad_3: 0.45 };   // FABLE r1 소리: 음량을 파일에 구웠다 (층별 LUFS) — 남은 건 따로 안 구운 파일뿐
 let muted = false;
 // 효과음 (V2R1 손맛 감독 1순위): WebAudio 버스 → 압축기. 변형 _1~_3 무작위, 음높이 ±6%, 화면 x로 좌우 배치, 짧은 소리는 15ms 페이드
 const AUD = { ac: null, bus: null, buf: {}, vars: {}, floors: [] };
@@ -119,7 +119,7 @@ function audInit() {
     const post = ac.createGain(); post.gain.value = 0.78;   // FABLE r2 소리: 압축기 자동 보정 상쇄 + −1 dBFS 천장 (겹쳐도 안 잘린다)
     const ws = ac.createWaveShaper(), cvv = new Float32Array(2049);
     for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1, a = Math.abs(x); cvv[i] = Math.sign(x) * (a <= 0.7 ? a : 0.7 + 0.19 * Math.tanh((a - 0.7) / 0.19)); }
-    ws.curve = cvv; ws.oversample = '2x'; lim.connect(post); post.connect(ws); ws.connect(ac.destination); }   // 끝에 리미터
+    ws.curve = cvv; ws.oversample = '2x'; lim.connect(post); post.connect(ws); ws.connect(ac.destination); AUD.master = ws; }   // FABLE r3 소리: 음악도 이 천장을 지난다   // 끝에 리미터
   try { AUD.floors = FLOOR_ACOUSTIC.map(A => { const inp = ac.createGain(), lp = ac.createBiquadFilter(), dry = ac.createGain(), cv = ac.createConvolver(), wet = ac.createGain();
     lp.type = 'lowpass'; lp.frequency.value = A.lp; dry.gain.value = A.g; cv.buffer = makeIR(ac, A.rev); wet.gain.value = A.wet;
     inp.connect(lp); lp.connect(dry); dry.connect(AUD.bus); lp.connect(cv); cv.connect(wet); wet.connect(AUD.bus); return inp; }); } catch (e) { AUD.floors = []; }
@@ -141,7 +141,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(e => window.addEventListener(e, () => audWake(true), true));
   ['pageshow', 'focus'].forEach(e => window.addEventListener(e, () => audWake(false)));
 }
-const SFX_HI = { bell_warn: 1, bell_toll: 1, possess_enter: 1, possess_end: 1, opening_organ: 1, lord_laugh: 1, boss_enter: 1, boss_fall: 1, stomp_boom: 1, lord_hurt: 1, cage_slam: 1, day_start: 1, night_start: 1, victory: 1, defeat: 1, click: 1, place: 1, upgrade: 1, sell: 1 };
+const SFX_HI = { kill_elite: 1, bell_warn: 1, bell_toll: 1, possess_enter: 1, possess_end: 1, opening_organ: 1, lord_laugh: 1, boss_enter: 1, boss_fall: 1, stomp_boom: 1, lord_hurt: 1, cage_slam: 1, day_start: 1, night_start: 1, victory: 1, defeat: 1, click: 1, place: 1, upgrade: 1, sell: 1 };
 const SFX_WIN = [];
 function sfx(n, o) {
   if (muted || VOL[n] === 0) return;
@@ -151,7 +151,7 @@ function sfx(n, o) {
   if (!SFX_HI[n] && SFX_WIN.length >= 4) return;
   if (n === 'organ_sting' && typeof G !== 'undefined' && G.phase === 'day') { if ((G.orgN || 0) >= 2) return; G.orgN = (G.orgN || 0) + 1; }   // QA5: 하루 5~10번 → 2번
   if (n === 'organ_sting') n = 'impact_low';   /* 사용자: 오르간 소리는 시작할 때(타이틀)만 */
-  if (/^(kill_sting|kill_crack|blood_splat|mon_die)$/.test(n) && typeof G !== 'undefined' && G.bossFallAt && now - G.bossFallAt < 500) return;   // 보스 쓰러짐은 혼자 울린다
+  if (/^(kill_sting|kill_crack|kill_trap|kill_mon|kill_elite|blood_splat|mon_die)$/.test(n) && typeof G !== 'undefined' && G.bossFallAt && now - G.bossFallAt < 500) return;   // 보스 쓰러짐은 혼자 울린다
   if (n === 'boss_fall' && typeof G !== 'undefined') G.bossFallAt = now;
   SFX_WIN.push(now);
   const ac = AUD.ac;
@@ -161,11 +161,10 @@ function sfx(n, o) {
       live[n] = (live[n] || []).filter(e => e.end > now); if (live[n].length >= 3) return; lastPlay[n] = now;
       const src = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime;
       src.buffer = bf; src.playbackRate.value = 1 + (Math.random() * 2 - 1) * 0.06;
-      const v = VOL[n] ?? 1, len = SHORT[n] ? SHORT[n] / 1000 : bf.duration;
+      const P = o && o.x != null ? o : SFX_POS, v = (VOL[n] ?? 1) * (P && P.x != null ? 1.3 : 1), len = SHORT[n] ? SHORT[n] / 1000 : bf.duration;   // FABLE r3 소리: 자리 있는 소리가 패너 탓에 3dB 작던 것
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.015);
       if (SHORT[n]) { g.gain.setValueAtTime(v, t + len - 0.03); g.gain.linearRampToValueAtTime(0, t + len); }
       let node = src; src.connect(g); node = g;
-      const P = o && o.x != null ? o : SFX_POS;
       if (P && P.x != null && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-0.6, Math.min(0.6, (P.x - 640) / 640 * 0.6)); g.connect(p); node = p; }
       const fl = P && P.f != null && P.f >= 0 && AUD.floors[P.f] && !SFX_HI[n] ? AUD.floors[P.f] : null;
       node.connect(fl || AUD.bus); src.start(t); if (SHORT[n]) src.stop(t + len + 0.01);
@@ -261,7 +260,7 @@ function place(slot, item) {
   const price = DATA.price(item, G.slots);
   if (G.gold < price) { toast('골드가 모자라요!'); sfx('click'); return; }
   G.gold -= price; if (G.freeSkel && item.id === 'skeleton') G.freeSkel = false;
-  const u = { type: item.id, lv: 1, invested: price, cd: 0, anim: 0, pop: 0 };
+  const u = { type: item.id, lv: 1, invested: price, cd: 0, anim: 0, pop: 0, nightKey: nightKey(), nightSpent: price };
   if (item.kind === 'monster') { const st = DATA.stat(item.id, 1); u.hp = u.maxHp = st.hp; u.dead = false; }
   slot.unit = u;
   sfx('place'); burst(slot.x, slot.y - 20, '#c9a0ff', 14);
@@ -274,7 +273,7 @@ function upgrade(slot) {
   if (u.lv >= 3 && (G.week || 1) < 2) { toast('Lv4부터는 2주차에 열려요.'); return; }
   const c = DATA.upgradeCost(shopItem(u.type).cost, u.lv);
   if (G.gold < c) { toast('골드가 모자라요!'); sfx('click'); return; }
-  G.gold -= c; u.invested += c; u.lv++;
+  G.gold -= c; u.invested += c; u.lv++; if (u.nightKey === nightKey()) u.nightSpent = (u.nightSpent || 0) + c; else { u.nightKey = nightKey(); u.nightSpent = c; }
   if (u.maxHp) { const st = DATA.stat(u.type, u.lv); u.hp = u.maxHp = st.hp; u.dead = false; }
   if (u.type === 'skeleton' && u.lv === 5) {   // 사용자: 5강 변신
     u.evolveT = 1.2; u.bkBeam = 2; u.bkPri = 1; u.bkGrav = 3.5; burst(slot.x, slot.y - 60, '#b060ff', 40, 260); fxTrauma(0.35, true);
@@ -283,10 +282,13 @@ function upgrade(slot) {
   sfx('upgrade'); burst(slot.x, slot.y - 30, '#ffd36b', 18, 160);
   floatText(slot.x, slot.y - 46, 'Lv ' + u.lv + '!', '#ffd36b');
 }
+// FABLE r2 감독: 같은 밤에 쓴 돈은 100% 돌려준다 (잘못 놓은 것을 무르기), 그 전 밤 것은 절반
+function nightKey() { return (G.week || 1) * 100 + (G.day || 0); }
+function sellValue(u) { const fresh = u.nightKey === nightKey() ? Math.min(u.invested, u.nightSpent || 0) : 0; return fresh + Math.floor((u.invested - fresh) / 2); }
 function sell(slot) {
   const u = slot && slot.unit; if (!u) return;
   if (G.phase !== 'night') { toast('판매는 밤에만!'); return; }
-  const g = Math.floor(u.invested / 2);
+  const g = sellValue(u);
   G.gold += g; slot.unit = null; sfx('sell'); floatText(slot.x, slot.y - 60, '+' + g + 'G', '#ffd36b');
 }
 
