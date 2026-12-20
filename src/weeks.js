@@ -223,3 +223,40 @@ function leakLine() {
   const top = k[0], tip = { warrior: '앞을 막을 몬스터', archer: '벽 칸 석궁·눈', mage: '골렘(마법 저항)', cleric: '치유보다 빠른 화력' }[top] || '방어';
   return '  —  ' + k.map(t => DATA.heroes[t].name + ' ' + L[t]).join(', ') + '명이 새어 나갔다. 필요한 것: ' + tip;
 }
+
+// ── 이어하기 (아이폰: 메모리·앱 전환으로 탭이 새로 열리면 「tap to start」부터 다시 하던 것) ──
+// 밤의 상태는 순수한 데이터(약 8KB)라 그대로 저장한다. 낮 도중에 끊기면 그날 밤부터 다시.
+const CKPT_KEY = 'pdl_ckpt1', CKPT_SKIP = { creep: 1, creepOld: 1, later: 1, toast: 1, texts: 1, lordBubble: 1, lordBubbleLater: 1, recOpen: 1, paused: 1, touch: 1 };
+const CONT_BTN = { x: 440, y: 432, w: 400, h: 64 };
+function ckptSave() {
+  if (G.screen !== 'play' || G.phase !== 'night') return;
+  try { localStorage.setItem(CKPT_KEY, JSON.stringify({ v: 1, at: Date.now(), g: G }, (k, v) => CKPT_SKIP[k] || typeof v === 'function' || (typeof HTMLCanvasElement !== 'undefined' && v instanceof HTMLCanvasElement) ? undefined : v)); } catch (e) {}
+}
+function ckptClear() { try { localStorage.removeItem(CKPT_KEY); } catch (e) {} G.ckpt = null; }
+function ckptGet() {
+  if (G.ckpt !== undefined) return G.ckpt;
+  let c = null; try { c = JSON.parse(localStorage.getItem(CKPT_KEY) || 'null'); } catch (e) {}
+  if (!c || c.v !== 1 || !c.g || !Array.isArray(c.g.slots) || c.g.slots.length !== G.slots.length) c = null;
+  return (G.ckpt = c);
+}
+function ckptLoad() {
+  const c = ckptGet(); if (!c) return false;
+  const touch = G.touch; newGame(); Object.assign(G, c.g);
+  Object.assign(G, { touch, screen: 'play', phase: 'night', phaseT: 1, nightT: 6, irisT: 0, paused: false, later: [], texts: [], toast: null, heroes: [], corpses: [], shots: [], ckpt: c, titleT: 9, organDone: true, laughDone: true });
+  try { buildCreep(); } catch (e) {}
+  sfx('night_start'); toast('▶ ' + (G.week || 1) + '주차 · ' + G.day + '일째 밤부터', 2.4);
+  return true;
+}
+function drawContBtn() {
+  const c = ckptGet(), al = Math.max(0, Math.min(1, ((G.titleT || 0) - 3.0) / 0.8)); if (!c || al <= 0) return;
+  const B = CONT_BTN, g = c.g; ctx.save(); ctx.globalAlpha = al; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(24,10,30,0.86)'; roundRect(B.x, B.y, B.w, B.h, 14); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,200,120,' + (0.55 + 0.3 * Math.sin(G.time * 3)) + ')'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#ffe2a0'; ctx.font = 'bold 24px ' + FONT; ctx.fillText(G.touch ? '▶ 이어하기' : '▶ 이어하기 [C]', 640, B.y + 22);
+  ctx.fillStyle = '#d8cfe8'; ctx.font = '15px ' + FONT; ctx.fillText((g.week || 1) + '주차 · ' + g.day + '일째 밤부터', 640, B.y + 47);
+  ctx.restore();
+}
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('pagehide', () => ckptSave());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) ckptSave(); });   // 밤에 산 것까지 남긴다
+}

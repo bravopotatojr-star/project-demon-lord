@@ -153,6 +153,7 @@ function fitImg(im, w, h) {
   const s = ctx.getTransform().a, W2 = Math.round(w * s), H2 = Math.round(h * s);
   if (!im || !im.width || im.width <= W2 + 1 || typeof document === 'undefined') return im;
   const c = im.__fit; if (c && c.width === W2 && c.height === H2) return c;
+  if (c) { c.width = 0; c.height = 0; }   // 아이폰: 버린 캔버스 메모리를 바로 돌려준다 (해상도가 바뀔 때)
   const d = document.createElement('canvas'); d.width = W2; d.height = H2; const x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, W2, H2); im.__fit = d; return d;
 }
 function drawWorld() {
@@ -981,6 +982,7 @@ function drawTitle() {
   ctx.restore();
   if (typeof bestScore === 'function' && (bestScore() || souls())) { ctx.font = 'bold 18px ' + FONT; ctx.fillStyle = '#ffe9a8'; ctx.fillText('BEST ' + bestScore() + '   ·   모은 영혼 ' + souls(), 640, 560); }
   drawBilling(Math.max(0, Math.min(1, (G.titleT - 3.0) / 0.8)));
+  if (typeof drawContBtn === 'function') drawContBtn();
   { const al = Math.max(0, Math.min(1, (G.titleT - 3.0) / 0.8)) * (0.55 + 0.45 * Math.sin(G.time * 3)); if (al > 0) { ctx.save(); ctx.globalAlpha = al; ctx.textAlign = 'center'; ctx.font = 'bold 17px ' + FONT; ctx.fillStyle = '#ffe2a0'; ctx.shadowColor = '#000'; ctx.shadowBlur = 6; ctx.fillText(G.touch ? '▶ 화면을 눌러 시작' : '▶ 클릭하여 시작', 640, 526); ctx.restore(); } }   // 사용자: 처음 온 사람이 할 일을 알게 — 작게 시작 안내만   // 사용자: 키 안내 대신 영화 포스터 아래 크레딧처럼
 }
 function drawBilling(al) {   // 영화 포스터의 빌링 블록: 좁고 길쭉한 대문자, 크기를 섞어 촘촘하게 (이름은 모두 우리가 지은 것)

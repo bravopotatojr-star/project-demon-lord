@@ -9,7 +9,7 @@ function endGame(kind, reason) {
   playVoice(kind === 'victory' ? 'nar_victory' : 'nar_defeat', { force: true });
   G.heroes.forEach(h => { h.moving = false; h.cheer = Math.random() * 6; });
   G.lordBubble = kind === 'victory' ? { text: '후하하! 일곱 번의 아침을 이겼다!', t: 6 } : { text: '내… 왕좌가…', t: 6 };
-  sfx(kind); saveBest(); legacyEarn();
+  sfx(kind); saveBest(); legacyEarn(); if (kind === 'defeat' && typeof ckptClear === 'function') ckptClear();   // 이어하기: 진 판은 지운다
 }
 function crisisSpeed() {   // 사용자: 4배속에서 갑자기 죽는다 — 왕좌 앞까지 온 위험(보스, 또는 마왕을 죽일 수 있는 용사)이 있으면 잠깐 1배속, 지나가면 원래 배속
   const threat = G.heroes.some(h => !h.dead && h.floor === 2 && h.x > 760 && (DATA.heroes[h.type].boss || (DATA.heroes[h.type].power || 1) >= G.lordHp));
@@ -57,6 +57,7 @@ function startNight() {
   if (G.prisoners.length) { G.lordBubbleLater = { text: pick(DATA.lines.lordLecture), t: 4 }; G.lectureT = 7; }
   if (DATA.horror.on && G.day === 5) G.lordBubbleLater = { text: DATA.lines.lordSpiral, t: 4 };
   G.lordBubbleIn = 3;
+  if (typeof ckptSave === 'function') ckptSave();   // 이어하기: 밤이 올 때마다 저장
 }
 function spawnHero(type) {
   const d = DATA.heroes[type]; const m = DATA.hpMult(G.day) * ((G.week || 1) === 1 && G.day >= 2 && G.day <= 6 ? (G.day <= 3 ? 1.08 : 1.1) * (G.day >= 3 && G.day <= 5 ? 1.1 : 1) : 1);   /* FABLE r1 감독: 1주 3~5일 ×1.10 (배울 구간) */   /* final2v #2: 1~3일도 조금 */   /* final2 #2: 1주 4~6일 조금 단단하게 */

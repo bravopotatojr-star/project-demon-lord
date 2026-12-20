@@ -93,7 +93,7 @@ const SFX_NAMES = ['tentacle_slither', 'flesh_rip', 'blood_splat', 'organ_sting'
 const SFX_VAR = ['hit_bone', 'hit_metal', 'hit_stone'];   // QA: 변주 파일이 있는 것만 (404 78번 없애기)
 const SFX = {}; const lastPlay = {}; const live = {};
 const SHORT = { spike: 500, hit: 500, arrow: 500 };
-SFX_NAMES.forEach(n => { const a = new Audio(); a.preload = 'auto'; a.src = 'assets/sfx/' + n + '.mp3'; a.onerror = () => { a.bad = true; }; SFX[n] = a; });
+function sfxEl(n) { if (SFX[n] || typeof Audio === 'undefined') return SFX[n]; const a = new Audio(); a.preload = 'auto'; a.src = 'assets/sfx/' + n + '.mp3'; a.onerror = () => { a.bad = true; }; return (SFX[n] = a); }   // 로딩: <audio> 53개를 미리 만들지 않는다 (WebAudio가 없을 때만)
 // R2 사운드 보고: fire는 평균 -18dB로 재처리됨, click 새로 만듦. night_start는 여전히 큼
 const VOL = { opening_organ: 0.5, lord_laugh: 0.8, possess_enter: 0.63, possess_end: 0.63, possess_mad_1: 0.45, possess_mad_2: 0.45, possess_mad_3: 0.45 };   // FABLE r1 소리: 음량을 파일에 구웠다 (층별 LUFS) — 남은 건 따로 안 구운 파일뿐
 let muted = false;
@@ -130,7 +130,17 @@ function audInit() {
   for (const n of SFX_NAMES) { load(n, 'assets/sfx/' + n + '.mp3'); if (SFX_VAR.includes(n)) for (let i = 1; i <= 3; i++) load(n + '_' + i, 'assets/sfx/' + n + '_' + i + '.mp3'); }
   return ac;
 }
-if (typeof window !== 'undefined' && window.addEventListener) ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(e => window.addEventListener(e, () => { const ac = audInit(); if (ac && ac.state !== 'running') ac.resume(); }));
+// 아이폰 소리 끊김: 잠금·앱 전환·전화·알림 뒤 AudioContext가 'interrupted'/'suspended'로 남는다 → 손이 닿을 때마다, 돌아올 때마다 깨우고
+// 무음 1샘플을 한 번 재생해 iOS 잠금을 푼다. 그래도 안 깨어나면 다음 손길에 다시.
+function audWake(gesture) {
+  const ac = audInit(); if (!ac || ac.state === 'running' || ac.state === 'closed') return;
+  try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  if (gesture) try { const b = ac.createBuffer(1, 1, ac.sampleRate), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0); } catch (e) {}
+}
+if (typeof window !== 'undefined' && window.addEventListener) {
+  ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(e => window.addEventListener(e, () => audWake(true), true));
+  ['pageshow', 'focus'].forEach(e => window.addEventListener(e, () => audWake(false)));
+}
 const SFX_HI = { bell_warn: 1, bell_toll: 1, possess_enter: 1, possess_end: 1, opening_organ: 1, lord_laugh: 1, boss_enter: 1, boss_fall: 1, stomp_boom: 1, lord_hurt: 1, cage_slam: 1, day_start: 1, night_start: 1, victory: 1, defeat: 1, click: 1, place: 1, upgrade: 1, sell: 1 };
 const SFX_WIN = [];
 function sfx(n, o) {
@@ -163,7 +173,8 @@ function sfx(n, o) {
       return;
     }
   }
-  const a = SFX[n]; if (!a || a.bad) return;
+  if (ac && ac.state !== 'running') return;   // 엔진이 잠깐 멈춘 동안은 <audio>로 새지 않는다
+  const a = sfxEl(n); if (!a || a.bad) return;
   lastPlay[n] = now;
   live[n] = (live[n] || []).filter(c => c.ended === false && !c.paused);
   try { const c = a.cloneNode(); c.volume = VOL[n] ?? 1; c.play().catch(() => {}); if (SHORT[n]) setTimeout(() => { try { c.pause(); } catch (e) {} }, SHORT[n]); } catch (e) {}

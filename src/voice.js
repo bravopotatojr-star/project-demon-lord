@@ -123,32 +123,43 @@ function wrapText(t, x, y, maxW, lh) {
 if (typeof Audio === 'function' && typeof document !== 'undefined' && document.createElement) setTimeout(() => Object.keys(VOICE).forEach(voiceAudio), 500);
 
 // ── 음악: WebAudio 버퍼 루프 (mp3 앞 지연 없이 이음매 없는 반복). 장면마다 곡, 1.2초 교차, 나레이션 때 낮춤 ──
-const MUS = { ac: null, buf: {}, nodes: {}, want: null, vol: 0.75, stingDone: null, master: null, loading: {} };
+const MUS = { ac: null, buf: {}, nodes: {}, want: null, vol: 0.75, stingDone: null, master: null, loading: {}, bad: {}, needKey: '' };
 const MUSIC_LOOP = { title: 1, night: 1, night2: 1, day: 1, day2: 1, day3: 1, boss: 1, victory: 0, defeat: 0 };
 function musInit() {
   if (MUS.ac || typeof window === 'undefined') return MUS.ac;
-  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-  MUS.ac = new AC(); MUS.master = MUS.ac.createGain(); MUS.master.connect(MUS.ac.destination);
-  const wake = () => { if (MUS.ac.state !== 'running') MUS.ac.resume(); };
-  ['pointerdown', 'keydown', 'gamepadconnected'].forEach(e => window.addEventListener(e, wake));
-  for (const n of Object.keys(MUSIC_LOOP)) musLoad(n);
+  // 아이폰: 소리 엔진을 하나로 (효과음과 같은 AudioContext) — 둘로 나뉘어 한쪽만 깨어나던 것, 메모리도 절반
+  const ac = typeof audInit === 'function' ? audInit() : null; if (!ac) return null;
+  MUS.ac = ac; MUS.master = ac.createGain(); MUS.master.connect(ac.destination);
+  musNeed();
   return MUS.ac;
 }
 function musLoad(name) {
-  if (MUS.buf[name] || MUS.loading[name]) return; MUS.loading[name] = true;
-  fetch('assets/music/' + name + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(a => a && MUS.ac.decodeAudioData(a)).then(b => { if (b) MUS.buf[name] = b; }).catch(() => {});
+  if (MUS.buf[name] || MUS.loading[name] || MUS.bad[name]) return; MUS.loading[name] = true;
+  fetch('assets/music/' + name + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(a => a ? MUS.ac.decodeAudioData(a) : null)
+    .then(b => { MUS.loading[name] = false; if (!b) { MUS.bad[name] = true; return; } if (MUS.want === name || MUS.need[name]) MUS.buf[name] = b; })
+    .catch(() => { MUS.loading[name] = false; MUS.bad[name] = true; });
+}
+// 로딩(아이폰 메모리): 곡 9개를 다 풀면 167MB → 지금 곡과 바로 다음 곡만 풀어 두고 나머지는 내린다 (약 55MB)
+const musNightVar = d => d >= 4 && !MUS.bad.night2 ? 'night2' : 'night';
+const musDayVar = d => d >= DATA.days ? 'boss' : d >= 5 && !MUS.bad.day3 ? 'day3' : d >= 3 && !MUS.bad.day2 ? 'day2' : 'day';
+MUS.need = {};
+function musNeed() {
+  const d = G.day || 0, play = G.screen === 'play', set = { victory: 1, defeat: 1 };
+  if (!play) { set.title = 1; set[musNightVar(1)] = 1; }
+  else if (G.phase === 'night') { set[musNightVar(d)] = 1; set[musDayVar(d)] = 1; }
+  else { set[musDayVar(d)] = 1; if (d >= DATA.days) set.title = 1; else set[musNightVar(d + 1)] = 1; }
+  for (const k in MUS.buf) if (!set[k] && !MUS.nodes[k] && k !== MUS.want) delete MUS.buf[k];   // 페이드가 끝난 곡도 내린다
+  const key = Object.keys(set).sort().join(); if (key === MUS.needKey) return; MUS.needKey = key; MUS.need = set;
+  for (const k of Object.keys(set)) musLoad(k);
 }
 function musicScene() {
   if (G.screen === 'title') return 'title';
   if (G.screen === 'victory' || G.screen === 'defeat') return G.screen;
   if (G.screen === 'boon') return 'title';   // QA: 승리곡은 반복이 안 돼 10초 뒤 조용해짐 → 반복되는 타이틀곡
-  const has = n => !!MUS.buf[n];   // 사용자: 매일 같은 곡이라 졸리다 → 날이 갈수록 긴장되는 곡으로 (파일이 없으면 예전 곡)
-  if (G.phase === 'night') return G.day >= 4 && has('night2') ? 'night2' : 'night';
+  // 사용자: 매일 같은 곡이라 졸리다 → 날이 갈수록 긴장되는 곡으로 (파일이 없으면 예전 곡)
+  if (G.phase === 'night') return musNightVar(G.day);
   if (G.hush != null) return 'hush';   // 7일째 아침 3초 정적
-  if (G.day >= DATA.days) return 'boss';
-  if (G.day >= 5 && has('day3')) return 'day3';
-  if (G.day >= 3 && has('day2')) return 'day2';
-  return 'day';
+  return musDayVar(G.day);
 }
 function musStart(name) {
   const b = MUS.buf[name]; if (!b) return null;
@@ -162,8 +173,8 @@ function musStart(name) {
 }
 function updateMusic(dt) {
   if (typeof window === 'undefined' || !musInit()) return;
-  if (MUS.ac.state !== 'running') return;
-  const want = musicScene(), t = MUS.ac.currentTime;
+  musNeed(); if (MUS.ac.state !== 'running') return;
+  const want = musicScene(), t = MUS.ac.currentTime; if (want in MUSIC_LOOP) musLoad(want);
   if (want !== MUS.want) {
     MUS.want = want; if (!MUSIC_LOOP[want]) MUS.stingDone = null;
     for (const [k, n] of Object.entries(MUS.nodes)) if (k !== want) { n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value, t); n.g.gain.linearRampToValueAtTime(0, t + 1.2); try { n.src.stop(t + 1.3); } catch (e) {} delete MUS.nodes[k]; }

@@ -60,6 +60,7 @@ function touchTap(x, y) {
   }
   if (G.screen === 'title' && G.recOpen) { recClick(x, y); return; }
   if (G.screen === 'title' && inRect(x, y, REC_BTN)) { toggleRecords(true); return; }
+  if (G.screen === 'title' && (G.titleT || 0) >= 3 && ckptGet() && inRect(x, y, CONT_BTN)) { ckptLoad(); return; }
   if (G.screen === 'title' && typeof LANG_BTN !== 'undefined' && inRect(x, y, LANG_BTN)) { cycleLang(1); return; }
   if (G.screen !== 'play') { confirmAction(); return; }
   const U = uiXY(x, y);   // 레이아웃: HUD 좌표로
@@ -126,7 +127,7 @@ cv.addEventListener('pointercancel', () => { clearTimeout(TOUCH.lpT); TOUCH.down
 
 // 앱을 내리면 멈춤 + 소리 쉼
 document.addEventListener('visibilitychange', () => {
-  try { const ac = AUD.ac; if (ac) document.hidden ? ac.suspend() : ac.resume(); } catch (e) {}
+  try { const ac = AUD.ac; if (ac) { if (document.hidden) ac.suspend(); else audWake(false); } } catch (e) {}   // 음악도 같은 엔진이라 함께 쉬고 함께 깨어난다
   if (document.hidden && G.screen === 'play' && G.phase === 'day') G.paused = true;
 });
 
