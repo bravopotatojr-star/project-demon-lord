@@ -183,7 +183,8 @@ function update(dt) {
   G.parts = G.parts.filter(p => p.t > 0);
   for (const t of G.texts) { t.t -= dt; t.y -= (t.bubble ? 8 : 30) * dt; }
   G.texts = G.texts.filter(t => t.t > 0);
-  G.slots.forEach(s => { const u = s.unit; if (u) { u.anim += dt; u.pop = Math.max(0, u.pop - dt); u.strike = Math.max(0, (u.strike || 0) - dt); u.recoil = Math.max(0, (u.recoil || 0) - dt); u.flare = Math.max(0, (u.flare || 0) - dt); } });
+  G.slots.forEach(s => { const u = s.unit; if (u) { u.anim += dt; u.pop = Math.max(0, u.pop - dt); u.strike = Math.max(0, (u.strike || 0) - dt); u.recoil = Math.max(0, (u.recoil || 0) - dt); u.flare = Math.max(0, (u.flare || 0) - dt); u.recoil2 = Math.max(0, (u.recoil2 || 0) - dt); u.flare2 = Math.max(0, (u.flare2 || 0) - dt); if (u.lash) { u.lash.t -= dt; if (u.lash.t <= 0) u.lash = null; } } });
+  if (G.boneFx) { for (const b of G.boneFx) b.t += dt; G.boneFx = G.boneFx.filter(b => b.t < b.dur + 0.25); }
   G.phaseT = Math.min(1, G.phaseT + dt / 0.8);
   G.endT += dt;
   if (G.phase === 'night') G.nightT += dt;
@@ -249,11 +250,16 @@ function update(dt) {
         for (const h of hs) if (Math.abs(h.x - s.x) < st.range && (!best || (h.type === 'bard') > (best.type === 'bard') || ((h.type === 'bard') === (best.type === 'bard') && h.s > best.s))) best = h;   // fun-c2 #4: 음유시인을 먼저 쏜다
         if (best) {
           u.cd = st.cd; u.aim = best.x > s.x ? 1 : -1; if (u.type === 'crossbow') u.recoil = 0.16; else u.flare = 0.22;
-          if (u.type === 'crossbow') { G.shots.push({ kind: 'arrow', x: s.x, y: s.y, target: best, dmg: st.dmg, t: 0, spd: 900, ang: best.x > s.x ? 0.3 : Math.PI - 0.3 }); sfx('arrow'); }
-          else { G.shots.push({ kind: 'beam', x: s.x, y: s.y, tx: best.x, ty: best.y - 40, t: 0, dur: 0.22 }); damageHero(best, st.dmg, 'eye', { kind: 'eye' }); if (!DATA.heroes[best.type].noSlow) { best.slowT = st.slowT; best.slow = st.slow; } sfx('zap'); }
+          if (u.type === 'crossbow' && st.twin) { const ang = best.x > s.x ? 0.3 : Math.PI - 0.3; G.shots.push({ kind: 'arrow', x: s.x, y: s.y - 2, target: best, dmg: st.dmg * 0.6, t: 0, spd: 900, ang }, { kind: 'arrow', x: s.x, y: s.y + 26, target: best, dmg: st.dmg * 0.6, t: 0, spd: 900, ang, delay: 0.13, twin2: u }); sfx('arrow'); }
+          else if (u.type === 'crossbow') { G.shots.push({ kind: 'arrow', x: s.x, y: s.y, target: best, dmg: st.dmg, t: 0, spd: 900, ang: best.x > s.x ? 0.3 : Math.PI - 0.3 }); sfx('arrow'); }
+          else { G.shots.push({ kind: 'beam', x: s.x, y: s.y, tx: best.x, ty: best.y - 40, t: 0, dur: 0.22 }); damageHero(best, st.dmg, 'eye', { kind: 'eye' }); if (!DATA.heroes[best.type].noSlow) { best.slowT = st.slowT; best.slow = st.slow; } sfx('zap');
+            if (st.twin) { const o = hs.find(h => h !== best && !h.dead && Math.abs(h.x - s.x) < st.range) || best; u.flare2 = 0.22;   // 3강: 작은 눈 2개가 다른 용사를 노린다
+              for (const sd of [-1, 1]) G.shots.push({ kind: 'beam', small: true, x: s.x + sd * 26, y: s.y - 16, tx: o.x, ty: o.y - 40, t: 0, dur: 0.18 });
+              damageHero(o, st.dmg * 0.35, 'eye', { kind: 'eye' }); if (!DATA.heroes[o.type].noSlow) { o.slowT = Math.max(o.slowT || 0, st.slowT); o.slow = st.slow; } } }
         }
       }
     } else if (u.maxHp && !u.dead) {
+      if (st.king && boneKing(s, u, st, hs, dt)) continue;   // 뼈의 집행자: 기술을 쓰는 동안엔 주먹질 안 함
       const golem = u.type === 'golem';
       if (u.cd <= 0 && u.wind == null) {
         const tgt = hs.find(h => Math.abs(h.x - s.x) < (u.type === 'golem' ? 84 : 72));
@@ -279,6 +285,7 @@ function update(dt) {
   // 투사체
   SFX_POS = null;
   for (const sh of G.shots) {
+    if (sh.delay > 0) { sh.delay -= dt; if (sh.delay <= 0 && sh.twin2) sh.twin2.recoil2 = 0.16; continue; }   // 석궁 2번째 화살
     sh.t += dt;
     if (sh.kind === 'arrow' || sh.kind === 'scalpel') {
       const tg = sh.target; const tx = tg.x, ty = tg.y - 38;
@@ -303,6 +310,52 @@ function update(dt) {
 
 
 // QA4: 예보와 실제 낮이 같은 함수로 (2주차부터 예보가 1주차 표를 그리던 버그). 2주차부터는 날마다 다른 구성 순서, 하루 +4명씩
+/* 사용자: 해골병 5강 = 「뼈의 집행자」 — 빔(한 줄 관통), 뼈 감옥(붙잡기), 중력 손짓(띄웠다 내리꽂기). 오리지널 디자인. */
+function boneKing(s, u, st, hs, dt) {
+  const R = DATA.monsterRules.boneKing;
+  u.bkBeam = (u.bkBeam == null ? 2 : u.bkBeam) - dt; u.bkPri = (u.bkPri == null ? 1 : u.bkPri) - dt; u.bkGrav = (u.bkGrav == null ? 3.5 : u.bkGrav) - dt;
+  if (u.cast) {
+    const c = u.cast; c.t += dt;
+    if (c.kind === 'beam' && !c.done && c.t >= R.beam.charge) {
+      c.done = true; u.strike = 0.28;
+      for (const h of heroesOnFloor(s.floor)) if (!h.dead && (h.x - s.x) * c.dir > 0 && Math.abs(h.x - s.x) < R.beam.len) damageHero(h, st.dmg * R.beam.mul, null, { kind: 'eye', hs: 4, kx: 10 * c.dir, kf: 6, tr: 0.12 });
+      sfx('zap'); sfx('hit_heavy'); fxTrauma(0.22);
+    }
+    if (c.kind === 'grav' && !c.done && c.t >= R.grav.lift) {
+      c.done = true; u.strike = 0.28;
+      for (const h of c.hs) if (!h.dead) { const boss = DATA.heroes[h.type].boss; damageHero(h, st.dmg * R.grav.mul, null, { kind: 'crush', hs: 6, tr: 0.2 }); h.stunT = Math.max(h.stunT || 0, boss ? R.grav.bossStun : R.grav.stun); burst(h.x, h.y - 4, '#8a7a6a', 10, 120); }
+      sfx('hit_heavy'); fxTrauma(0.3);
+    }
+    if (c.t >= c.end) u.cast = null;
+    return true;
+  }
+  const live = hs.filter(h => !h.dead && !h.grabbedBy);
+  if (!live.length) return false;
+  if (u.bkGrav <= 0) {   // 가까이 둘 이상이면 손을 휘둘러 띄운다 (혼자면 3초 더 기다렸다가)
+    const near = live.filter(h => Math.abs(h.x - s.x) < R.grav.range);
+    if (near.length >= 2 || (near.length && u.bkGrav < -3)) {
+      u.bkGrav = R.grav.cd; u.cast = { kind: 'grav', t: 0, end: R.grav.lift + 0.3, hs: near, done: false, dir: Math.sign(near[0].x - s.x) || 1 };
+      for (const h of near) { h.gravAt = G.time; h.gravDur = R.grav.lift; h.stunT = Math.max(h.stunT || 0, R.grav.lift); }
+      floatText(s.x, s.y - 140, '추락!', '#c890ff'); sfx('tentacle_slither'); return true;
+    }
+  }
+  if (u.bkBeam <= 0) {   // 용사가 더 많은 쪽으로 빔
+    const L = live.filter(h => h.x < s.x && s.x - h.x < R.beam.len).length, Rn = live.filter(h => h.x > s.x && h.x - s.x < R.beam.len).length;
+    if (L + Rn) { u.bkBeam = R.beam.cd; u.cast = { kind: 'beam', t: 0, end: R.beam.charge + R.beam.fire, dir: Rn >= L ? 1 : -1, done: false }; u.aim = u.cast.dir; sfx('upgrade'); return true; }
+  }
+  if (u.bkPri <= 0) {   // 가장 먼 용사를 뼈로 붙잡는다
+    const far = live.filter(h => Math.abs(h.x - s.x) < R.prison.range && !(h.stunT > 0.3)).sort((a, b) => Math.abs(b.x - s.x) - Math.abs(a.x - s.x))[0];
+    if (far) {
+      const boss = DATA.heroes[far.type].boss, hold = boss ? R.prison.bossHold : R.prison.hold;
+      u.bkPri = R.prison.cd; far.stunT = Math.max(far.stunT || 0, hold);
+      damageHero(far, st.dmg * R.prison.mul, null, { kind: 'bone', hs: 3, tr: 0.08 });
+      (G.boneFx || (G.boneFx = [])).push({ x: far.x, y: far.y, h: far, t: 0, dur: hold });
+      floatText(far.x, far.y - DATA.heroes[far.type].h - 40, '뼈 감옥!', '#e8e0d0'); sfx('cage_slam');
+      u.cast = { kind: 'point', t: 0, end: 0.3, dir: Math.sign(far.x - s.x) || 1 }; return true;
+    }
+  }
+  return false;
+}
 function affixSub(L) {   // 주 효과: 4명마다 횃불잡이, 5명마다 방패병
   if (typeof affixOn !== 'function') return L;
   if (affixOn('torch') && DATA.heroReady('torchbearer')) for (let i = 3; i < L.length; i += 4) if (!DATA.heroes[L[i]].boss) L[i] = 'torchbearer';

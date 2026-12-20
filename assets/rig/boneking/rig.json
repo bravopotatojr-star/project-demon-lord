@@ -1,0 +1,72 @@
+{
+ "w": 460,
+ "h": 860,
+ "joints": {
+  "neck": [
+   232,
+   196
+  ],
+  "sh_b": [
+   220,
+   232
+  ],
+  "el_b": [
+   208,
+   368
+  ],
+  "sh_f": [
+   248,
+   234
+  ],
+  "el_f": [
+   266,
+   366
+  ],
+  "cape": [
+   226,
+   212
+  ],
+  "pelvis": [
+   232,
+   506
+  ],
+  "hip_b": [
+   220,
+   516
+  ],
+  "knee_b": [
+   210,
+   690
+  ],
+  "foot_b": [
+   198,
+   846
+  ],
+  "hip_f": [
+   246,
+   516
+  ],
+  "knee_f": [
+   258,
+   688
+  ],
+  "foot_f": [
+   268,
+   846
+  ]
+ },
+ "weapon": "slam",
+ "order": [
+  "arm_b_up",
+  "arm_b_lo",
+  "thigh_b",
+  "shin_b",
+  "torso",
+  "head",
+  "thigh_f",
+  "shin_f",
+  "arm_f_up",
+  "arm_f_lo"
+ ],
+ "notes": "Bone Executioner (skeleton +5 form): tall gaunt bone lord, cracked skull, wide toothy grin, violet flame (#b060ff) in the near eye socket, tattered funeral mantle on the shoulders (torso; near-shoulder flap on arm_f_up), bone spurs in the collar, very long clawed fingers, no weapon (slam = two-hand ground strike, pairs with fx/bone_spike.png). Canvas 460x860 = about 1.16x skeleton at the same px density."
+}

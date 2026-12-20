@@ -61,6 +61,7 @@ SPRITES.forEach(k => loadImg(k, 'assets/sprites/' + k + '.png'));
 BGS.forEach(k => loadImg(k, 'assets/bg/' + k + '.png'));
 UIS.forEach(k => loadImg('ui_' + k, 'assets/ui/' + k + '.png'));
 ['end_defeat', 'end_week', 'cross_door'].forEach(k => loadImg('ui_' + k, 'assets/ui/' + k + '.jpg'));
+loadImg('fx_bone_spike', 'assets/fx/bone_spike.png');
 ['warm', 'core', 'cold', 'dark'].forEach(k => loadImg('glow_' + k, 'assets/fx/glow_' + k + '.png'));   // mise-c3: 미리 그린 빛 (프레임마다 그라디언트 대신)
 ['torch', 'holy', 'iron', 'blood'].forEach(k => loadImg('affix_' + k, 'assets/ui/affix_' + k + '@2x.png'));   // mise-c2 #1   // mise-c1: 끝 화면 그림
 // 스프라이트가 바라보는 방향(1 = 오른쪽). 다르면 여기서 고친다.
@@ -233,6 +234,10 @@ function upgrade(slot) {
   if (G.gold < c) { toast('골드가 모자라요!'); sfx('click'); return; }
   G.gold -= c; u.invested += c; u.lv++;
   if (u.maxHp) { const st = DATA.stat(u.type, u.lv); u.hp = u.maxHp = st.hp; u.dead = false; }
+  if (u.type === 'skeleton' && u.lv === 5) {   // 사용자: 5강 변신
+    u.evolveT = 1.2; u.bkBeam = 2; u.bkPri = 1; u.bkGrav = 3.5; burst(slot.x, slot.y - 60, '#b060ff', 40, 260); fxTrauma(0.35, true);
+    toast('☠ 해골병이 「뼈의 집행자」로 깨어났다 — 빔·뼈 감옥·중력 손짓', 3.4); sfx('cage_slam');
+  }
   sfx('upgrade'); burst(slot.x, slot.y - 30, '#ffd36b', 18, 160);
   floatText(slot.x, slot.y - 46, 'Lv ' + u.lv + '!', '#ffd36b');
 }

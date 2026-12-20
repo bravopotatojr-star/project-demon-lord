@@ -104,6 +104,8 @@ function updateTentacle(s, u, st, hs, dt) {
   if (!tg) return;
   const boss = DATA.heroes[tg.type].boss;
   u.cd = st.cd; u.grab = { h: tg, t: 0, hold: boss ? st.bossHold : st.hold, lastTick: 0.3, pulse: 0 };
+  if (st.lash) { const o = hs.find(h => h !== tg && !h.dead && !h.grabbedBy && Math.abs(h.x - s.x) <= st.range);   // 3강: 두 번째 가닥이 옆 용사를 후려친다
+    if (o) { damageHero(o, st.dmg * 0.8, 'tentacle', { kind: 'tentacle', crack: s, hs: 2, kx: 10 * Math.sign(o.x - s.x || 1), kf: 6 }); o.stunT = Math.max(o.stunT || 0, 0.5); u.lash = { x: o.x, y: o.y - 40, t: 0.3 }; } }
   const R = DATA.monsterRules.tentacleDrain;
   if (!boss && Math.random() < R.chance) {   // 잡아간다
     Object.assign(u.grab, { drain: true, hold: R.pull + R.time, lastTick: R.pull });
@@ -209,7 +211,8 @@ function drawTentacleUnit(s, u) {
   crackShape(s.x, s.y, wid, u.anim);
   if (!u.grab) {
     const k = u.retract > 0 ? 1 - u.retract / 0.25 : 1;
-    for (let i = 0; i < 2; i++) { const a = (i ? Math.PI / 2 : -Math.PI / 2) + Math.sin(u.anim * 2.1 + i * 1.7) * 0.55 + (i ? -0.6 : 0.6), L = 34 * k;   /* mise-c2 #5 */ drawTentacle(s.x, s.y + (i ? 16 : -16), s.x + Math.cos(a) * L, s.y + (i ? 16 : -16) + Math.sin(a) * L, 4, 3, i * 2); }
+    for (let i = 0; i < (u.lv >= 3 ? 3 : 2); i++) { const a = (i ? Math.PI / 2 : -Math.PI / 2) + Math.sin(u.anim * 2.1 + i * 1.7) * 0.55 + (i ? -0.6 : 0.6), L = 34 * k;   /* mise-c2 #5 */ drawTentacle(s.x, s.y + (i ? 16 : -16), s.x + Math.cos(a) * L, s.y + (i ? 16 : -16) + Math.sin(a) * L, 4, 3, i * 2); }
+    if (u.lash) { const k = u.lash.t / 0.3; drawTentacle(s.x, s.y, s.x + (u.lash.x - s.x) * Math.min(1, (1 - k) * 3), s.y + (u.lash.y - s.y) * Math.min(1, (1 - k) * 3), 7, 8, 2); }   // 3강: 두 번째 가닥
     if (G.phase === 'night' && ((G.time + s.x * 0.01) % 5) > 0.15) { ctx.save(); ctx.fillStyle = 'rgba(255,48,48,0.8)'; ctx.shadowColor = '#ff3030'; ctx.shadowBlur = 8; ctx.beginPath(); ctx.arc(s.x, s.y, 3.5, 0, 7); ctx.fill(); ctx.restore(); }   // 밤엔 균열 속 붉은 눈 (가끔 깜빡)
   }
 }

@@ -13,7 +13,7 @@ const DATA = {
     { id: 'crossbow', name: '석궁 포탑',   kind: 'turret',  slot: 'wall',  cost: 65,  desc: '같은 층 용사를 멀리서 쏨' },
     { id: 'eye',      name: '저주의 눈',   kind: 'turret',  slot: 'wall',  cost: 65,  desc: '저주 광선: 피해 + 느려짐' },
     { id: 'tentacle', name: '벽 틈의 촉수', kind: 'turret',  slot: 'wall',  cost: 75,  desc: '지나가는 용사를 휘감아 조임. 죽으면 틈이 삼킴' },
-    { id: 'skeleton', name: '해골병',      kind: 'monster', slot: 'floor', cost: 40,  desc: '길을 막고 싸움. 낮에 한 번 다시 일어남' },
+    { id: 'skeleton', name: '해골병',      kind: 'monster', slot: 'floor', cost: 40,  desc: '길을 막고 싸움. 낮에 한 번 다시 일어남. 5강: 뼈의 집행자로 변신' },
     { id: 'golem',    name: '석상 골렘',   kind: 'monster', slot: 'floor', cost: 80,  desc: '아주 튼튼한 벽. 화살·마법 피해 절반' },
   ],
 
@@ -21,12 +21,13 @@ const DATA = {
   stat(id, lv) {
     const m = [1, 1.6, 2.6, 3.5, 4.5][lv - 1];   // QA: 3레벨은 값만큼 세져야 (예전 2.0배는 새로 사는 게 늘 이득)
     switch (id) {
-      case 'spike':    return { dmg: 24 * m, cd: 1.3, range: 46 };
-      case 'fire':     return { dps: 22 * m, range: 66 };
-      case 'crossbow': return { dmg: 16 * m, cd: 0.9, range: 280 };
-      case 'eye':      return { dmg: 16 * m, cd: 1.2, range: 240, slow: 0.45, slowT: 1.6 };
-      case 'tentacle': return { dmg: 22 * m, hold: 1.4, cd: 2.6, range: 120, bossHold: 0.4 };
-      case 'skeleton': return { hp: 121 * m, dmg: 13.2 * m, cd: 0.8 };   // 사용자: +10%
+      // 사용자: 3강부터 모양이 바뀌고 조금 세진다 (t3)
+      case 'spike':    return lv >= 3 ? { dmg: 24 * m * 1.15, cd: 1.3, range: 56, ceil: true } : { dmg: 24 * m, cd: 1.3, range: 46 };   // 천장 가시
+      case 'fire':     return lv >= 3 ? { dps: 22 * m * 1.1, range: 84, twin: true } : { dps: 22 * m, range: 66 };   // 두 갈래 불길
+      case 'crossbow': return { dmg: 16 * m, cd: 0.9, range: 280, twin: lv >= 3 };   // 석궁 2개: 0.6배 화살 2발
+      case 'eye':      return { dmg: 16 * m, cd: 1.2, range: 240, slow: 0.45, slowT: 1.6, twin: lv >= 3 };   // 작은 눈 2개: 다른 용사에게 0.35배 + 느려짐
+      case 'tentacle': return lv >= 3 ? { dmg: 22 * m, hold: 1.4, cd: 2.6 * 0.85, range: 144, bossHold: 0.4, lash: true } : { dmg: 22 * m, hold: 1.4, cd: 2.6, range: 120, bossHold: 0.4 };   // 사용자: 3강 쿨타임 −15%, 두 번째 가닥이 후려친다
+      case 'skeleton': return lv >= 5 ? { hp: 109 * m * 1.5, dmg: 11.88 * m * 1.3, cd: 0.7, king: true } : { hp: 109 * m, dmg: 11.88 * m, cd: 0.8 };   // 사용자: −10%, 5강은 「뼈의 집행자」
       case 'golem':    return { hp: 308 * m, dmg: 17.6 * m, cd: 1.3 };  // 사용자: +10%
     }
   },
@@ -114,7 +115,7 @@ const DATA = {
   // 포로 우리 (docs/wp/HORROR/spec.md A)
   prison: { chance: 0.50, max: 3, ransom: 12, energy: 3, drainEvery: 60, drainHp: 1, drainTime: 1.6 },   // 사용자: 마왕이 주기적으로 포로의 생기를 빨고, 다 빨린 포로는 해골병이 된다   // 협의체 R3
   gore: { on: true },   // 사용자 D-33: 고어 켜기/끄기
-  monsterRules: { splitBlade: { chance: 0.40, dmg: 40, reach: 150, bossMul: 0.5, kx: 18 }, skeletonRevive: { t: 5, hp: 1.0 }, tentacleDrain: { chance: 0.10, pull: 0.5, time: 2.6 } /* 사용자: 10% 확률로 잡아가 피를 빤다 */, golemRangedResist: 0.4 },   // 협의체 R3 (사용자 +10% 위에 추가)
+  monsterRules: { splitBlade: { chance: 0.40, dmg: 40, reach: 150, bossMul: 0.5, kx: 18 }, skeletonRevive: { t: 5, hp: 1.0 }, boneKing: { beam: { cd: 6, charge: 0.55, fire: 0.35, mul: 1.6, len: 640 }, prison: { cd: 5, range: 320, hold: 1.8, bossHold: 0.5, mul: 0.6 }, grav: { cd: 7.5, range: 200, lift: 0.5, mul: 1.4, stun: 0.7, bossStun: 0.2 } } /* 사용자: 해골병 5강 변신 — 빔·뼈 감옥·중력 손짓 */, tentacleDrain: { chance: 0.10, pull: 0.5, time: 2.6 } /* 사용자: 10% 확률로 잡아가 피를 빤다 */, golemRangedResist: 0.4 },   // 협의체 R3 (사용자 +10% 위에 추가)
   // 공포 연출 B1~B4 전체 스위치
   horror: { on: true },
 

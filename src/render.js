@@ -279,20 +279,29 @@ function drawUnit(s, u, alpha) {
   ctx.save(); ctx.globalAlpha = alpha * (u.disarmT > 0 ? 0.4 : 1);   // 해체된 함정은 흐리게
   switch (u.type) {
     case 'spike': { const up = u.pop > 0 ? 1 : 0.72;   /* mise-c1 #6: 쉴 때도 이빨이 보이게 (0.45 → 0.72) */
-      if (G.phase === 'night') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,176,112,' + (0.55 + 0.25 * Math.sin(G.time * 3 + s.x)) + ')'; for (const dx of [-14, -4, 6, 16]) { ctx.beginPath(); ctx.arc(s.x + dx, s.y - 30 * up, 1.6, 0, 7); ctx.fill(); } ctx.restore(); } { const gl = ctx.createRadialGradient(s.x, s.y - 4, 2, s.x, s.y - 4, 50); gl.addColorStop(0, 'rgba(255,190,120,0.22)'); gl.addColorStop(1, 'rgba(255,190,120,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gl; ctx.fillRect(s.x - 50, s.y - 40, 100, 44); ctx.restore(); } drawSprite('spike', s.x, s.y + 2, 42, false, { squash: up, maxW: 100, light: { k: 0.6, side: -1 }, flash: u.pop > 0.31 ? 0.8 : 0 }); break; }   /* QA6: 줄 선 다리에 가리던 가시 */   // QA2: 밤에 안 보이던 가시 — 발치에 빛, 끝에 테두리 빛
+      if (G.phase === 'night') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,176,112,' + (0.55 + 0.25 * Math.sin(G.time * 3 + s.x)) + ')'; for (const dx of [-14, -4, 6, 16]) { ctx.beginPath(); ctx.arc(s.x + dx, s.y - 30 * up, 1.6, 0, 7); ctx.fill(); } ctx.restore(); } { const gl = ctx.createRadialGradient(s.x, s.y - 4, 2, s.x, s.y - 4, 50); gl.addColorStop(0, 'rgba(255,190,120,0.22)'); gl.addColorStop(1, 'rgba(255,190,120,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gl; ctx.fillRect(s.x - 50, s.y - 40, 100, 44); ctx.restore(); } drawSprite('spike', s.x, s.y + 2, 42, false, { squash: up, maxW: 100, light: { k: 0.6, side: -1 }, flash: u.pop > 0.31 ? 0.8 : 0 });
+      if (u.lv >= 3) { const cy = s.y - CEIL + 6, dn = u.pop > 0 ? 1 : 0.6; ctx.save(); ctx.translate(s.x, cy); ctx.scale(1, -1); drawSprite('spike', 0, 0, 38, true, { squash: dn, maxW: 92, light: { k: 0.5, side: 1 }, flash: u.pop > 0.31 ? 0.8 : 0 }); ctx.restore(); }   // 사용자: 3강 천장 가시
+      break; }   /* QA6: 줄 선 다리에 가리던 가시 */   // QA2: 밤에 안 보이던 가시 — 발치에 빛, 끝에 테두리 빛
     case 'fire': {
       const act = u.active ? 1 : 0.7; const fl = 1 + Math.sin(u.anim * 14) * 0.08;
       if (u.active) { const g = ctx.createRadialGradient(s.x, s.y - 20, 4, s.x, s.y - 20, 90); g.addColorStop(0, 'rgba(255,150,40,0.45)'); g.addColorStop(1, 'rgba(255,100,20,0)'); ctx.fillStyle = g; ctx.fillRect(s.x - 90, s.y - 110, 180, 110); }
+      if (u.lv >= 3) { const fl2 = 1 + Math.sin(u.anim * 13 + 1.7) * 0.08; drawSprite('fire', s.x - 20, s.y + 2, 76 * act * fl, false, { maxW: 80, rot: -0.22 }); drawSprite('fire', s.x + 20, s.y + 2, 76 * act * fl2, true, { maxW: 80, rot: 0.22 }); break; }   // 사용자: 3강 두 갈래 불길
       drawSprite('fire', s.x, s.y + 2, 84 * act * fl, false, { maxW: 90 }); break;
     }
-    case 'crossbow': { const aim = u.aim || FLOOR_DIR[fy]; const rc = (u.recoil || 0) / 0.16, kick = rc > 0.75 ? 1 : rc / 0.75; drawSprite('crossbow', s.x - aim * 8 * kick, s.y + 24, 52, aim < 0, { maxW: 74, rot: -aim * 0.12 * kick }); break; }
+    case 'crossbow': { const aim = u.aim || FLOOR_DIR[fy]; const rc = (u.recoil || 0) / 0.16, kick = rc > 0.75 ? 1 : rc / 0.75; if (u.lv >= 3) { const rc2 = (u.recoil2 || 0) / 0.16, k2 = rc2 > 0.75 ? 1 : rc2 / 0.75;   // 사용자: 3강 석궁 2개 (위·아래, 번갈아 쏨)
+        drawSprite('crossbow', s.x - aim * 8 * kick, s.y + 8, 46, aim < 0, { maxW: 66, rot: -aim * 0.12 * kick }); drawSprite('crossbow', s.x - aim * 8 * k2, s.y + 38, 46, aim < 0, { maxW: 66, rot: -aim * 0.12 * k2 }); break; }
+      drawSprite('crossbow', s.x - aim * 8 * kick, s.y + 24, 52, aim < 0, { maxW: 74, rot: -aim * 0.12 * kick }); break; }
     case 'eye': { const b = Math.sin(u.anim * 2.5) * 4; const g = ctx.createRadialGradient(s.x, s.y + b, 2, s.x, s.y + b, 40); g.addColorStop(0, 'rgba(190,90,255,0.4)'); g.addColorStop(1, 'rgba(190,90,255,0)'); ctx.fillStyle = g; ctx.fillRect(s.x - 40, s.y - 40 + b, 80, 80); const fl2 = (u.flare || 0) / 0.22; if (fl2 > 0) { const g2 = ctx.createRadialGradient(s.x, s.y + b, 2, s.x, s.y + b, 60); g2.addColorStop(0, 'rgba(230,170,255,' + 0.7 * fl2 + ')'); g2.addColorStop(1, 'rgba(190,90,255,0)'); ctx.fillStyle = g2; ctx.fillRect(s.x - 60, s.y - 60 + b, 120, 120); }
-      drawSprite('eye', s.x, s.y + 22 + b, 44 * (1 + 0.18 * fl2), false, { eye: '#c070ff', squash: 1 - 0.1 * fl2 }); break; }
+      drawSprite('eye', s.x, s.y + 22 + b, 44 * (1 + 0.18 * fl2), false, { eye: '#c070ff', squash: 1 - 0.1 * fl2 });
+      if (u.lv >= 3) { const f3 = (u.flare2 || 0) / 0.22; for (const sd of [-1, 1]) { const bb = Math.sin(u.anim * 3.1 + sd * 1.3) * 3; glowAt('cold', s.x + sd * 26 - 18, s.y - 34 + bb, 36, 36, 0.35 + f3 * 0.5); drawSprite('eye', s.x + sd * 26, s.y - 6 + bb, 22 * (1 + 0.2 * f3), sd > 0, { eye: '#c070ff' }); } }   // 사용자: 3강 작은 눈 2개
+      break; }
     case 'tentacle': drawTentacleUnit(s, u); break;
     case 'skeleton': case 'golem': {
       if (u.splitting) break;
-      const h = u.type === 'golem' ? 96 : 72;
-      const flipM = facing * FACE[u.type] < 0;
+      const king = u.type === 'skeleton' && u.lv >= 5;   // 사용자: 5강 「뼈의 집행자」
+      const h = u.type === 'golem' ? 96 : king ? 84 : 72;
+      const flipM = (king && u.cast ? u.cast.dir : facing) * FACE[u.type] < 0;
+      if (king && !u.dead) boneKingBack(s, u);
       if (rigReady(u.type)) {   // 관절 실루엣 (D-36)
         const mk = kbOff(u), mj = u.hs > 0 ? (Math.random() * 2 - 1) * 2 : 0;
         if (u.dead) ctx.globalAlpha = alpha * (1 - Math.min(1, (u.deadT || 1) / 0.45) * 0.55);
@@ -314,15 +323,59 @@ function drawUnit(s, u, alpha) {
       else if (u.strike > 0) { const t = 0.28 - u.strike; if (t < 0.05) { ax = (G2 ? 16 : 22) * facing; ar = (G2 ? 0.18 : 0.42) * facing; asq = G2 ? 0.84 : 0.96; } else { const k = 1 - (t - 0.05) / 0.23, e = k * k; ax = (G2 ? 16 : 22) * facing * e; ar = (G2 ? 0.18 : 0.42) * facing * e; asq = 1 - (G2 ? 0.16 : 0.04) * e; } }
       const mk = kbOff(u); const mj = u.hs > 0 ? (Math.random() * 2 - 1) * 2 : 0;
       if (u.strike > 0.2 && 0.28 - u.strike < 0.08) { ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,' + (G2 ? 0.35 : 0.6) + ')'; ctx.lineWidth = G2 ? 5 : 3; ctx.beginPath(); ctx.arc(s.x + facing * 14, s.y - h * 0.55, h * 0.45, facing > 0 ? -1.2 : Math.PI + 1.2, facing > 0 ? 0.9 : Math.PI - 0.9, facing < 0); ctx.stroke(); ctx.restore(); }
-      drawSprite(u.type, s.x + ax + mk.x + mj, s.y, h, flipM, { light: lightAt(s.x, fy), squash: asq * (1 + breathe * 0.02) * (u.rise > 0 ? 1 - (u.rise / 0.5) * 0.7 : 1), rot: ar + breathe * 0.01, flash: u.hurt ? 0.6 : 0, eye: u.type === 'golem' ? '#ff9a30' : '#50ff80' });
+      drawSprite(u.type, s.x + ax + mk.x + mj, s.y, h, flipM, { light: lightAt(s.x, fy), squash: asq * (1 + breathe * 0.02) * (u.rise > 0 ? 1 - (u.rise / 0.5) * 0.7 : 1), rot: ar + breathe * 0.01, flash: u.hurt ? 0.6 : 0, eye: u.type === 'golem' ? '#ff9a30' : king ? '#c070ff' : '#50ff80' });
       break;
     }
   }
   ctx.restore();
+  if (u.type === 'skeleton' && u.lv >= 5 && !u.dead) boneKingFront(s, u);
   // 레벨 별 & 체력
   if (alpha === 1) {
     if (u.lv > 1) { ctx.fillStyle = '#ffd36b'; ctx.font = 'bold 14px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('★'.repeat(u.lv - 1), s.x, s.kind === 'wall' ? s.y - 30 : s.y - (u.type === 'golem' ? 138 : u.maxHp ? 116 : 40)); }
     if (u.maxHp && !u.dead && u.hp < u.maxHp) bar(s.x, s.y - (u.type === 'golem' ? 128 : 106), 44, u.hp / u.maxHp, '#7cff9a');
+  }
+}
+/* ---- 뼈의 집행자 연출 ---- */
+function gravLift(h) {   // 중력 손짓: 0.3초 동안 떠올라 버티다가 내리꽂힌다
+  if (h.gravAt == null) return 0; const k = (G.time - h.gravAt) / (h.gravDur || 0.5);
+  if (k >= 1 || k < 0) { if (k >= 1.5) h.gravAt = null; return 0; }
+  return 64 * smooth(Math.min(1, k / 0.55)) + Math.sin(G.time * 30) * 1.5 * (k > 0.55 ? 1 : 0);
+}
+function bkEye(s, u) { const d = u.cast ? u.cast.dir : -FLOOR_DIR[s.floor]; return { x: s.x + d * 8, y: s.y - 104, d }; }
+function boneKingBack(s, u) {
+  const p = 0.5 + 0.5 * Math.sin(G.time * 2.2 + s.x);
+  glowAt('cold', s.x - 70, s.y - 150, 140, 160, 0.35 + 0.15 * p);   // 보랏빛 기운
+  if (u.evolveT > 0) { u.evolveT -= G.realDt || 1 / 60; const k = u.evolveT / 1.2; glowAt('core', s.x - 110, s.y - 200, 220, 230, k); }
+  const c = u.cast;
+  if (c && c.kind === 'grav' && !c.done) {   // 손짓: 띄운 용사들 발밑에 고리
+    for (const h of c.hs) if (!h.dead) { ctx.save(); ctx.strokeStyle = 'rgba(190,110,255,' + (0.6 * (1 - c.t / 0.5) + 0.3) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(h.x, h.y + 2, 26, 6, 0, 0, 7); ctx.stroke(); ctx.restore(); }
+  }
+}
+function boneKingFront(s, u) {
+  const e = bkEye(s, u), c = u.cast, fl = 0.6 + 0.4 * Math.sin(G.time * 17 + s.x);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = 'rgba(176,96,255,' + (0.55 * fl) + ')'; ctx.beginPath(); ctx.ellipse(e.x, e.y - 4, 3.5, 7 + 3 * fl, 0, 0, 7); ctx.fill();   // 한쪽 눈구멍의 불꽃
+  if (c && c.kind === 'beam') {
+    const R = DATA.monsterRules.boneKing.beam;
+    if (c.t < R.charge) { const k = c.t / R.charge; glowAt('cold', e.x - 30 * k, e.y - 30 * k, 60 * k, 60 * k, 0.9); ctx.fillStyle = 'rgba(230,200,255,' + k + ')'; ctx.beginPath(); ctx.arc(e.x, e.y, 3 + 7 * k, 0, 7); ctx.fill(); }
+    else { const k = 1 - (c.t - R.charge) / R.fire, len = R.len, th = 22 * k + 2;
+      const x2 = Math.max(44, Math.min(1236, e.x + c.dir * len));
+      ctx.fillStyle = 'rgba(150,70,255,' + 0.45 * k + ')'; ctx.fillRect(Math.min(e.x, x2), e.y + 20 - th, Math.abs(x2 - e.x), th * 2);
+      ctx.fillStyle = 'rgba(240,225,255,' + 0.9 * k + ')'; ctx.fillRect(Math.min(e.x, x2), e.y + 20 - th * 0.3, Math.abs(x2 - e.x), th * 0.6); }
+  }
+  if (c && c.kind === 'grav' && !c.done) { const k = Math.min(1, c.t / 0.2); glowAt('cold', s.x + c.dir * 30 - 34, s.y - 104, 68, 68, k); }   // 휘두르는 손
+  if (c && c.kind === 'point') glowAt('cold', s.x + c.dir * 30 - 24, s.y - 90, 48, 48, 1 - c.t / 0.3);
+  ctx.restore();
+}
+function drawBonePrison(b) {   // 바닥에서 뼈가 솟아 용사를 가둔다
+  const x = b.h && !b.h.dead ? b.h.x : b.x, y = b.y, up = smooth(Math.min(1, b.t / 0.15)) * (b.t > b.dur ? Math.max(0, 1 - (b.t - b.dur) / 0.25) : 1);
+  const im = IMG.fx_bone_spike, ok2 = im && im.ok;
+  for (const [dx, hh, r] of [[-24, 70, -0.28], [-10, 92, -0.1], [10, 88, 0.12], [24, 66, 0.3]]) {
+    const H = hh * up; if (H < 2) continue;
+    ctx.save(); ctx.translate(x + dx, y + 2); ctx.rotate(r);
+    if (ok2) ctx.drawImage(im, -H * 0.2, -H, H * 0.4, H);
+    else { ctx.fillStyle = '#e8e0d0'; ctx.strokeStyle = '#1a1414'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(0, -H); ctx.lineTo(6, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    ctx.restore();
   }
 }
 function bar(x, y, w, r, col) {
@@ -392,7 +445,7 @@ function drawHeroes() {
     const pin = stopped && !h.moving;
     const gu = h.grabbedBy != null ? G.slots[h.grabbedBy] && G.slots[h.grabbedBy].unit : null, gr = gu && gu.grab && gu.grab.h === h ? gu.grab : null;
     const lift = gr ? 12 * Math.min(1, gr.t / 0.18) : 0; let pinch = gr && gr.pulse > 0 ? 0.9 : 1;
-    let bx = (pin ? h.holdX : h.x) + kb.x + jit, by = (pin ? h.holdY : h.y) + kb.y - lift;
+    let bx = (pin ? h.holdX : h.x) + kb.x + jit, by = (pin ? h.holdY : h.y) + kb.y - lift - gravLift(h);
     if (h.mad) {   // 미침: 머리를 쥐어뜯듯 떨림 → 녹아내림
       const C = DATA.cameo.doctor, m = h.mad, mk = Math.min(1, m.t / C.madT), k = m.meltStart ? Math.min(1, (m.t - C.madT) / C.meltT) : 0;
       bx = m.x + Math.sin(G.time * 47) * 3 * (1 - k); by = m.y;
@@ -439,10 +492,12 @@ function drawLord() {
   G.lordBubblePos = G.lordBubble && G.screen !== 'boon' ? { x: 1080, y: FLOOR_Y[1] + 34 } : null;   // mise-c3 #4: 3층 안   // final #14: 말풍선은 용사 위에 (drawHeroFx 뒤에 그림)
 }
 function drawShots() {
+  if (G.boneFx) for (const b of G.boneFx) drawBonePrison(b);
   for (const sh of G.shots) {
+    if (sh.delay > 0) continue;
     if (sh.kind === 'scalpel') { ctx.save(); ctx.translate(sh.x, sh.y); ctx.rotate(G.time * 30); ctx.strokeStyle = '#d8fff0'; ctx.lineWidth = 2; ctx.shadowColor = '#b0ffc8'; ctx.shadowBlur = 8; ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(7, 0); ctx.stroke(); ctx.restore(); }
     else if (sh.kind === 'arrow') { ctx.save(); ctx.translate(sh.x, sh.y); ctx.rotate(sh.ang || 0); ctx.strokeStyle = '#e6e6f0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(4, 0); ctx.stroke(); ctx.restore(); }
-    else if (sh.kind === 'beam') { const a = 1 - sh.t / sh.dur; ctx.strokeStyle = 'rgba(200,110,255,' + a + ')'; ctx.lineWidth = 5 * a + 1; ctx.shadowColor = '#b060ff'; ctx.shadowBlur = 14; ctx.beginPath(); ctx.moveTo(sh.x, sh.y); ctx.lineTo(sh.tx, sh.ty); ctx.stroke(); ctx.shadowBlur = 0; }
+    else if (sh.kind === 'beam') { const a = 1 - sh.t / sh.dur; ctx.strokeStyle = 'rgba(200,110,255,' + a + ')'; ctx.lineWidth = (sh.small ? 2.5 : 5) * a + 1; ctx.shadowColor = '#b060ff'; ctx.shadowBlur = 14; ctx.beginPath(); ctx.moveTo(sh.x, sh.y); ctx.lineTo(sh.tx, sh.ty); ctx.stroke(); ctx.shadowBlur = 0; }
     else { const t = Math.min(1, sh.t / sh.dur); const x = sh.x + (sh.tx - sh.x) * t, y = sh.y + (sh.ty - sh.y) * t; ctx.fillStyle = sh.kind === 'bolt' ? '#8fd0ff' : '#ddd'; ctx.beginPath(); ctx.arc(x, y, sh.kind === 'bolt' ? 5 : 2.5, 0, 7); ctx.fill(); }
   }
   // QA(미술): 네모 점 대신 — 밝은 색은 속도 방향으로 빛나는 불꽃 줄기, 회색·흙색은 커지며 흩어지는 연기 뭉치, 빨강은 둥근 핏방울

@@ -4,7 +4,7 @@
 const CLASS_RIM = {   // AAA-c1 #3: 직업 가장자리 빛 (정예 색이 있으면 정예 색이 먼저)
   warrior: '#b8c8ff', archer: '#9fe08a', mage: '#c894ff', cleric: '#ffe2a0', villager: '#ff9a58', torchbearer: '#ffb060',
   rogue: '#6fd4ff', shieldbearer: '#e6e6e6', sapper: '#ffb040', bard: '#f0a0ff', exorcist: '#cfe8ff', climber: '#ffd080', champion: '#ffd060' };
-const RIG_NAMES = ['warrior', 'archer', 'mage', 'cleric', 'champion', 'skeleton', 'golem', 'lord', 'lord_paint', 'doctor', 'ronin', 'villager', 'torchbearer', 'rogue', 'shieldbearer', 'sapper', 'bard'];
+const RIG_NAMES = ['warrior', 'archer', 'mage', 'cleric', 'champion', 'skeleton', 'golem', 'lord', 'lord_paint', 'doctor', 'ronin', 'villager', 'torchbearer', 'rogue', 'shieldbearer', 'sapper', 'bard', 'boneking'];
 const RIGS = {};
 const RIG_SCALE = 1.32;   // 마리오네트는 가늘어서 키를 키운다 (천장 140 안에서 최대 128)
 function loadRigs() {
@@ -312,7 +312,7 @@ function drawHeroRig(h, d, bx, by, flip, walking, opts) {
 }
 // 몬스터(해골병·골렘): 예비동작 u.wind → 타격 u.strike(0.28→0), 죽음 u.deadT, 부활 u.rise
 function drawMonsterRig(s, u, h, flip, opts) {
-  const R = rigReady(u.type); if (!R) return false;
+  const R = (u.type === 'skeleton' && u.lv >= 5 && rigReady('boneking')) || rigReady(u.type); if (!R) return false;
   const st = u.rg || (u.rg = { capeA: 0, capeV: 0 });
   let atk = null, W = u.windDur || 0.2, REC = 0.28;
   if (u.wind != null) atk = u.wind; else if (u.strike > 0) atk = W + (0.28 - u.strike);
