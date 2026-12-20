@@ -26,7 +26,7 @@ function updateCameos(dt) {
         if (tg) G.shots.push({ kind: 'scalpel', x: c.x + c.face * 20, y: fy - 55, target: tg, dmg: C.doctor.knifeDmg, t: 0, spd: 760 });
         sfx('arrow');
       }
-      if (crossed(2.0)) { G.fog = { floor: c.floor, t: C.doctor.fogT, max: C.doctor.fogT }; sfx('night_start'); }
+      if (crossed(2.0)) { G.fog = { floor: c.floor, t: C.doctor.fogT, max: C.doctor.fogT }; sfx('fog_hiss'); }
     } else {
       if (crossed(0.25)) { sfx('impact_low'); fxTrauma(0.2); burst(c.x, fy - 4, '#8a8aa0', 10, 120); }
       if (crossed(0.62)) { c.glint = 0.15; sfx('click'); }

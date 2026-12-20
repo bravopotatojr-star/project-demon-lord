@@ -231,9 +231,9 @@ function update(dt) {
   }
 
   if (G.phase === 'day' && G.screen === 'play') { G.dayClock = (G.dayClock || 0) + dt;
-    if (G.dayClock >= bellAt() - 10 && !G.bellWarn) { G.bellWarn = true; toast('🔔 10초 뒤 새벽 종 — 남은 용사들이 달려온다! 발구르기를 아껴 뒀다면 지금', 3.2); G.lordBubble = { text: '…저 종은 누가 단 거야?', t: 10 }; sfx('click'); }   // QA7: 경고 없는 종은 불공평
+    if (G.dayClock >= bellAt() - 10 && !G.bellWarn) { G.bellWarn = true; toast('🔔 10초 뒤 새벽 종 — 남은 용사들이 달려온다! 발구르기를 아껴 뒀다면 지금', 3.2); G.lordBubble = { text: '…저 종은 누가 단 거야?', t: 10 }; sfx('bell_warn'); }   // QA7: 경고 없는 종은 불공평
     crisisSpeed();
-    if (G.dayClock >= bellAt() && !G.bellRung) { G.bellRung = true; toast('🔔 새벽 종 — 남은 용사들이 왕좌로 달린다!', 2.6); sfx('cage_slam'); fxTrauma(0.45); fxGlobal(3); }   /* TRANS: 종이 몸으로 느껴지게 */   // QA6: 2~3주차 샌 용사 0명 → 늘어진 낮을 끝내는 압박
+    if (G.dayClock >= bellAt() && !G.bellRung) { G.bellRung = true; toast('🔔 새벽 종 — 남은 용사들이 왕좌로 달린다!', 2.6); sfx('bell_toll'); fxTrauma(0.45); fxGlobal(3); }   /* TRANS: 종이 몸으로 느껴지게 */   // QA6: 2~3주차 샌 용사 0명 → 늘어진 낮을 끝내는 압박
   }
   updateCameos(dt);
   updateHeroes(dt);

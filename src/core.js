@@ -79,13 +79,13 @@ loadImg('fx_moon_veil_b', 'assets/fx/ghost_wraith_b.png'); loadImg('fx_moon_veil
 const FACE = { skeleton: 1, golem: 1 };
 
 const SFX_NAMES = ['tentacle_slither', 'flesh_rip', 'blood_splat', 'organ_sting', 'reel_flicker', 'hit_heavy', 'hit_bone', 'impact_low', 'kill_sting', 'place', 'coin', 'upgrade', 'click', 'sell', 'spike', 'fire', 'arrow', 'zap', 'hit',
-  'hero_die', 'mon_die', 'lord_hurt', 'hit_metal', 'hit_stone', 'kill_crack', 'stomp_boom', 'boss_enter', 'boss_fall', 'cage_slam', 'day_start', 'night_start', 'victory', 'defeat', 'opening_organ', 'lord_laugh', 'possess_enter', 'possess_mad_1', 'possess_mad_2', 'possess_mad_3', 'possess_end'];
+  'hero_die', 'mon_die', 'lord_hurt', 'hit_metal', 'hit_stone', 'kill_crack', 'stomp_boom', 'boss_enter', 'boss_fall', 'cage_slam', 'day_start', 'night_start', 'victory', 'defeat', 'opening_organ', 'lord_laugh', 'bell_warn', 'bell_toll', 'fog_hiss', 'possess_enter', 'possess_mad_1', 'possess_mad_2', 'possess_mad_3', 'possess_end'];
 const SFX_VAR = ['hit_bone', 'hit_metal', 'hit_stone'];   // QA: 변주 파일이 있는 것만 (404 78번 없애기)
 const SFX = {}; const lastPlay = {}; const live = {};
 const SHORT = { spike: 500, hit: 500, arrow: 500 };
 SFX_NAMES.forEach(n => { const a = new Audio(); a.preload = 'auto'; a.src = 'assets/sfx/' + n + '.mp3'; a.onerror = () => { a.bad = true; }; SFX[n] = a; });
 // R2 사운드 보고: fire는 평균 -18dB로 재처리됨, click 새로 만듦. night_start는 여전히 큼
-const VOL = { fire: 0.45, night_start: 0.45, hit: 0.5, arrow: 0.45, spike: 0.6, zap: 0.45, click: 0.35, coin: 0.5, sell: 0.6, lord_hurt: 0.8, victory: 0.8, defeat: 0.8 };
+const VOL = { opening_organ: 0.5, lord_laugh: 0.8, possess_enter: 0.63, possess_end: 0.63, possess_mad_1: 0.45, possess_mad_2: 0.45, possess_mad_3: 0.45 };   // FABLE r1 소리: 음량을 파일에 구웠다 (층별 LUFS) — 남은 건 따로 안 구운 파일뿐
 let muted = false;
 // 효과음 (V2R1 손맛 감독 1순위): WebAudio 버스 → 압축기. 변형 _1~_3 무작위, 음높이 ±6%, 화면 x로 좌우 배치, 짧은 소리는 15ms 페이드
 const AUD = { ac: null, bus: null, buf: {}, vars: {}, floors: [] };
@@ -104,7 +104,7 @@ function audInit() {
   if (AUD.ac) return AUD.ac; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
   const ac = AUD.ac = new AC(), comp = ac.createDynamicsCompressor();
   comp.threshold.value = -18; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18;
-  AUD.bus = ac.createGain(); AUD.bus.gain.value = 0.9; AUD.bus.connect(comp); comp.connect(ac.destination);
+  AUD.bus = ac.createGain(); AUD.bus.gain.value = 1.2; AUD.bus.connect(comp); { const lim = ac.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.05; comp.connect(lim); lim.connect(ac.destination); }   // 끝에 리미터
   try { AUD.floors = FLOOR_ACOUSTIC.map(A => { const inp = ac.createGain(), lp = ac.createBiquadFilter(), dry = ac.createGain(), cv = ac.createConvolver(), wet = ac.createGain();
     lp.type = 'lowpass'; lp.frequency.value = A.lp; dry.gain.value = A.g; cv.buffer = makeIR(ac, A.rev); wet.gain.value = A.wet;
     inp.connect(lp); lp.connect(dry); dry.connect(AUD.bus); lp.connect(cv); cv.connect(wet); wet.connect(AUD.bus); return inp; }); } catch (e) { AUD.floors = []; }
@@ -113,7 +113,7 @@ function audInit() {
   return ac;
 }
 if (typeof window !== 'undefined' && window.addEventListener) ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(e => window.addEventListener(e, () => { const ac = audInit(); if (ac && ac.state !== 'running') ac.resume(); }));
-const SFX_HI = { possess_enter: 1, possess_end: 1, opening_organ: 1, lord_laugh: 1, boss_enter: 1, boss_fall: 1, stomp_boom: 1, lord_hurt: 1, cage_slam: 1, day_start: 1, night_start: 1, victory: 1, defeat: 1, click: 1, place: 1, upgrade: 1, sell: 1 };
+const SFX_HI = { bell_warn: 1, bell_toll: 1, possess_enter: 1, possess_end: 1, opening_organ: 1, lord_laugh: 1, boss_enter: 1, boss_fall: 1, stomp_boom: 1, lord_hurt: 1, cage_slam: 1, day_start: 1, night_start: 1, victory: 1, defeat: 1, click: 1, place: 1, upgrade: 1, sell: 1 };
 const SFX_WIN = [];
 function sfx(n, o) {
   if (muted || VOL[n] === 0) return;
@@ -133,7 +133,7 @@ function sfx(n, o) {
       live[n] = (live[n] || []).filter(e => e.end > now); if (live[n].length >= 3) return; lastPlay[n] = now;
       const src = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime;
       src.buffer = bf; src.playbackRate.value = 1 + (Math.random() * 2 - 1) * 0.06;
-      const v = VOL[n] ?? 0.7, len = SHORT[n] ? SHORT[n] / 1000 : bf.duration;
+      const v = VOL[n] ?? 1, len = SHORT[n] ? SHORT[n] / 1000 : bf.duration;
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.015);
       if (SHORT[n]) { g.gain.setValueAtTime(v, t + len - 0.03); g.gain.linearRampToValueAtTime(0, t + len); }
       let node = src; src.connect(g); node = g;
@@ -148,7 +148,7 @@ function sfx(n, o) {
   const a = SFX[n]; if (!a || a.bad) return;
   lastPlay[n] = now;
   live[n] = (live[n] || []).filter(c => c.ended === false && !c.paused);
-  try { const c = a.cloneNode(); c.volume = VOL[n] ?? 0.7; c.play().catch(() => {}); if (SHORT[n]) setTimeout(() => { try { c.pause(); } catch (e) {} }, SHORT[n]); } catch (e) {}
+  try { const c = a.cloneNode(); c.volume = VOL[n] ?? 1; c.play().catch(() => {}); if (SHORT[n]) setTimeout(() => { try { c.pause(); } catch (e) {} }, SHORT[n]); } catch (e) {}
 }
 
 // ---------- 던전 배치 ----------

@@ -153,7 +153,8 @@ function musStart(name) {
   const b = MUS.buf[name]; if (!b) return null;
   const src = MUS.ac.createBufferSource(), g = MUS.ac.createGain();
   src.buffer = b; src.loop = !!MUSIC_LOOP[name];
-  if (src.loop) { src.loopStart = Math.min(0.05, b.duration * 0.01); src.loopEnd = b.duration; }   // mp3 앞의 빈 틈을 건너뛴다
+  const LOOP_LEN = { night: 60.687, night2: 56.96, day: 61.596, day2: 59.1149375, day3: 57.56, boss: 66.293 };   // FABLE r1 소리: 다시 구운 곡은 고리 길이를 고정 (디코더 앞 지연에도 이음매 유지)
+  if (src.loop) { src.loopStart = Math.min(0.05, b.duration * 0.01); src.loopEnd = LOOP_LEN[name] ? Math.min(b.duration, src.loopStart + LOOP_LEN[name]) : b.duration; }   // mp3 앞의 빈 틈을 건너뛴다
   g.gain.value = 0; src.connect(g); g.connect(MUS.master); src.start(0, src.loop ? src.loopStart : 0);
   const n = { src, g, name }; src.onended = () => { if (MUS.nodes[name] === n) delete MUS.nodes[name]; };
   return n;
