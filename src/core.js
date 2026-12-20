@@ -72,7 +72,7 @@ BGS.forEach(k => loadImg(k, 'assets/bg/' + k + (k.startsWith('sky_') ? '.jpg' : 
 UIS.forEach(k => loadImg('ui_' + k, 'assets/ui/' + k + '.png'));
 ['end_defeat', 'end_week', 'cross_door'].forEach(k => loadImg('ui_' + k, 'assets/ui/' + k + '.jpg'));
 loadImg('fx_bone_spike', 'assets/fx/bone_spike.png');
-loadImg('fx_moon_veil_b', 'assets/fx/moon_aurora_b.png'); loadImg('fx_moon_veil_c', 'assets/fx/moon_aurora_c.png');   /* 검수: 진짜 오로라 구조로 새로 그림 */ loadImg('fx_moon_flow', 'assets/fx/moon_flow_streak.png');   // 오로라 달빛
+loadImg('fx_moon_veil_b', 'assets/fx/ghost_wraith_b.png'); loadImg('fx_moon_veil_c', 'assets/fx/ghost_wraith_c.png');   /* FABLE r1 미술: 유령으로 읽히게 — 두건 쓴 해골 유령 */ loadImg('fx_moon_flow', 'assets/fx/moon_flow_streak.png');   // 오로라 달빛
 ['warm', 'core', 'cold', 'dark'].forEach(k => loadImg('glow_' + k, 'assets/fx/glow_' + k + '.png'));   // mise-c3: 미리 그린 빛 (프레임마다 그라디언트 대신)
 ['torch', 'holy', 'iron', 'blood'].forEach(k => loadImg('affix_' + k, 'assets/ui/affix_' + k + '@2x.png'));   // mise-c2 #1   // mise-c1: 끝 화면 그림
 // 스프라이트가 바라보는 방향(1 = 오른쪽). 다르면 여기서 고친다.

@@ -93,7 +93,7 @@ cv.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse') return;
   touchMode(true); e.preventDefault(); TOUCH.lastT = performance.now();
   const p = toCanvas(e);
-  TOUCH.down = { x: p.x, y: p.y, moved: false, long: false, shop: G.screen === 'play' && G.phase === 'night' ? shopIndexAt(p.x, p.y) : -1 };
+  TOUCH.down = { x: p.x, y: p.y, moved: false, long: false, shop: G.screen === 'play' && G.phase === 'night' ? (() => { const U = uiXY(p.x, p.y); return shopIndexAt(U.x, U.y); })() : -1 };   // FABLE r1 게임감독: 폰 채우기 모드에선 HUD 좌표로 바꿔서 판정 (1번을 누르면 2번이 잡히던 문제)
   clearTimeout(TOUCH.lpT);
   TOUCH.lpT = setTimeout(() => { const d = TOUCH.down; if (d && !d.moved) { d.long = true; touchInfo(d.x, d.y); } }, 450);
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}

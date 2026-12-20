@@ -27,10 +27,15 @@
   body{display:flex;align-items:center;justify-content:center;height:100vh;height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}
   canvas{display:block;image-rendering:auto;background:#05050a;cursor:pointer;touch-action:none}
   #sab{position:fixed;left:0;bottom:0;width:0;height:env(safe-area-inset-bottom,0px);pointer-events:none}
+  #rot{display:none;position:fixed;inset:0;z-index:50;background:#06030c;color:#ffe2a0;font-family:sans-serif;text-align:center;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+  #rot b{font-size:22px} #rot span{font-size:15px;color:#d8cfe8} #rot i{font-style:normal;font-size:54px;display:inline-block;animation:rr 2.2s ease-in-out infinite}
+  @keyframes rr{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+  @media (orientation:portrait) and (pointer:coarse){#rot{display:flex}}
 </style>
 </head>
 <body>
 <div id="sab"></div>
+<div id="rot"><i>📱</i><b id="rotT">가로로 돌려 주세요</b><span id="rotS">던전은 옆으로 넓어요 · Rotate to landscape</span></div>
 <canvas id="game" width="1280" height="720"></canvas>
 <script>/* D-238 ① (D-242 fix: pointerup, because a touch pointerdown is not a user activation and fullscreen was refused): Android — fullscreen + landscape on the very first tap (the Tap to Start tap). Registered before the intro's input blocker. Not inside an iframe or an installed app. */
 (function(){ try{ if(!/Android/i.test(navigator.userAgent||'')||window.top!==window) return; var sa=function(){ try{ return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches; }catch(e){ return false; } };

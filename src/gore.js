@@ -167,7 +167,7 @@ function updateGore(dt) {
     if (before < 0.45 && b.t >= 0.45) sfx('flesh_rip');
     if (before < 0.95 && b.t >= 0.95) {
       const R = DATA.monsterRules.splitBlade, m = [1, 1.5, 2.0, 2.4, 2.8][b.lv - 1] || 2.8;
-      for (const h of G.heroes) if (!h.dead && h.floor === s.floor) {
+      for (const h of G.heroes) if (!h.dead && h.floor === s.floor && !h.possessed) {
         const ahead = (h.x - s.x) * b.facing;
         if (ahead >= -10 && ahead <= R.reach) damageHero(h, R.dmg * m * (DATA.heroes[h.type].boss ? R.bossMul : 1), null, { kind: 'slice', cutAng: -0.35 * b.facing, hs: 6, kx: R.kx * b.facing, kf: 6, tr: 0.35 });
       }

@@ -10,6 +10,7 @@ function setLang(l) {
   I18N.one = Object.keys(I18N.dict).filter(k => k.trim().length === 1 && /[\uac00-\ud7a3]/.test(k)); I18N.keys = Object.keys(I18N.dict).filter(k => k.trim().length >= 2)   /* i18n-c1 #2: 한 글자 열쇠(벽·밤)가 「새벽」을 깨뜨리던 것 */.sort((a, b) => b.length - a.length);
   try { localStorage.setItem('pdl_lang', l); } catch (e) {}
   try { document.documentElement.lang = l; } catch (e) {}
+  try { const rt = document.getElementById('rotT'); if (rt) rt.textContent = l === 'ko' ? '가로로 돌려 주세요' : (I18N.dict['가로로 돌려 주세요'] || 'Rotate to landscape'); } catch (e) {}   // 세로 화면 전체 안내판 (DOM)
 }
 function tr(s) {
   if (I18N.lang === 'ko' || typeof s !== 'string' || !/[\uac00-\ud7a3]/.test(s)) return s;

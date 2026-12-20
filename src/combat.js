@@ -18,6 +18,7 @@ function crisisSpeed() {   // 사용자: 4배속에서 갑자기 죽는다 — �
 }
 function startDay() {
   if (G.phase !== 'night' || G.screen !== 'play') return;
+  G.slots.forEach(sl => { if (sl.unit) sl.unit.dayKills = 0; }); G.killMarks = [];   // 칸별 「오늘 처치」 새로 센다
   G.leaks = {}; G.orgN = 0; G.dayClock = 0; G.bellRung = false; G.bellWarn = false; G.bossAloneCh = false; G.bellDmg = 0; G.harvestN = 0; G.dayStartT = G.time; G.hurry = false; G.dreadT = null; G.gutter = null; G.hush = G.day >= DATA.days ? 3 : null; G.phase = 'day'; G.phaseT = 0; G.dawnAmb = typeof AMB === 'function' ? AMB() : 0; G.endHold = null; if (G.crisisBack) { G.speed = G.crisisBack; G.crisisBack = null; } G.later = []; G.stompReady = (G.stompCh || 0) > 0; G.stompArmed = false; G.paused = false;
   const wk = G.week || 1, P = dayPlan(G.day, wk), wd = P.wd, ws = P.ws;
   G.spawnList = P.list.slice(); for (let i = 0; i < (G.extraHeroes || 0); i++) G.spawnList.push(G.spawnList[i % G.spawnList.length]); G.extraHeroes = 0;
@@ -58,7 +59,7 @@ function startNight() {
   G.lordBubbleIn = 3;
 }
 function spawnHero(type) {
-  const d = DATA.heroes[type]; const m = DATA.hpMult(G.day) * ((G.week || 1) === 1 && G.day >= 2 && G.day <= 6 ? (G.day <= 3 ? 1.08 : 1.1) : 1);   /* final2v #2: 1~3일도 조금 */   /* final2 #2: 1주 4~6일 조금 단단하게 */
+  const d = DATA.heroes[type]; const m = DATA.hpMult(G.day) * ((G.week || 1) === 1 && G.day >= 2 && G.day <= 6 ? (G.day <= 3 ? 1.08 : 1.1) * (G.day >= 3 && G.day <= 5 ? 1.1 : 1) : 1);   /* FABLE r1 감독: 1주 3~5일 ×1.10 (배울 구간) */   /* final2v #2: 1~3일도 조금 */   /* final2 #2: 1주 4~6일 조금 단단하게 */
   const hp = Math.round((d.boss ? d.hp : d.hp * m * 1.03) * (G.hm ? G.hm.hp : 1) * (G.fearT === G.day && !d.boss ? 0.85 : 1));
   const h = { type, s: 0, hp, maxHp: hp, slowT: 0, slow: 0, atkCd: 0.5, healCd: 1, moving: true, dir: 1, bob: Math.random() * 6, sv: d.boss ? 1 : 0.93 + Math.random() * 0.14, vs: d.boss ? 1 : 0.94 + Math.random() * 0.12, dead: false, bubble: null, hurt: 0 };
   if (Math.random() < (d.boss ? 1 : 0.45)) h.bubble = { text: pick(DATA.lines[type]), t: 2.5 };
@@ -89,7 +90,12 @@ function touchUI() {   // final2 #4: 폰 채우기 모드면 누르는 판을 �
 function canHurry() { return G.screen === 'play' && G.phase === 'day' && !G.hurry && G.spawnList.length >= 1 && !G.bellWarn && G.time - (G.dayStartT || 0) > 2; }
 function hurryWave() { if (!canHurry()) return false; G.hurry = true; G.hurryGold = 0; G.spawnT = Math.min(G.spawnT, 0.2); toast('⏩ 몰아오기! 남은 ' + G.spawnList.length + '명이 한꺼번에 — 처치 골드 +15%', 2.4); sfx('organ_sting'); fxTrauma(0.2); G.lordBubble = { text: '전부 와라. 한 번에 끝내주마.', t: 2.4 }; return true; }
 function bellAt() { return 55 + 5 * Math.min(G.day || 1, 7) + (G.bellLate === G.week ? 15 : 0); }   // FUN-c1 #3: 날마다 새벽 종 (1일 60초 … 7일 90초)
-function heroesOnFloor(f) { return G.heroes.filter(h => !h.dead && h.floor === f); }
+let CUR_SLOT = null;
+function slotKill(s, h) {   // 칸별 처치 기록 + 그 칸 위 해골 표식 +1
+  if (!s || !s.unit) return; const u = s.unit; u.kills = (u.kills || 0) + 1; u.dayKills = (u.dayKills || 0) + 1;
+  (G.killMarks || (G.killMarks = [])).push({ x: s.x, y: s.y - (s.kind === 'wall' ? 34 : 82), t: 0 });
+}
+function heroesOnFloor(f) { return G.heroes.filter(h => !h.dead && h.floor === f && !h.possessed); }   // FABLE r1 공포: 빙의된 용사는 9초 동안 우리 편 — 함정·몬스터가 노리지 않는다
 function allSlots() { return G.risen && G.risen.length ? G.slots.concat(G.risen) : G.slots; }
 function monstersOnFloor(f) { return allSlots().filter(s => s.floor === f && s.unit && s.unit.maxHp && !s.unit.dead && !(s.unit.rise > 0)); }
 
@@ -128,7 +134,7 @@ function resistOf(h, src) { const r = DATA.heroes[h.type].resist; return r && r[
 function damageHero(h, dmg, src, fx) {
   if (DATA.heroes[h.type].boss && !G.spawnList.length && !G.heroes.some(o => o !== h && !o.dead)) { dmg *= 1.5; if (!G.bossAloneCh) { G.bossAloneCh = true; G.stompCh = (G.stompCh || 0) + 1;   /* fun-c2v: 가득 차 있어도 버리지 않는다 */ G.stompReady = true; floatText(h.x, h.y - 140, '홀로 남은 용사 — 발구르기 +1', '#ffb0a0'); } }   // fun-c2 #5: 보스 혼자 60초 → 빨리
   if (src === 'fire' && typeof affixOn === 'function' && affixOn('torch') && G.heroes.some(t => t.type === 'torchbearer' && !t.dead && t.floor === h.floor && Math.abs(t.x - h.x) < 90)) dmg *= 0.5;   // AAA-c2 #7 횃불 행렬
-  if (h.dead) return; SFX_POS = { x: h.x, f: h.floor }; h.hitAt = G.time;
+  if (h.dead) return; if (h.possessed && src !== 'ghost' && src !== 'ally') return; SFX_POS = { x: h.x, f: h.floor }; h.hitAt = G.time;
   if (G.up && G.up.captor && G.prisoners && G.prisoners.length && /^(spike|fire|crossbow|eye)$/.test(src)) dmg *= 1 + 0.08 * G.prisoners.length;
   if (G.up && G.up.spikeStun && src === 'spike' && !DATA.heroes[h.type].boss) h.stunT = Math.max(h.stunT || 0, 0.5);
   const isBoss = DATA.heroes[h.type].boss;
@@ -157,12 +163,14 @@ function damageHero(h, dmg, src, fx) {
     }
     const away = fx && fx.kx ? Math.sign(fx.kx) : -h.dir;
     const corpse = { type: h.type, x: h.x, y: h.y, dir: h.dir, h: d.h, t: 0, floor: h.floor, vs: h.vs };
-    fxHit(corpse, 8, away * 20, 0, 10); corpse.holdX = h.x; corpse.holdY = h.y;
+    const byMon = !!(fx && fx.attacker), tier = h.elite ? 2 : byMon ? 1 : 0;   // FABLE r1 손맛: 처치 3단 (함정 / 몬스터 / 정예)
+    if (src !== 'ghost' && src !== 'ally' && CUR_SLOT) slotKill(CUR_SLOT, h);
+    fxHit(corpse, [6, 8, 12][tier], away * [16, 24, 36][tier], 0, 10); corpse.holdX = h.x; corpse.holdY = h.y;
     if (!goreOnKill(h, fx, d)) G.corpses.push(corpse);
     if (fx && fx.attacker) fxHit(fx.attacker, 8);
     if (d.boss) G.bossFallAt = performance.now(); else { sfx('kill_sting'); sfx('kill_crack', { x: h.x }); } setTimeout(() => sfx('coin'), 100);
     if (!G.firstKillSaid) { G.firstKillSaid = true; playVoice('nar_firstkill'); }
-    if (d.boss) { fxGlobal(18); G.slowF = 30; fxTrauma(0.8, true); G.whiteF = 3; G.bossKillAt = { x: h.x, y: h.y - 50 }; fxZoom(1.15, h.x, h.y - 50, 1.1); sfx('boss_fall'); } else fxTrauma(0.25);
+    if (d.boss) { fxGlobal(18); G.slowF = 30; fxTrauma(0.8, true); G.whiteF = 3; G.bossKillAt = { x: h.x, y: h.y - 50 }; fxZoom(1.15, h.x, h.y - 50, 1.1); sfx('boss_fall'); } else { const tier2 = h.elite ? 2 : fx && fx.attacker ? 1 : 0; fxTrauma([0.15, 0.25, 0.35][tier2]); if (tier2 === 2) fxGlobal(3); }
     G.gold += d.reward * (h.elite ? 3 : 1); G.kills++; onKill(h); addScore(d.boss ? 300 : h.elite ? 40 : 10);
     sfx('hero_die'); burst(h.x, h.y - 30, '#ffe9a8', 16, 150);
     if (Math.random() < 0.3) playVoice('die_' + (1 + Math.floor(Math.random() * 3)));
@@ -233,7 +241,7 @@ function update(dt) {
   updateMadness(dt);
   // 함정·터렛·몬스터 (+ 닥터가 일으킨 해골병)
   for (const s of allSlots()) {
-    const u = s.unit; if (!u) continue; SFX_POS = { x: s.x, f: s.floor };
+    const u = s.unit; if (!u) continue; SFX_POS = { x: s.x, f: s.floor }; CUR_SLOT = s;   // FABLE r1 손맛: 누가 죽였는지 칸마다 센다
     if (u.disarmT > 0) { u.disarmT -= dt; if (u.disarmT <= 0) floatText(s.x, s.y - 60, '다시 작동', '#c8b0ff'); continue; }   // 공병이 해체한 함정
     const st = DATA.stat(u.type, u.lv);
     u.cd -= dt; if (u.hurt) u.hurt = Math.max(0, u.hurt - dt);
@@ -259,8 +267,8 @@ function update(dt) {
         for (const h of hs) if (Math.abs(h.x - s.x) < st.range && (!best || (h.type === 'bard') > (best.type === 'bard') || ((h.type === 'bard') === (best.type === 'bard') && h.s > best.s))) best = h;   // fun-c2 #4: 음유시인을 먼저 쏜다
         if (best) {
           u.cd = st.cd; u.aim = best.x > s.x ? 1 : -1; if (u.type === 'crossbow') u.recoil = 0.16; else u.flare = 0.22;
-          if (u.type === 'crossbow' && st.twin) { const ang = best.x > s.x ? 0.3 : Math.PI - 0.3; G.shots.push({ kind: 'arrow', x: s.x, y: s.y - 2, target: best, dmg: st.dmg * 0.6, t: 0, spd: 900, ang }, { kind: 'arrow', x: s.x, y: s.y + 26, target: best, dmg: st.dmg * 0.6, t: 0, spd: 900, ang, delay: 0.13, twin2: u }); sfx('arrow'); }
-          else if (u.type === 'crossbow') { G.shots.push({ kind: 'arrow', x: s.x, y: s.y, target: best, dmg: st.dmg, t: 0, spd: 900, ang: best.x > s.x ? 0.3 : Math.PI - 0.3 }); sfx('arrow'); }
+          if (u.type === 'crossbow' && st.twin) { const ang = best.x > s.x ? 0.3 : Math.PI - 0.3; G.shots.push({ kind: 'arrow', slot: s, x: s.x, y: s.y - 2, target: best, dmg: st.dmg * 0.6, t: 0, spd: 900, ang }, { kind: 'arrow', slot: s, x: s.x, y: s.y + 26, target: best, dmg: st.dmg * 0.6, t: 0, spd: 900, ang, delay: 0.13, twin2: u }); sfx('arrow'); }
+          else if (u.type === 'crossbow') { G.shots.push({ kind: 'arrow', slot: s, x: s.x, y: s.y, target: best, dmg: st.dmg, t: 0, spd: 900, ang: best.x > s.x ? 0.3 : Math.PI - 0.3 }); sfx('arrow'); }
           else { G.shots.push({ kind: 'beam', x: s.x, y: s.y, tx: best.x, ty: best.y - 40, t: 0, dur: 0.22 }); damageHero(best, st.dmg, 'eye', { kind: 'eye' }); if (!DATA.heroes[best.type].noSlow) { best.slowT = st.slowT; best.slow = st.slow; } sfx('zap');
             if (st.twin) { const o = hs.find(h => h !== best && !h.dead && Math.abs(h.x - s.x) < st.range) || best; u.flare2 = 0.22;   // 3강: 작은 눈 2개가 다른 용사를 노린다
               for (const sd of [-1, 1]) G.shots.push({ kind: 'beam', small: true, x: s.x + sd * 26, y: s.y - 16, tx: o.x, ty: o.y - 40, t: 0, dur: 0.18 });
@@ -292,8 +300,8 @@ function update(dt) {
   }
 
   // 투사체
-  SFX_POS = null;
-  for (const sh of G.shots) {
+  SFX_POS = null; CUR_SLOT = null;
+  for (const sh of G.shots) { CUR_SLOT = sh.slot || null;
     if (sh.delay > 0) { sh.delay -= dt; if (sh.delay <= 0 && sh.twin2) sh.twin2.recoil2 = 0.16; continue; }   // 석궁 2번째 화살
     sh.t += dt;
     if (sh.kind === 'arrow' || sh.kind === 'scalpel') {
@@ -305,7 +313,7 @@ function update(dt) {
       else { const v = sh.spd * dt; sh.x += dx / dist * v; sh.y += dy / dist * v; sh.ang = Math.atan2(dy, dx); }
     } else if (sh.t >= sh.dur) sh.done = true;
   }
-  G.shots = G.shots.filter(s => !s.done);
+  CUR_SLOT = null; G.shots = G.shots.filter(s => !s.done);
   G.heroes = G.heroes.filter(h => !h.dead);
 
   // 승패
@@ -379,6 +387,8 @@ function dayPlan(day, wk) {
   const ws = G.seed + (wk - 1) * 7919 + (wk > 1 ? day * 131 : 0);
   const list = DATA.wave(wd, ws, wk, day).filter(t => t !== 'champion');
   const base = list.length; for (let i = 0; i < (wk - 1) * 4; i++) list.push(list[i % base]);
+  if (wk === 1 && day >= DATA.days) { const cut = Math.floor(list.length * 0.15); list.splice(list.length - cut, cut); }   // FABLE r1 감독: 1주 7일(보스 날) 인원 −15% — 한 번에 무너지지 않게
+  if (wk === 2 && day <= 3) { const add = Math.ceil(base * 0.25); for (let i = 0; i < add; i++) list.push(list[i % base]); }   // 2주 1~3일 +25% — 1주 끝보다 쉬워지지 않게
   affixSub(list);   // final #15: 예보에도 주 효과 대체가 보이게 (startDay와 같은 목록)
   return { wd, ws, list, theme: DATA.waveTheme(wd, ws, wk, day) };
 }
