@@ -18,7 +18,7 @@ function crisisSpeed() {   // 사용자: 4배속에서 갑자기 죽는다 — �
 }
 function startDay() {
   if (G.phase !== 'night' || G.screen !== 'play') return;
-  G.leaks = {}; G.orgN = 0; G.dayClock = 0; G.bellRung = false; G.bellWarn = false; G.bossAloneCh = false; G.bellDmg = 0; G.harvestN = 0; G.dayStartT = G.time; G.hurry = false; G.dreadT = null; G.gutter = null; G.hush = G.day >= DATA.days ? 3 : null; G.phase = 'day'; G.phaseT = 0; G.endHold = null; if (G.crisisBack) { G.speed = G.crisisBack; G.crisisBack = null; } G.later = []; G.stompReady = (G.stompCh || 0) > 0; G.stompArmed = false; G.paused = false;
+  G.leaks = {}; G.orgN = 0; G.dayClock = 0; G.bellRung = false; G.bellWarn = false; G.bossAloneCh = false; G.bellDmg = 0; G.harvestN = 0; G.dayStartT = G.time; G.hurry = false; G.dreadT = null; G.gutter = null; G.hush = G.day >= DATA.days ? 3 : null; G.phase = 'day'; G.phaseT = 0; G.dawnAmb = typeof AMB === 'function' ? AMB() : 0; G.endHold = null; if (G.crisisBack) { G.speed = G.crisisBack; G.crisisBack = null; } G.later = []; G.stompReady = (G.stompCh || 0) > 0; G.stompArmed = false; G.paused = false;
   const wk = G.week || 1, P = dayPlan(G.day, wk), wd = P.wd, ws = P.ws;
   G.spawnList = P.list.slice(); for (let i = 0; i < (G.extraHeroes || 0); i++) G.spawnList.push(G.spawnList[i % G.spawnList.length]); G.extraHeroes = 0;
   if (false) { const L = G.spawnList; if (affixOn('torch') && DATA.heroReady('torchbearer')) for (let i = 3; i < L.length; i += 4) if (!DATA.heroes[L[i]].boss) L[i] = 'torchbearer'; if (affixOn('iron') && DATA.heroReady('shieldbearer')) for (let i = 4; i < L.length; i += 5) if (!DATA.heroes[L[i]].boss) L[i] = 'shieldbearer'; }   // AAA-c2 #7
@@ -43,6 +43,7 @@ function startNight() {
   const interest = Math.min((G.week || 1) >= 2 ? 10 : 15, Math.floor(G.gold * 0.1));   /* final2 #5: 2주부터 골드가 너무 쌓임 */   // FUN-c1 #2: 이자 상한 30 → 15 (매일 400~650G 남던 것)
   G.gold += inc + interest;   /* AAA-c2 #3: 이자·완벽·수입은 토스트 한 줄 */
   G.startLock = 1.0;   /* fun-c2 #2: 낮 끝에 누른 발구르기가 「해 뜨게 하기」를 눌러 밤이 사라지던 것 */
+  G.nightAmb0 = typeof AMB === 'function' ? AMB() : 0; G.moonShadow = G.day >= 2 && Math.random() < 0.35 ? { wait: 12 + Math.random() * 30, at: null } : null;   // 공포 연출: 그림자가 달을 가로지른다 (밤당 최대 1번)
   G.nightT = 0; G.eyesNightAt = G.day >= 4 ? 8 + Math.random() * 6 : null;
   buildCreep();
   if (DATA.horror.on && [3, 5, 7].includes(G.day)) G.glimpseT = -4.5;   /* QA4: 흑백·토스트와 겹치지 않게 늦게 */
