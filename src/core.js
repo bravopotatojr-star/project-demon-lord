@@ -122,6 +122,7 @@ function sfx(n, o) {
   while (SFX_WIN.length && now - SFX_WIN[0] > 100) SFX_WIN.shift();   // QA3: 100ms에 4개까지 (x4에서 19개 겹치던 것), 중요한 소리는 늘 통과
   if (!SFX_HI[n] && SFX_WIN.length >= 4) return;
   if (n === 'organ_sting' && typeof G !== 'undefined' && G.phase === 'day') { if ((G.orgN || 0) >= 2) return; G.orgN = (G.orgN || 0) + 1; }   // QA5: 하루 5~10번 → 2번
+  if (n === 'organ_sting') n = 'impact_low';   /* 사용자: 오르간 소리는 시작할 때(타이틀)만 */
   if (/^(kill_sting|kill_crack|blood_splat|mon_die)$/.test(n) && typeof G !== 'undefined' && G.bossFallAt && now - G.bossFallAt < 500) return;   // 보스 쓰러짐은 혼자 울린다
   if (n === 'boss_fall' && typeof G !== 'undefined') G.bossFallAt = now;
   SFX_WIN.push(now);

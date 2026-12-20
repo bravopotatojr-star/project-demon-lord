@@ -37,7 +37,7 @@
   var once=function(){ removeEventListener('pointerup',once,true); if(sa()) return; try{ var d=document.documentElement, rq=d.requestFullscreen||d.webkitRequestFullscreen; if(!rq||document.fullscreenElement) return; var q=rq.call(d,{navigationUI:'hide'}); var lock=function(){ try{ var o=screen.orientation; if(o&&o.lock){ var r=o.lock('landscape'); if(r&&r.catch) r.catch(function(){}); } }catch(e){} }; if(q&&q.then) q.then(lock).catch(function(){}); else lock(); }catch(e){} };
   addEventListener('pointerup',once,true); }catch(e){} })();</script>
 <script src="intro/gamjas-intro.js"></script><!-- Gamjas studio intro, same as the other Gamjas games (input blocker registers first) -->
-<script>GamjasIntro.gate({base:'intro/'});</script>
+<script>GamjasIntro.gate({base:'intro/'}).then(function () { try { var ac = audInit(); if (ac && ac.state !== 'running') ac.resume(); } catch (e) {} });   /* 감자스 인트로가 입력을 막아 효과음 오디오가 안 깨어나던 것 → 인트로가 끝나면 깨운다 (오프닝 오르간) */</script>
 <script src="src/data.js"></script>
 <script src="src/core.js"></script>
 <script src="src/i18n_data.js"></script>

@@ -63,7 +63,7 @@ function playVoice(key, opt = {}) {
   VO.key = key; VO.pri = pri;
   if (key.startsWith('nar')) VO.card = { ko: v[0], en: v[1], t: 0, dur: dur + 0.6, a: VO.cur };
   else if (v[0] && !/^(hero|die|champ|lord)_/.test(key)) VO.sub = { ko: v[0], en: v[1], t: 0, dur: dur + 0.4, who: key.split('_')[0], a: VO.cur };   // QA3: 용사 대사는 말풍선만 (자막이 3층 골렘을 가렸다)
-  if (key.startsWith('lord') && G.time - (VO.orgT || -99) > 25) { VO.orgT = G.time; sfx('organ_sting'); }   // QA: 마왕 말마다 오르간은 싸다 → 25초에 한 번
+  if (key.startsWith('lord') && G.time - (VO.orgT || -99) > 25) { VO.orgT = G.time; }   /* 사용자: 오르간은 시작할 때만 */   // QA: 마왕 말마다 오르간은 싸다 → 25초에 한 번
   return true;
 }
 function voiceForLine(text) { const k = LINE_VOICE[text]; if (k) playVoice(k); }
