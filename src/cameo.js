@@ -69,7 +69,7 @@ function updateMadness(dt) {
       if (m.floor >= 0) {
         const st = DATA.stat('skeleton', 1);
         G.risen = G.risen || [];
-        G.risen.push({ id: 'risen' + G.time.toFixed(3) + Math.random(), kind: 'floor', floor: m.floor, x: m.x, y: FLOOR_Y[m.floor], risen: true, unit: { type: 'skeleton', lv: 1, hp: st.hp, maxHp: st.hp, dead: false, cd: 0.6, anim: 0, revived: true, rise: C.riseT, x: m.x } });
+        runStat().risen++; G.risen.push({ id: 'risen' + G.time.toFixed(3) + Math.random(), kind: 'floor', floor: m.floor, x: m.x, y: FLOOR_Y[m.floor], risen: true, unit: { type: 'skeleton', lv: 1, hp: st.hp, maxHp: st.hp, dead: false, cd: 0.6, anim: 0, revived: true, rise: C.riseT, x: m.x } });
         sfx('hit_bone'); burst(m.x, FLOOR_Y[m.floor] - 6, '#c8ffd8', 14, 110);
         floatText(m.x, FLOOR_Y[m.floor] - 110, '…일어나라.', '#c8f0d8');
       }

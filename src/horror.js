@@ -5,7 +5,7 @@ function updatePrison(dt) {
   for (const c of G.captures) c.t += dt;
   for (const c of G.captures.filter(c => c.t >= 2.35)) {
     const pr = { type: c.type, seat: G.prisoners.length, state: G.prisoners.length + 1, stT: 0, stDur: 6 + Math.random() * 3, land: 0.3, t: 0, en: DATA.prison.energy };
-    G.prisoners.push(pr); G.cageShake = 0.3; sfx('cage_slam', { x: 984 }); if (!G.capSaid) { G.capSaid = true; playVoice('nar_capture'); }
+    G.prisoners.push(pr); runStat().cap++; G.cageShake = 0.3; sfx('cage_slam', { x: 984 }); if (!G.capSaid) { G.capSaid = true; playVoice('nar_capture'); }
     floatText(CAGE.seats[pr.seat], 470, '포로 +1 (몸값 +' + DATA.prison.ransom + 'G/밤)', '#ffd36b');
     if (Math.random() < 0.5) G.texts.push({ x: CAGE.seats[pr.seat], y: 530, msg: pick(DATA.lines.prisonCaught), color: '#fff', t: 2.2, bubble: true });
   }
@@ -70,7 +70,7 @@ function prisonerRise(p) {
   const slot = G.slots.filter(s => s.kind === 'floor' && !s.unit).sort((a, b) => Math.hypot(a.x - sx, a.y - 600) - Math.hypot(b.x - sx, b.y - 600))[0];
   G.thrallWk = G.thrallWk && G.thrallWk.w === (G.week || 1) ? G.thrallWk : { w: G.week || 1, n: 0 };
   if (slot && G.thrallWk.n < 2) { G.thrallWk.n++;   // QA3: 공짜 해골은 주당 2까지 (1주차가 너무 쉬웠다)
-    const st = DATA.stat('skeleton', 1); slot.unit = { type: 'skeleton', lv: 1, invested: 0, cd: 0, anim: 0, pop: 0, hp: st.hp, maxHp: st.hp, dead: false, rise: 0.5, thrall: true };
+    runStat().risen++; const st = DATA.stat('skeleton', 1); slot.unit = { type: 'skeleton', lv: 1, invested: 0, cd: 0, anim: 0, pop: 0, hp: st.hp, maxHp: st.hp, dead: false, rise: 0.5, thrall: true };
     G.raiseFx = { x0: sx, y0: 560, x1: slot.x, y1: slot.y - 40, t: 0 };
     floatText(slot.x, slot.y - 100, '포로가 해골병으로 일어섰다!', '#e8e8e8');
   } else { G.gold += 30; floatText(sx, 470, '빈 칸이 없다… 뼈를 팔아 +30G', '#ffd36b'); }

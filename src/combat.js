@@ -69,6 +69,7 @@ function spawnHero(type) {
 // ---------- 갱신 ----------
 // FUN-c1 #4·#6: 처치마다 — 발구르기 충전(12명에 1, 최대 2), 「피의 수확」 축복은 HP +1 (하루 3번)
 function onKill(h) {
+  { const st = runStat(); if (h && h.elite) st.elite++; if (h && DATA.heroes[h.type] && DATA.heroes[h.type].boss) st.boss++; }   // 기록용
   if (G.hurry && h) { const b = Math.ceil((DATA.heroes[h.type].reward || 0) * 0.15); if (b) { G.gold += b; G.hurryGold = (G.hurryGold || 0) + b; } addScore(2); }
   G.stompK = (G.stompK || 0) + 1;
   if (G.stompK >= 12) { G.stompK = 0; if ((G.stompCh || 0) < (G.stompMax || 2)) { G.stompCh = (G.stompCh || 0) + 1; G.stompReady = true; floatText(1180, 380, '발구르기 충전!', '#ffb070'); sfx('upgrade'); } }

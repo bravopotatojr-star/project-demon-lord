@@ -787,10 +787,11 @@ function drawEnd() {
     ctx.font = 'bold 40px ' + FONT; ctx.fillStyle = '#ffe9a8'; ctx.fillText('등급 ' + rank, 640, 392);
     ctx.font = '20px ' + FONT; ctx.fillStyle = '#e8dcff'; ctx.fillText('마왕 HP ' + hp + ' / ' + (G.up ? G.up.lordMax : DATA.lordHp) + '   쓰러뜨린 용사 ' + G.kills + '명   남은 골드 ' + G.gold + 'G', 640, 432);
   } else {
-    ctx.font = '20px ' + FONT; ctx.fillStyle = '#e8dcff'; ctx.fillText('버틴 날 ' + (((G.week || 1) - 1) * DATA.days + G.day - 1) + '일 (' + (G.week || 1) + '주차)   쓰러뜨린 용사 ' + G.kills + '명', 640, 380);
-    ctx.font = 'bold 34px ' + FONT; ctx.fillStyle = '#ffe9a8'; ctx.fillText('SCORE ' + (G.score || 0), 640, 432);
-    ctx.font = '18px ' + FONT; ctx.fillStyle = G.newBest ? '#ffd36b' : '#b0a8c0'; ctx.fillText(G.newBest ? '★ 새 최고 기록!' : 'BEST ' + bestScore(), 640, 466);
-    const nx = legacyNext(); ctx.fillStyle = '#c8b0ff'; ctx.fillText('영혼 +' + (G.soulsEarned || 0) + '  (모은 영혼 ' + souls() + ')' + (nx ? '   다음 유산: ' + nx.name + ' — ' + nx.at + '영혼' : '   모든 유산 해금!'), 640, 494);
+    ctx.font = '20px ' + FONT; ctx.fillStyle = '#e8dcff'; ctx.fillText('버틴 날 ' + (((G.week || 1) - 1) * DATA.days + G.day - 1) + '일 (' + (G.week || 1) + '주차)   쓰러뜨린 용사 ' + G.kills + '명', 640, 372);
+    if (G.runRec) { ctx.font = '17px ' + FONT; ctx.fillStyle = '#c8bce0'; ctx.fillText(recKills(G.runRec) + (G.runRec.reason === 'boss' ? '' : '   ·   ' + recWhy(G.runRec, false)), 640, 400, 1040); }   // 사용자: 상세 기록 요약
+    ctx.font = 'bold 34px ' + FONT; ctx.fillStyle = '#ffe9a8'; ctx.fillText('SCORE ' + (G.score || 0), 640, 442);
+    ctx.font = '18px ' + FONT; ctx.fillStyle = G.newBest || G.runRank ? '#ffd36b' : '#b0a8c0'; ctx.fillText(G.newBest ? '★ 새 최고 기록!' : G.runRank ? '★ 기록 ' + G.runRank + '위 (최고 5판)' : 'BEST ' + bestScore(), 640, 472);
+    const nx = legacyNext(); ctx.fillStyle = '#c8b0ff'; ctx.fillText('영혼 +' + (G.soulsEarned || 0) + '  (모은 영혼 ' + souls() + ')' + (nx ? '   다음 유산: ' + nx.name + ' — ' + nx.at + '영혼' : '   모든 유산 해금!'), 640, 500);
   }
   if (G.endLock <= 0) { ctx.font = 'bold 24px ' + FONT; ctx.fillStyle = '#fff'; ctx.globalAlpha = a * (0.6 + Math.sin(G.time * 4) * 0.4); ctx.fillText(G.touch ? '화면을 눌러 다시 하기' : '클릭 / Enter / A 버튼으로 다시 하기', 640, 548, 1000); }
   ctx.globalAlpha = 1;
@@ -833,7 +834,7 @@ function renderMain() {
   { const k = camK(); if (k !== 1) { ctx.translate(640, 0); ctx.scale(k, k); ctx.translate(-640, 0); } }
   if (G.zoomFx) { const z = G.zoomFx, u = z.t / z.dur, k = 1 + (z.k - 1) * (u < 0.12 ? u / 0.12 : (1 - (u - 0.12) / 0.88) ** 2); ctx.translate(z.x, z.y); ctx.scale(k, k); ctx.translate(-z.x, -z.y); }
   const tr = (G.trauma || 0) ** 2; if (tr > 0) ctx.translate((Math.random() * 2 - 1) * 14 * tr, (Math.random() * 2 - 1) * 14 * tr);
-  if (G.screen === 'title') { drawTitle(); ctx.restore(); if (typeof drawLangBtn === 'function') drawLangBtn(); if (typeof drawTouchOverlay === 'function') drawTouchOverlay(); return; }
+  if (G.screen === 'title') { drawTitle(); ctx.restore(); if (typeof drawLangBtn === 'function') drawLangBtn(); drawRecBtn(); if (G.recOpen) drawRecords(); if (typeof drawTouchOverlay === 'function') drawTouchOverlay(); return; }
   drawWorld(); drawGoreBack(); drawMeltPools(); drawEyes(); drawSlots(); drawCage(); drawLord(); drawFeed(); drawCaptures(); drawBossIntro(); drawHeroes(); drawHeroFx(); drawLordBubble(); drawCameos(); drawGoreFront(); drawGlimpse(); drawShots(); drawWorldFront();
   ctx.restore();
   if (VIEW.fill) {   // 레이아웃: 위 묶음(y<300)과 아래 독(y≥560)을 따로 안전 영역에 그린다

@@ -33,7 +33,7 @@ function heroMods(w) {
 }
 function addScore(n) { if (G.score == null) return; G.score += Math.round(n * (G.week || 1)); }
 function bestScore() { try { return +localStorage.getItem('pdl_best') || 0; } catch (e) { return 0; } }
-function saveBest() { try { if (G.score > bestScore()) { localStorage.setItem('pdl_best', G.score); G.newBest = true; } } catch (e) {} }
+function saveBest() { recordRun(); try { if (G.score > bestScore()) { localStorage.setItem('pdl_best', G.score); G.newBest = true; } } catch (e) {} }
 function weekClear() {
   addScore(500); G.weekClearT = 0;
   const pool = BOONS.slice(); G.boonOpts = [];
@@ -58,6 +58,71 @@ function pickBoon(i) {
   toast('⚔ ' + G.week + '주차 — 적이 변했다: 「' + a.name + '」 ' + a.desc + (G.weekHeal ? '  ·  마왕 HP +' + G.weekHeal : ''), 4.5); G.weekHeal = 0;
 }
 function boonRects() { const n = G.boonOpts ? G.boonOpts.length : 3, w = n > 3 ? 230 : 260, gap = n > 3 ? 250 : 290, wk = G.choiceKind !== 'cross'; return Array.from({ length: n }, (_, i) => ({ x: 640 - (gap * (n - 1) + w) / 2 + i * gap, y: wk ? 448 : 300, w, h: wk ? 190 : 220 })); }   // mise-c3 #9: 주 클리어는 카드를 내려 마왕이 보이게
+// ── 사용자: 하이스코어 상세 기록 — 최고 5판 (점수·버틴 날·사인·처치·던전 구성·어둠의 계약·날짜) ──
+function runStat() { return G.st || (G.st = { elite: 0, boss: 0, cap: 0, risen: 0 }); }
+function loadRuns() { try { const r = JSON.parse(localStorage.getItem('pdl_runs') || '[]'); return Array.isArray(r) ? r : []; } catch (e) { return []; } }
+function recordRun() {
+  if (G.runSaved) return; G.runSaved = true;
+  const st = runStat(), build = {};
+  for (const s of G.slots) { const u = s.unit; if (!u || !u.type) continue; const b = build[u.type] || (build[u.type] = { id: u.type, n: 0, lv: 0 }); b.n++; b.lv = Math.max(b.lv, u.lv || 1); }
+  const d = new Date(), p2 = n => String(n).padStart(2, '0');
+  const rec = { score: G.score || 0, week: G.week || 1, day: G.day, reason: G.endReason || 'hp', killer: G.endReason === 'boss' ? 'champion' : (G.killer || null), kills: G.kills || 0, elite: st.elite, boss: st.boss, cap: st.cap, risen: st.risen, build: Object.values(build), pacts: (G.boonsTaken || []).slice(), date: d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()), t: Date.now() };
+  const runs = loadRuns(); runs.push(rec); runs.sort((a, b) => b.score - a.score || a.t - b.t); const top = runs.slice(0, 5);
+  const i = top.indexOf(rec); G.runRank = i >= 0 ? i + 1 : null; G.runRec = rec;
+  try { localStorage.setItem('pdl_runs', JSON.stringify(top)); } catch (e) {}
+}
+function recWD(r) { return I18N.lang === 'ko' ? r.week + '주차 ' + r.day + '일째' : 'W' + r.week + ' · D' + r.day; }
+function recHero(t) { return t && DATA.heroes[t] ? DATA.heroes[t].name : '?'; }
+function recWhy(r, short) { if (r.reason === 'boss') return short ? '새벽의 용사' : '「새벽의 용사」가 왕좌에 닿음'; return short ? (r.killer ? recHero(r.killer) : 'HP 0') : 'HP 0 — 마지막 일격: ' + (r.killer ? recHero(r.killer) : '?'); }
+function recKills(r) { return '엘리트 ' + r.elite + ' · 보스 ' + r.boss + ' · 포로 ' + r.cap + ' · 해골 ' + r.risen; }
+const REC_BTN = { x: 884, y: 672, w: 184, h: 36 }, REC_PANEL = { x: 150, y: 62, w: 980, h: 600 };
+function recRow(i) { return { x: 176, y: 150 + i * 44, w: 928, h: 40 }; }
+function toggleRecords(on) { G.recOpen = on === undefined ? !G.recOpen : on; G.recSel = 0; if (typeof sfx === 'function') sfx('click'); }
+function recMove(d) { const n = loadRuns().length; if (n) { G.recSel = ((G.recSel || 0) + d + n) % n; sfx('click'); } }
+function recClick(x, y) { const n = loadRuns().length; for (let i = 0; i < n; i++) if (inRect(x, y, recRow(i))) { G.recSel = i; sfx('click'); return; } if (!inRect(x, y, REC_PANEL)) toggleRecords(false); }
+function drawRecBtn() {
+  const B = REC_BTN; ctx.save(); ctx.fillStyle = 'rgba(10,6,18,0.75)'; roundRect(B.x, B.y, B.w, B.h, 10); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,210,140,0.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = '#ffe2a0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 17px ' + FONT;
+  ctx.fillText(G.touch ? '🏆 기록' : '🏆 기록 [R]', B.x + B.w / 2, B.y + B.h / 2 + 1); ctx.restore();
+}
+function drawRecords() {
+  const P = REC_PANEL, runs = loadRuns(); ctx.save(); ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(14,9,22,0.95)'; roundRect(P.x, P.y, P.w, P.h, 16); ctx.fill(); ctx.strokeStyle = 'rgba(255,200,120,0.55)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.textAlign = 'center'; ctx.font = 'bold 30px ' + FONT; ctx.fillStyle = '#ffd36b'; ctx.shadowColor = '#ff9a30'; ctx.shadowBlur = 14; ctx.fillText('🏆 최고 기록 5판', 640, 106); ctx.shadowBlur = 0;
+  if (!runs.length) { ctx.font = '20px ' + FONT; ctx.fillStyle = '#d8ccec'; ctx.fillText('아직 기록이 없어요 — 한 판이 끝나면 여기에 남아요', 640, 300); }
+  else {
+    const C = [[200, 'center', '#'], [236, 'left', 'SCORE'], [400, 'left', '버틴 날'], [580, 'left', '처치'], [700, 'left', '사인'], [1080, 'right', '날짜']];
+    ctx.font = 'bold 15px ' + FONT; ctx.fillStyle = '#a898c0'; for (const [x, al, t] of C) { ctx.textAlign = al; ctx.fillText(t, x, 140); }
+    const sel = Math.min(G.recSel || 0, runs.length - 1);
+    runs.forEach((r, i) => { const R = recRow(i), y = R.y + 27;
+      if (i === sel) { ctx.fillStyle = 'rgba(255,200,110,0.16)'; roundRect(R.x, R.y, R.w, R.h, 8); ctx.fill(); ctx.strokeStyle = 'rgba(255,210,140,0.7)'; ctx.lineWidth = 1.5; ctx.stroke(); }
+      const last = G.runRec && r.t === G.runRec.t;
+      ctx.font = 'bold 20px ' + FONT; ctx.fillStyle = i === 0 ? '#ffd36b' : '#e8dcff'; ctx.textAlign = 'center'; ctx.fillText(String(i + 1), 200, y);
+      ctx.textAlign = 'left'; ctx.fillText(String(r.score) + (last ? '  ★' : ''), 236, y);
+      ctx.font = '18px ' + FONT; ctx.fillStyle = '#e8dcff'; ctx.fillText(recWD(r), 400, y, 170); ctx.fillText(r.kills + '명', 580, y, 110);
+      ctx.fillStyle = r.reason === 'boss' ? '#ff9a7a' : '#ffb0b0'; ctx.fillText(recWhy(r, true), 700, y, 250);
+      ctx.fillStyle = '#a898c0'; ctx.textAlign = 'right'; ctx.fillText(r.date || '', 1080, y); });
+    const r = runs[sel], y0 = 386; ctx.textAlign = 'left';
+    ctx.strokeStyle = 'rgba(255,200,120,0.3)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(180, y0); ctx.lineTo(1100, y0); ctx.stroke();
+    ctx.font = 'bold 20px ' + FONT; ctx.fillStyle = '#ffe9a8'; ctx.fillText('#' + (sel + 1) + '   SCORE ' + r.score + '   ·   ' + recWD(r), 190, y0 + 32, 900);
+    ctx.font = '17px ' + FONT; ctx.fillStyle = '#e8dcff'; ctx.fillText('처치 ' + r.kills + '명 — ' + recKills(r), 190, y0 + 62, 900);
+    ctx.fillStyle = '#ffb0b0'; ctx.fillText('사인: ' + recWhy(r, false), 190, y0 + 88, 900);
+    ctx.font = 'bold 16px ' + FONT; ctx.fillStyle = '#c8b0ff'; ctx.fillText('던전 구성', 190, y0 + 120, 600);
+    let x = 190; if (!r.build || !r.build.length) { ctx.font = '16px ' + FONT; ctx.fillStyle = '#a898c0'; ctx.fillText('없음', 190, y0 + 150); }
+    for (const b of (r.build || [])) { const im = IMG['ui_icon_' + b.id];
+      ctx.fillStyle = 'rgba(255,255,255,0.06)'; roundRect(x, y0 + 128, 108, 44, 8); ctx.fill();
+      if (im && im.ok) ctx.drawImage(im, x + 4, y0 + 130, 40, 40);
+      ctx.font = 'bold 15px ' + FONT; ctx.fillStyle = '#fff'; ctx.fillText('×' + b.n, x + 50, y0 + 147);
+      ctx.font = '12px ' + FONT; ctx.fillStyle = '#ffd36b'; ctx.fillText('★'.repeat(Math.min(5, b.lv)), x + 50, y0 + 165); x += 116; }
+    ctx.font = 'bold 16px ' + FONT; ctx.fillStyle = '#c8b0ff'; ctx.fillText('맺은 어둠의 계약', 190, y0 + 198, 600);
+    const pn = (r.pacts || []).map(id => { const b = BOONS.find(o => o.id === id); return b ? b.name : id; });
+    ctx.font = '16px ' + FONT; ctx.fillStyle = '#e8dcff'; ctx.fillText(pn.length ? pn.join(' · ') : '없음', 190, y0 + 222, 900);
+  }
+  ctx.textAlign = 'center'; ctx.font = '15px ' + FONT; ctx.fillStyle = '#a898c0'; ctx.fillText(G.touch ? '줄을 눌러 고르기 · 바깥을 누르면 닫기' : '↑↓ 고르기 · Esc / B 닫기', 640, 648);
+  ctx.restore();
+}
 function drawBoon() {   // TRANS ★: 주 클리어는 막 → 제목 → 카드 순서로 0.6초에 걸쳐 (갈림길도 짧게)
   G.weekClearT = (G.weekClearT || 0) + (G.realDt || 1 / 60); const k = Math.min(1, G.weekClearT / (G.choiceKind === 'cross' ? 0.35 : 0.6)), e = 1 - (1 - k) * (1 - k);
   ctx.save(); ctx.globalAlpha = e; ctx.translate(0, (1 - e) * 24); drawBoon0(); ctx.restore();

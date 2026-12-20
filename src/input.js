@@ -21,6 +21,7 @@ function moveCursor(dx, dy) {
 }
 function confirmAction() {
   if (G.screen === 'boon') { pickBoon(G.boonSel); return; }
+  if (G.screen === 'title' && G.recOpen) { toggleRecords(false); return; }
   if (G.screen === 'title') { if ((G.titleT || 0) < 2.6) { G.titleT = 2.6; return; }   // TRANS: 연출 중 누르면 건너뛰기
     G.screen = 'play'; G.irisT = 0; G.nightT = 0; sfx('night_start'); return; }
   if (G.screen !== 'play') { if (G.endLock > 0) return; newGame(); G.screen = 'play'; return; }
@@ -63,6 +64,9 @@ addEventListener('keydown', e => {
   if (keys[e.code]) return; keys[e.code] = true;
   const k = e.code;
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(k)) e.preventDefault();
+  if (G.screen === 'title' && (G.recOpen || k === 'KeyR')) {   // 사용자: 기록 보기
+    if (k === 'KeyR' || k === 'Escape' || k === 'Backspace' || k === 'Enter' || k === 'Space') toggleRecords(k === 'KeyR' ? undefined : false);
+    else if (k === 'ArrowUp' || k === 'KeyW') recMove(-1); else if (k === 'ArrowDown' || k === 'KeyS') recMove(1); return; }
   if (G.screen === 'title' && k === 'KeyL' && typeof cycleLang === 'function') { cycleLang(e.shiftKey ? -1 : 1); return; }   // D-54: 타이틀에서 L = 언어
   if (G.screen === 'boon') {
     if (k === 'ArrowLeft' || k === 'KeyA') moveCursor(-1, 0); else if (k === 'ArrowRight' || k === 'KeyD') moveCursor(1, 0);
@@ -120,6 +124,8 @@ cv.addEventListener('mousedown', e => {
   if (typeof TOUCH !== 'undefined' && performance.now() - TOUCH.lastT < 900) return;   // 터치 뒤에 따라오는 가짜 마우스 클릭은 무시
   const { x, y } = toCanvas(e);
   if (G.screen === 'boon') { boonRects().forEach((r, i) => { if (inRect(x, y, r)) { G.boonSel = i; pickBoon(i); } }); return; }
+  if (G.screen === 'title' && G.recOpen) { recClick(x, y); return; }
+  if (G.screen === 'title' && inRect(x, y, REC_BTN)) { toggleRecords(true); return; }
   if (G.screen === 'title' && typeof LANG_BTN !== 'undefined' && inRect(x, y, LANG_BTN)) { cycleLang(x < LANG_BTN.x + LANG_BTN.w * 0.75 ? 1 : 1); return; }
   if (G.screen !== 'play') { confirmAction(); return; }
   const U = uiXY(x, y);   // 레이아웃: HUD는 안전 영역으로 옮겨 그리므로 누르기도 같은 좌표로
@@ -150,6 +156,7 @@ function pollPad(dt) {
   const pressed = i => now[i] && !padPrev[i];
   if (G.stompArmed && G.screen === 'play') { if (pressed(12)) G.stompFloor = Math.max(0, (G.stompFloor ?? 0) - 1); if (pressed(13)) G.stompFloor = Math.min(2, (G.stompFloor ?? 0) + 1); }   // QA: 장전 중 십자키 위아래 = 발구를 층
   if (G.screen === 'boon') { if (pressed(14) || (now.L && !padPrev.L)) moveCursor(-1, 0); if (pressed(15) || (now.R && !padPrev.R)) moveCursor(1, 0); }   // 레벨업 카드: 패드 좌우
+  if (G.screen === 'title' && (G.recOpen || pressed(3))) { if (pressed(3) || pressed(1) || pressed(0)) toggleRecords(pressed(3) ? undefined : false); if (pressed(12)) recMove(-1); if (pressed(13)) recMove(1); padPrev = now; return; }   // 패드 Y = 기록
   if (G.screen !== 'play') { if (pressed(0) || pressed(9)) confirmAction(); padPrev = now; return; }
   // 방향: 처음 누를 때 + 길게 누르면 반복
   const dirs = [[14, 'L', -1, 0], [15, 'R', 1, 0], [12, 'U', 0, -1], [13, 'D', 0, 1]];
