@@ -27,7 +27,7 @@ function dynRes(ms) {   // 프레임 간격(ms)을 보고 1.5초 넘게 42fps �
   if (!DYN.t0) DYN.t0 = performance.now(); if (performance.now() - DYN.t0 < 4000) return;   // 처음 4초(불러오기)는 안 본다
   DYN.ema += (ms - DYN.ema) * 0.05;
   if (DYN.ema > 24 && RES > 1.01) { if (++DYN.slow > 90) { if (performance.now() - DYN.upAt < 10000) DYN.need = Math.min(14400, DYN.need * 2); RES_CAP = Math.max(1, RES * 0.85); DYN.low = true; DYN.slow = 0; DYN.fast = 0; DYN.ema = 16.7; fitRes(); } } else DYN.slow = 0;
-  if (DYN.low && DYN.ema < 18.5) { if (++DYN.fast > DYN.need) { DYN.upAt = performance.now(); RES_CAP = Math.min(2560 / 1280, RES_CAP * 1.1); if (RES_CAP >= 2560 / 1280) DYN.low = false; DYN.fast = 0; fitRes(); } } else DYN.fast = 0;
+  if (DYN.low && DYN.ema < 18.5 && !(typeof G !== 'undefined' && G && G.screen === 'play' && G.phase === 'day')) {   /* 낮 전투 중에는 해상도를 다시 올리지 않는다 (올렸다 내렸다 하며 화면이 출렁이던 것) */ if (++DYN.fast > DYN.need) { DYN.upAt = performance.now(); RES_CAP = Math.min(2560 / 1280, RES_CAP * 1.1); if (RES_CAP >= 2560 / 1280) DYN.low = false; DYN.fast = 0; fitRes(); } } else DYN.fast = 0;
 }
 function fit() {
   const sab = (document.getElementById('sab') || {}).offsetHeight || 0;   // 아이폰 홈 막대 여백

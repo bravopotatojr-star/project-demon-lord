@@ -149,12 +149,16 @@ function torchOut(x, f) {   // mise-c3 #5: 패배 — 왕좌에서 먼 횃불부
 }
 function torchIn(x, f) { torchOut(x, f); const i = TORCH_ORDER.length - 1 - TORCH_ORDER.findIndex(o => o.k === f + ':' + x); return Math.max(0.15, Math.min(1, ((G.nightT || 0) - i * 0.08) / 0.15)); }
 // 성능(사용자: 아름다움은 그대로): 큰 배경 그림을 매 프레임 줄여 그리지 않고, 지금 화면 배율로 한 번 고품질로 줄여 둔다 (픽셀 1:1)
-function fitImg(im, w, h) {
-  const s = ctx.getTransform().a, W2 = Math.round(w * s), H2 = Math.round(h * s);
-  if (!im || !im.width || im.width <= W2 + 1 || typeof document === 'undefined') return im;
-  const c = im.__fit; if (c && c.width === W2 && c.height === H2) return c;
-  if (c) { c.width = 0; c.height = 0; }   // 아이폰: 버린 캔버스 메모리를 바로 돌려준다 (해상도가 바뀔 때)
-  const d = document.createElement('canvas'); d.width = W2; d.height = H2; const x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, W2, H2); im.__fit = d; return d;
+function fitImg(im, w, h) {   // 화면 확대(처치 줌·상점 내려가기) 중에는 새로 만들지 않는다: 밤 배율(RES)과 낮 배율(RES×1.08) 두 장만 두고, 그 사이는 있는 것을 쓴다 (전엔 줌 0.8초 동안 135번 다시 만들어 화면이 깨졌다)
+  if (!im || !im.width || typeof document === 'undefined') return im;
+  const s = ctx.getTransform().a, s2 = RES * 1.08, slot = Math.abs(s - RES) < 0.004 ? 0 : Math.abs(s - s2) < 0.004 ? 1 : -1;
+  const F = im.__fit2 || (im.__fit2 = [null, null]);
+  for (let i = 0; i < 2; i++) if (F[i] && F[i].res !== RES) { F[i].width = 0; F[i].height = 0; F[i] = null; }   // 해상도가 바뀌면 버린다 (아이폰 메모리)
+  if (slot < 0) return F[1] || F[0] || im;
+  if (F[slot]) return F[slot];
+  const sc = slot ? s2 : RES, W2 = Math.round(w * sc), H2 = Math.round(h * sc);
+  if (im.width <= W2 + 1) return im;
+  const d = document.createElement('canvas'); d.width = W2; d.height = H2; d.res = RES; const x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, W2, H2); F[slot] = d; return d;
 }
 function drawWorld() {
   const night = G.phase === 'night';
