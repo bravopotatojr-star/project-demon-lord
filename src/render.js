@@ -389,12 +389,12 @@ function skyStars(sky, sy, sh) {   // 하늘 그림에서 밝은 점(별)을 한
 }
 // 달빛 = 오로라 장막 (사용자 결정). 검수(MOON/review_*): 늘 켜진 6장 → 가끔 찾아오는 1~2장, 칸을 피한 자리, 아래는 가닥으로 녹고 보라로 식는다, 새벽엔 천장으로 빨려 올라간다
 const MOON_VEILS = [[0, 455, 'c', 60], [0, 755, 'b', 72], [1, 525, 'b', 72], [1, 825, 'c', 60], [2, 405, 'c', 64], [2, 275, 'b', 56]];
-let VEIL_CV = null; const VEIL_ST = MOON_VEILS.map(() => ({ on: false, t0: 0, hold: 0, cloud: null, next: 0 }));
+let VEIL_CV = null; const VEIL_ST = MOON_VEILS.map(() => ({ on: false, t0: 0, hold: 0, cloud: null, next: 6 + Math.random() * 20 }));   // 사용자: 「저건 유령 같아 — 유령이라고 하고 수를 줄이자」 → 이제 이건 유령: 한 번에 하나, 25~50초에 한 번
 function veilEnv(i, t) {   // 한 장의 일생: 4초 피어남 → 10~16초 머묾(중간에 구름이 2초 만에 ×0.25로 가렸다 5~9초 뒤 걷힘) → 3초 사라짐 → 8~20초 쉼
   const S = VEIL_ST[i];
-  if (!S.on) { if (t < S.next) { if (S.next - t > 40) S.next = t + 2; return 0; } if (VEIL_ST.filter(o => o.on).length >= 2 || VEIL_ST.some((o, j) => o.on && MOON_VEILS[j][0] === MOON_VEILS[i][0])) { S.next = t + 3 + Math.random() * 6; return 0; }
-    S.on = true; S.t0 = t; S.hold = 10 + Math.random() * 6; S.cloud = Math.random() < 0.6 ? { at: 4 + Math.random() * (S.hold - 4), back: 5 + Math.random() * 4 } : null; }
-  const u = t - S.t0, end = 4 + S.hold + 3; if (u < 0) { S.on = false; S.next = t + 2; return 0; }   // 시계가 되돌아가면(새 판) 처음부터 if (u > end) { S.on = false; S.next = t + 8 + Math.random() * 12; return 0; }
+  if (!S.on) { if (t < S.next) { if (S.next - t > 40) S.next = t + 2; return 0; } if (VEIL_ST.filter(o => o.on).length >= 1 || VEIL_ST.some((o, j) => o.on && MOON_VEILS[j][0] === MOON_VEILS[i][0])) { S.next = t + 3 + Math.random() * 6; return 0; }
+    S.on = true; S.t0 = t; S.hold = 7 + Math.random() * 5; S.cloud = Math.random() < 0.6 ? { at: 4 + Math.random() * (S.hold - 4), back: 5 + Math.random() * 4 } : null; }
+  const u = t - S.t0, end = 4 + S.hold + 3; if (u < 0) { S.on = false; S.next = t + 2; return 0; }   // 시계가 되돌아가면(새 판) 처음부터 if (u > end) { S.on = false; S.next = t + 25 + Math.random() * 25; return 0; }
   let e = u < 4 ? (u / 4) * (u / 4) * (3 - 2 * u / 4) : u > 4 + S.hold ? 1 - (u - 4 - S.hold) / 3 : 1;
   if (S.cloud) { const c = u - S.cloud.at; if (c > 0) { const d = c < 2 ? c / 2 : c < 2 + S.cloud.back ? 1 : Math.max(0, 1 - (c - 2 - S.cloud.back) / 2); e *= 1 - 0.75 * d; } }
   return Math.max(0, Math.min(1, e));
