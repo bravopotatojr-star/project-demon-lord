@@ -13,13 +13,21 @@ window.addEventListener('error', e => { window.__lastError = String(e.message ||
 // 위 HUD 묶음과 아래 독 묶음은 안전 영역 안으로 따로 옮겨 그린다 (VIEW.k 배율, VIEW.T·B 잘린 만큼).
 const VIEW = { fill: false, s: 1, T: 0, B: 0, k: 1 };
 // 사용자: 해상도 — 보이는 크기 × 화면 밀도로 그린다 (QHD 2560 폭까지). 게임 좌표는 그대로 1280×720, 프레임 시작에 RES 배로 늘린다.
-let RES = 1;
+let RES = 1, RES_CAP = 2560 / 1280;   // 성능: 동적 해상도 — 기본은 최고 선명도, 실제로 끊기는 기기에서만 조금씩 낮춘다
 function fitRes() {
   const cssW = parseFloat(cv.style && cv.style.width), dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
-  let r = Math.min(2560 / W, cssW * dpr / W); if (!isFinite(r) || r < 1) r = 1; r = Math.round(r * 100) / 100;
+  let r = Math.min(2560 / W, RES_CAP, cssW * dpr / W); if (!isFinite(r) || r < 1) r = 1; r = Math.round(r * 100) / 100;
   const nw = Math.round(W * r), nh = Math.round(H * r);
   if (cv.width !== nw || cv.height !== nh) { cv.width = nw; cv.height = nh; }
   RES = r;
+}
+const DYN = { ema: 16.7, slow: 0, fast: 0, t0: 0, low: false, need: 720, upAt: 0 };
+function dynRes(ms) {   // 프레임 간격(ms)을 보고 1.5초 넘게 42fps 아래면 15% 낮추고, 12초 동안 매끄러우면 10% 올려 본다 (올린 뒤 바로 또 끊기면 다음엔 두 배 더 기다린다)
+  if (typeof document !== 'undefined' && document.hidden) return; if (ms > 100 || ms <= 0) return;
+  if (!DYN.t0) DYN.t0 = performance.now(); if (performance.now() - DYN.t0 < 4000) return;   // 처음 4초(불러오기)는 안 본다
+  DYN.ema += (ms - DYN.ema) * 0.05;
+  if (DYN.ema > 24 && RES > 1.01) { if (++DYN.slow > 90) { if (performance.now() - DYN.upAt < 10000) DYN.need = Math.min(14400, DYN.need * 2); RES_CAP = Math.max(1, RES * 0.85); DYN.low = true; DYN.slow = 0; DYN.fast = 0; DYN.ema = 16.7; fitRes(); } } else DYN.slow = 0;
+  if (DYN.low && DYN.ema < 18.5) { if (++DYN.fast > DYN.need) { DYN.upAt = performance.now(); RES_CAP = Math.min(2560 / 1280, RES_CAP * 1.1); if (RES_CAP >= 2560 / 1280) DYN.low = false; DYN.fast = 0; fitRes(); } } else DYN.fast = 0;
 }
 function fit() {
   const sab = (document.getElementById('sab') || {}).offsetHeight || 0;   // 아이폰 홈 막대 여백
@@ -92,9 +100,10 @@ let muted = false;
 // 효과음 (V2R1 손맛 감독 1순위): WebAudio 버스 → 압축기. 변형 _1~_3 무작위, 음높이 ±6%, 화면 x로 좌우 배치, 짧은 소리는 15ms 페이드
 const AUD = { ac: null, bus: null, buf: {}, vars: {}, floors: [] };
 let SFX_POS = null;   // AAA-c1 #4: 지금 소리를 내는 용사·함정의 자리 (x, 층) — 층마다 울림이 다르다
+const SFX_GAP = { lord_hurt: 900 };
 const FLOOR_ACOUSTIC = [   // 위층(왕좌에서 먼 곳)일수록 먹먹하고, 층마다 방 크기가 다르다
-  { rev: 1.2, wet: 0.16, lp: 6000, g: 0.63 },   // 1층 회랑: 돌 아치, 멀다
-  { rev: 0.6, wet: 0.12, lp: 9000, g: 0.8 },    // 2층 감옥: 좁고 쇠가 많다
+  { rev: 1.2, wet: 0.16, lp: 9000, g: 0.8 },   // FABLE r2: 1층 함정이 신호음보다 10 dB 작았다   // 1층 회랑: 돌 아치, 멀다
+  { rev: 0.6, wet: 0.12, lp: 9000, g: 0.9 },    // 2층 감옥: 좁고 쇠가 많다
   { rev: 2.0, wet: 0.22, lp: 20000, g: 1 },     // 3층 왕좌의 방: 큰 성당
 ];
 function makeIR(ac, dur) {   // 직접 만든 잔향: 잡음이 지수로 사라진다 (고음은 더 빨리)
@@ -106,11 +115,18 @@ function audInit() {
   if (AUD.ac) return AUD.ac; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
   const ac = AUD.ac = new AC(), comp = ac.createDynamicsCompressor();
   comp.threshold.value = -18; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18;
-  AUD.bus = ac.createGain(); AUD.bus.gain.value = 1.2; AUD.bus.connect(comp); { const lim = ac.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.05; comp.connect(lim); lim.connect(ac.destination); }   // 끝에 리미터
+  AUD.bus = ac.createGain(); AUD.bus.gain.value = 1.2; AUD.bus.connect(comp); { const lim = ac.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.05; comp.connect(lim);
+    const post = ac.createGain(); post.gain.value = 0.78;   // FABLE r2 소리: 압축기 자동 보정 상쇄 + −1 dBFS 천장 (겹쳐도 안 잘린다)
+    const ws = ac.createWaveShaper(), cvv = new Float32Array(2049);
+    for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1, a = Math.abs(x); cvv[i] = Math.sign(x) * (a <= 0.7 ? a : 0.7 + 0.19 * Math.tanh((a - 0.7) / 0.19)); }
+    ws.curve = cvv; ws.oversample = '2x'; lim.connect(post); post.connect(ws); ws.connect(ac.destination); }   // 끝에 리미터
   try { AUD.floors = FLOOR_ACOUSTIC.map(A => { const inp = ac.createGain(), lp = ac.createBiquadFilter(), dry = ac.createGain(), cv = ac.createConvolver(), wet = ac.createGain();
     lp.type = 'lowpass'; lp.frequency.value = A.lp; dry.gain.value = A.g; cv.buffer = makeIR(ac, A.rev); wet.gain.value = A.wet;
     inp.connect(lp); lp.connect(dry); dry.connect(AUD.bus); lp.connect(cv); cv.connect(wet); wet.connect(AUD.bus); return inp; }); } catch (e) { AUD.floors = []; }
   const load = (key, url) => fetch(url).then(r => r.ok ? r.arrayBuffer() : null).then(x => x && ac.decodeAudioData(x)).then(bf => bf && (AUD.buf[key] = bf)).catch(() => {});
+  load('amb_dungeon', 'assets/sfx/amb_dungeon.mp3').then(() => { const b = AUD.buf.amb_dungeon; if (!b || AUD.amb) return;   // FABLE r2: 던전 환경음 고리
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = true; s.loopStart = 0.03; s.loopEnd = b.duration - 0.03;
+    g.gain.value = muted ? 0 : 0.8; s.connect(g); g.connect(AUD.bus); s.start(); AUD.amb = g; });
   for (const n of SFX_NAMES) { load(n, 'assets/sfx/' + n + '.mp3'); if (SFX_VAR.includes(n)) for (let i = 1; i <= 3; i++) load(n + '_' + i, 'assets/sfx/' + n + '_' + i + '.mp3'); }
   return ac;
 }
@@ -120,7 +136,7 @@ const SFX_WIN = [];
 function sfx(n, o) {
   if (muted || VOL[n] === 0) return;
   const now = performance.now();
-  if (lastPlay[n] && now - lastPlay[n] < 70) return;
+  if (lastPlay[n] && now - lastPlay[n] < (SFX_GAP[n] || 70)) return;   // FABLE r2: 마왕 피격은 0.9초에 한 번 (종을 가리지 않게)
   while (SFX_WIN.length && now - SFX_WIN[0] > 100) SFX_WIN.shift();   // QA3: 100ms에 4개까지 (x4에서 19개 겹치던 것), 중요한 소리는 늘 통과
   if (!SFX_HI[n] && SFX_WIN.length >= 4) return;
   if (n === 'organ_sting' && typeof G !== 'undefined' && G.phase === 'day') { if ((G.orgN || 0) >= 2) return; G.orgN = (G.orgN || 0) + 1; }   // QA5: 하루 5~10번 → 2번

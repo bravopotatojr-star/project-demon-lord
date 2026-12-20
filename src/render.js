@@ -148,6 +148,13 @@ function torchOut(x, f) {   // mise-c3 #5: 패배 — 왕좌에서 먼 횃불부
   const i = TORCH_ORDER.findIndex(o => o.k === f + ':' + x); return Math.max(0, 1 - Math.max(0, G.endT - i * 0.08) / 0.15);
 }
 function torchIn(x, f) { torchOut(x, f); const i = TORCH_ORDER.length - 1 - TORCH_ORDER.findIndex(o => o.k === f + ':' + x); return Math.max(0.15, Math.min(1, ((G.nightT || 0) - i * 0.08) / 0.15)); }
+// 성능(사용자: 아름다움은 그대로): 큰 배경 그림을 매 프레임 줄여 그리지 않고, 지금 화면 배율로 한 번 고품질로 줄여 둔다 (픽셀 1:1)
+function fitImg(im, w, h) {
+  const s = ctx.getTransform().a, W2 = Math.round(w * s), H2 = Math.round(h * s);
+  if (!im || !im.width || im.width <= W2 + 1 || typeof document === 'undefined') return im;
+  const c = im.__fit; if (c && c.width === W2 && c.height === H2) return c;
+  const d = document.createElement('canvas'); d.width = W2; d.height = H2; const x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, W2, H2); im.__fit = d; return d;
+}
 function drawWorld() {
   const night = G.phase === 'night';
   ctx.fillStyle = '#0a0a12'; ctx.fillRect(0, SKY_H, W, H - SKY_H);
@@ -170,9 +177,9 @@ function drawWorld() {
   // 층 배경 (1200x140, 1:1). 없으면 예전 통로
   for (let f = 0; f < 3; f++) {
     const k = 'floor' + (f + 1), y = FLOOR_Y[f] - CEIL;
-    if (ok(k)) ctx.drawImage(IMG[k], 40, y, 1200, 140); else { corridorRect(40, y, 1200, CEIL); corridorShade(40, y, 1200, CEIL); }
+    if (ok(k)) ctx.drawImage(fitImg(IMG[k], 1200, 140), 40, y, 1200, 140); else { corridorRect(40, y, 1200, CEIL); corridorShade(40, y, 1200, CEIL); }
     if (f === 1 && ok(k)) drawGearTurn(IMG[k], y);
-    if (ok(k)) { const Rf = reliefFor(f, IMG[k]); if (Rf) { ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = night ? 1 : 0.75; ctx.drawImage(Rf, 40, y, 1200, 140); ctx.restore(); } }   // 사용자: 음영으로 3D처럼
+    if (ok(k)) { const Rf = reliefFor(f, IMG[k]); if (Rf) { ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = night ? 1 : 0.75; ctx.drawImage(fitImg(Rf, 1200, 140), 40, y, 1200, 140); ctx.restore(); } }   // 사용자: 음영으로 3D처럼
   }
   drawHorrorBack();
   // 흑백 영화 보정 (세상만, UI는 아님). 3층 장미창은 보정에서 뺀다
@@ -184,7 +191,7 @@ function drawWorld() {
   for (let f = 0; f < 3; f++) { const y = FLOOR_Y[f], g = ctx.createLinearGradient(0, y - 132, 0, y);
     g.addColorStop(0, 'rgba(120,135,170,0)'); g.addColorStop(0.35, 'rgba(120,135,170,' + (night ? 0.05 : 0.12) + ')'); g.addColorStop(1, 'rgba(120,135,170,' + (night ? 0.08 : 0.19) + ')'); ctx.fillStyle = g; ctx.fillRect(40, y - 132, 1200, 132); }
   if (ok('floor3')) { const q = IMG.floor3.width / 1200; ctx.drawImage(IMG.floor3, 1055 * q, 0, 145 * q, 140 * q, 1095, FLOOR_Y[2] - CEIL, 145, 140); }   // 2배 그림도 같은 자리
-  for (let f = 0; f < 3; f++) { const k = 'floor' + (f + 1) + '_mid'; if (!ok(k)) continue; if (f === 1 && drawCageSwing(IMG[k], FLOOR_Y[f] - CEIL)) continue; ctx.drawImage(IMG[k], 40, FLOOR_Y[f] - CEIL, 1200, 140); }   // 중간 깊이 소품 (보정 뒤)
+  for (let f = 0; f < 3; f++) { const k = 'floor' + (f + 1) + '_mid'; if (!ok(k)) continue; if (f === 1 && drawCageSwing(IMG[k], FLOOR_Y[f] - CEIL)) continue; ctx.drawImage(fitImg(IMG[k], 1200, 140), 40, FLOOR_Y[f] - CEIL, 1200, 140); }   // 중간 깊이 소품 (보정 뒤)
   // QA(공포·미술): 밤은 확실히 어둡게, 2층은 낮에도 한 톤 눌러서 세 층 명암을 맞춘다
   ctx.save(); ctx.globalCompositeOperation = 'multiply';
   if (night) { ctx.fillStyle = 'rgb(40,44,96)'; ctx.globalAlpha = 0.52; ctx.fillRect(0, SKY_H, W, 460); ctx.globalAlpha = 0.28; ctx.fillRect(40, FLOOR_Y[2] - CEIL, 1200, CEIL); }   // QA3: 3층도 밤엔 한 번 더
@@ -446,7 +453,7 @@ const GEAR = { x: 1102.5, y: 102.5, r: 61 }, SWCAGE = { x0: 992, x1: 1046, y0: 1
 function drawGearTurn(im, y0) {
   const a = 0.05 * Math.sin(AMB() * 0.55) + 0.012 * Math.sin(AMB() * 2.3), cx = 40 + GEAR.x, cy = y0 + GEAR.y;
   ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, GEAR.r, 0, 7); ctx.clip();
-  ctx.translate(cx, cy); ctx.rotate(a); ctx.translate(-cx, -cy); ctx.drawImage(im, 40, y0, 1200, 140); ctx.restore();
+  ctx.translate(cx, cy); ctx.rotate(a); ctx.translate(-cx, -cy); { const q = im.width / 1200, m = GEAR.r + 4; ctx.drawImage(im, (GEAR.x - m) * q, (GEAR.y - m) * q, 2 * m * q, 2 * m * q, 40 + GEAR.x - m, y0 + GEAR.y - m, 2 * m, 2 * m); } ctx.restore();   // 성능: 톱니 둘레만 돌려 그린다
 }
 let CAGEC = null;
 // 사용자: 2층 배경의 화롯불이 움직이게 — 그림 속 불꽃만 떼어(밝은 주황·노랑) 자리는 주변 색으로 메우고, 불꽃을 위로 갈수록 크게 일렁이며 다시 그린다
@@ -498,7 +505,7 @@ function drawCageSwing(im, y0) {
     const sx = SWCAGE.x0 * q, sy = SWCAGE.y0 * q, sw = (SWCAGE.x1 - SWCAGE.x0) * q, sh = (SWCAGE.y1 - SWCAGE.y0) * q;
     d.width = Math.ceil(sw); d.height = Math.ceil(sh); d.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
     x.clearRect(sx, sy, sw, sh); CAGEC = { base: c, cage: d }; }
-  ctx.drawImage(CAGEC.base, 40, y0, 1200, 140);
+  ctx.drawImage(fitImg(CAGEC.base, 1200, 140), 40, y0, 1200, 140);
   const a = 0.045 * Math.sin(AMB() * 1.1) + 0.015 * Math.sin(AMB() * 2.7 + 1), px = 40 + SWCAGE.px, py = y0 + SWCAGE.py;
   ctx.save(); ctx.translate(px, py); ctx.rotate(a); ctx.drawImage(CAGEC.cage, 40 + SWCAGE.x0 - px, y0 + SWCAGE.y0 - py, SWCAGE.x1 - SWCAGE.x0, SWCAGE.y1 - SWCAGE.y0); ctx.restore();
   return true;

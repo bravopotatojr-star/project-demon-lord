@@ -123,7 +123,7 @@ function wrapText(t, x, y, maxW, lh) {
 if (typeof Audio === 'function' && typeof document !== 'undefined' && document.createElement) setTimeout(() => Object.keys(VOICE).forEach(voiceAudio), 500);
 
 // ── 음악: WebAudio 버퍼 루프 (mp3 앞 지연 없이 이음매 없는 반복). 장면마다 곡, 1.2초 교차, 나레이션 때 낮춤 ──
-const MUS = { ac: null, buf: {}, nodes: {}, want: null, vol: 0.55, stingDone: null, master: null, loading: {} };
+const MUS = { ac: null, buf: {}, nodes: {}, want: null, vol: 0.75, stingDone: null, master: null, loading: {} };
 const MUSIC_LOOP = { title: 1, night: 1, night2: 1, day: 1, day2: 1, day3: 1, boss: 1, victory: 0, defeat: 0 };
 function musInit() {
   if (MUS.ac || typeof window === 'undefined') return MUS.ac;
@@ -170,7 +170,9 @@ function updateMusic(dt) {
   }
   if (!MUS.nodes[want] && MUS.stingDone !== want) { const n = musStart(want); if (n) { MUS.nodes[want] = n; if (!MUSIC_LOOP[want]) MUS.stingDone = want; } }
   const narOn = VO.cur && !VO.cur.paused && !VO.cur.ended && VO.key && VO.key.startsWith('nar');
-  const target = muted ? 0 : MUS.vol * (narOn ? 0.35 : 1);
+  const talk = VO.cur && !VO.cur.paused && !VO.cur.ended && VO.key && /^(lord|doctor|champ)_/.test(VO.key);   // FABLE r2: 대사·빙의 동안 음악을 낮춘다
+  if (typeof AUD !== 'undefined' && AUD.amb) AUD.amb.gain.value = muted ? 0 : 0.8;
+  const target = muted ? 0 : MUS.vol * (narOn ? 0.35 : talk || G.possBack ? 0.6 : 1);
   const n = MUS.nodes[want];
   if (n && Math.abs(n.g.gain.value - target) > 0.01 && !n.ramping) { n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value, t); n.g.gain.linearRampToValueAtTime(target, t + 0.8); n.ramping = true; setTimeout(() => { n.ramping = false; }, 820); }
 }
