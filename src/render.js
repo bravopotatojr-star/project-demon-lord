@@ -1059,14 +1059,21 @@ function drawEnd() {
 // 앞쪽 층: 바닥 안개 → 흙 단면 테두리 → 비네트 (ART2 7~9)
 // 9-slice: 원본 모서리 40px → 화면 20px (ART2 UI 규칙)
 function draw9(key, x, y, w, h, bright) {
-  const im = IMG[key]; if (!im || !im.ok) return false;
+  let im = IMG[key]; if (!im || !im.ok) return false;
   const s = 40, d = 20, iw = im.width, ih = im.height;
-  if (bright && bright !== 1) { ctx.save(); ctx.filter = 'brightness(' + bright + ')'; }
+  if (bright && bright !== 1) im = brightOf(key, im, bright);   // 성능: 밝기 필터를 매 프레임 걸지 않고 한 번 구워 둔다 (필터가 프레임 시간의 절반을 넘게 먹었다)
   const xs = [[0, s, x, d], [s, iw - 2 * s, x + d, w - 2 * d], [iw - s, s, x + w - d, d]];
   const ys = [[0, s, y, d], [s, ih - 2 * s, y + d, h - 2 * d], [ih - s, s, y + h - d, d]];
   for (const [sx, sw, dx, dw] of xs) for (const [sy, sh, dy, dh] of ys) ctx.drawImage(im, sx, sy, sw, sh, dx, dy, dw, dh);
-  if (bright && bright !== 1) ctx.restore();
   return true;
+}
+const BRIGHT = {};
+function brightOf(key, im, b) {   // 같은 모양: 필터가 있으면 필터로 굽고, 없으면(아이폰) 곱하기·더하기로 같은 밝기를 낸다
+  b = Math.round(b * 20) / 20; if (b === 1 || typeof document === 'undefined') return im; const k = key + '|' + b; if (BRIGHT[k]) return BRIGHT[k];
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d');
+  if ('filter' in x) { x.filter = 'brightness(' + b + ')'; x.drawImage(im, 0, 0); x.filter = 'none'; }
+  else { x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; if (b < 1) { x.fillStyle = 'rgba(0,0,0,' + (1 - b) + ')'; x.fillRect(0, 0, c.width, c.height); } else { x.globalCompositeOperation = 'lighter'; x.globalAlpha = Math.min(1, b - 1); x.drawImage(im, 0, 0); } }
+  return BRIGHT[k] = c;
 }
 function drawWorldFront() {
   for (let f = 0; f < 3; f++) {
