@@ -38,7 +38,11 @@ function dynRes(ms) {   // 프레임 간격(ms)을 보고 1.5초 넘게 42fps �
   if (!DYN.t0) DYN.t0 = performance.now(); if (performance.now() - DYN.t0 < 4000) return;   // 처음 4초(불러오기)는 안 본다
   DYN.ema += (ms - DYN.ema) * 0.05;
   if (!LITE && !LITE_SET && RES <= 1.01 && DYN.ema > 30) { if ((DYN.lite = (DYN.lite || 0) + 1) > 240) { setLite(true, false); if (typeof toast === 'function' && G.screen === 'play') toast('가벼운 모드로 바꿨어요 — 멈춤 화면에서 끌 수 있어요', 3.5); } } else DYN.lite = 0;   /* 가장 낮은 해상도에서도 4초 넘게 33fps 아래면 스스로 가벼운 모드로 (직접 고른 적이 있으면 그대로 둔다) */
-  if (DYN.ema > 24 && RES > (LITE ? 0.76 : 1.01)) { if (++DYN.slow > 90) { if (performance.now() - DYN.upAt < 10000) DYN.need = Math.min(14400, DYN.need * 2); RES_CAP = Math.max(LITE ? 0.75 : 1, RES * 0.85); DYN.low = true; DYN.slow = 0; DYN.fast = 0; DYN.ema = 16.7; fitRes(); } } else DYN.slow = 0;
+  /* 사용자(1080p 킨들): 낮마다 최고 해상도에서 시작해 다섯 번에 걸쳐 내려가며 그때마다 덜컥했다 → 낮에 내려간 해상도를 기억해 두고(기기에 저장) 다음 낮은 처음부터 그 해상도로. 하루를 매끄럽게 넘기면 10% 올려 본다. 밤에는 전처럼 올라갈 수 있다 */
+  { const ph = typeof G !== 'undefined' && G && G.screen === 'play' ? G.phase : ''; if (DYN.dayCap == null) { DYN.dayCap = 0; try { DYN.dayCap = +localStorage.getItem('pdl_daycap') || 0; } catch (e) {} }
+    if (ph !== DYN.ph) { if (DYN.ph === 'day' && DYN.dayCap && DYN.dayOk && DYN.ema < 20) { DYN.dayCap = Math.min(2, DYN.dayCap * 1.1); try { localStorage.setItem('pdl_daycap', DYN.dayCap.toFixed(3)); } catch (e) {} }
+      if (ph === 'day' && DYN.dayCap && RES > DYN.dayCap + 0.01) { RES_CAP = Math.max(LITE ? 0.75 : 1, DYN.dayCap); DYN.low = true; DYN.slow = 0; DYN.fast = 0; DYN.ema = 16.7; fitRes(); } DYN.ph = ph; DYN.dayOk = true; } }
+  if (DYN.ema > 24 && RES > (LITE ? 0.76 : 1.01)) { if (++DYN.slow > 90) { if (performance.now() - DYN.upAt < 10000) DYN.need = Math.min(14400, DYN.need * 2); RES_CAP = Math.max(LITE ? 0.75 : 1, RES * (DYN.ema > 38 ? 0.7 : 0.85)); if (DYN.ph === 'day') { DYN.dayCap = RES_CAP; DYN.dayOk = false; try { localStorage.setItem('pdl_daycap', RES_CAP.toFixed(3)); } catch (e) {} } DYN.low = true; DYN.slow = 0; DYN.fast = 0; DYN.ema = 16.7; fitRes(); } } else DYN.slow = 0;
   if (DYN.low && DYN.ema < 18.5 && !(typeof G !== 'undefined' && G && G.screen === 'play' && G.phase === 'day')) {   /* 낮 전투 중에는 해상도를 다시 올리지 않는다 (올렸다 내렸다 하며 화면이 출렁이던 것) */ if (++DYN.fast > DYN.need) { DYN.upAt = performance.now(); RES_CAP = Math.min(LITE ? 1.5 : 2560 / 1280, RES_CAP * 1.1); if (RES_CAP >= (LITE ? 1.5 : 2560 / 1280)) DYN.low = false; DYN.fast = 0; fitRes(); } } else DYN.fast = 0;
 }
 function fit() {
