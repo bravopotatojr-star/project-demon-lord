@@ -153,16 +153,19 @@ function rigFootY(R, hip, knee, side) {
 
 // ---------- 그리기 ----------
 // st: 캐릭터마다 남는 상태(망토 스프링 등). opts: drawSprite와 같은 light/flash/alpha/squash/sx
-let RC_SEQ = 0;
+let RC_SEQ = 0; const RC_STAT = { r: 0, b: 0, on: '' };   /* 진단: 다시 그린 횟수 / 붙인 횟수 */
 function drawRig(R, x, footY, hWorld, flip, pose, st, opts = {}) {
   /* 가벼운 모드 + 느린 기기(프레임 26ms 넘음): 캐릭터 한 명을 한 장에 그려 두고 두 프레임에 한 번만 자세를 새로 그린다 (자리는 매 프레임 따라간다). 조각 40여 번 그리기가 한 번 붙이기로 준다 */
-  if (LITE && !opts.__rc && st && DYN.ema > 26 && !G.zoomFx && typeof LB !== 'undefined' && !LB.moved && typeof document !== 'undefined') { const T = ctx.getTransform();
+  if (LITE && !opts.__rc && st && DYN.ema > 26) RC_STAT.on = G.day + G.phase;   /* 한 번 켜지면 그 낮(밤)이 끝날 때까지 유지 — 빨라졌다고 바로 끄면 켰다 껐다 하며 출렁인다 */
+  if (LITE && !opts.__rc && st && RC_STAT.on === G.day + G.phase && !G.zoomFx && typeof LB !== 'undefined' && !LB.moved && typeof document !== 'undefined') { const T = ctx.getTransform();
     if (!T.b && !T.c && T.a > 0 && Math.abs(T.a - T.d) < 1e-6) { const a = T.a, s0 = hWorld / R.j.h, hw = Math.ceil(Math.max(R.j.w || R.j.h, R.j.h) * s0 * 0.8 * a) + 4, up = Math.ceil(R.j.h * s0 * 1.35 * a), dn = Math.ceil(R.j.h * s0 * 0.25 * a) + 4;
       st.rcN = (st.rcN == null ? (RC_SEQ++ & 1) : st.rcN) + 1; let C = st.rc;
       if (!C || C.hw < hw || C.up < up || C.dn < dn || C.hw > hw + 24) { if (C) { C.c.width = 0; C.c.height = 0; } const c = document.createElement('canvas'), h2 = hw + 8, u2 = up + 8, d2 = dn + 4; c.width = h2 * 2; c.height = u2 + d2; C = st.rc = { c, x: c.getContext('2d'), key: '', hw: h2, up: u2, dn: d2 }; }
       const key = R.name + '|' + flip + '|' + a + '|' + ((opts.flash || 0) > 0) + '|' + (opts.alpha != null ? Math.round(opts.alpha * 12) : '') + '|' + (opts.rot ? Math.round(opts.rot * 40) : 0);
-      if (C.key !== key || (st.rcN & 1)) { C.key = key; const main = ctx; ctx = C.x; try { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, C.c.width, C.c.height); ctx.setTransform(a, 0, 0, a, C.hw, C.up); drawRig(R, 0, 0, hWorld, flip, pose, st, Object.assign({}, opts, { __rc: 1 })); } finally { ctx = main; } }
-      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(C.c, Math.round(T.e + x * a) - C.hw, Math.round(T.f + footY * a) - C.up); ctx.restore(); return; } }
+      /* 자세가 거의 안 바뀌면(서 있는 몬스터·누운 시체·포로) 다시 그리지 않는다: 지난번 그린 자세와 가장 크게 달라진 관절이 2도를 넘을 때만, 그래도 6프레임에 한 번은 새로 */
+      const pz = [pose.hipF, pose.kneeF, pose.hipB, pose.kneeB, pose.shF, pose.elF, pose.shB, pose.elB, pose.torso, pose.head, pose.squash, st.capeA, hWorld * 0.02, opts.squash, opts.sx]; let pd = C.pz ? 0 : 9; if (C.pz) for (let i = 0; i < pz.length; i++) { const d = Math.abs((pz[i] || 0) - (C.pz[i] || 0)); if (d > pd) pd = d; } C.age = (C.age || 0) + 1;
+      if (C.key !== key || ((st.rcN & 1) && pd > 0.035) || C.age >= 6) { C.key = key; C.pz = pz; C.age = 0; RC_STAT.r++; const main = ctx; ctx = C.x; try { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, C.c.width, C.c.height); ctx.setTransform(a, 0, 0, a, C.hw, C.up); drawRig(R, 0, 0, hWorld, flip, pose, st, Object.assign({}, opts, { __rc: 1 })); } finally { ctx = main; } }
+      RC_STAT.b++; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(C.c, Math.round(T.e + x * a) - C.hw, Math.round(T.f + footY * a) - C.up); ctx.restore(); return; } }
   const J = R.j.joints, sc = hWorld / R.j.h;
   // 골반 높이: 디딘 발이 늘 바닥에 붙게
   const dF = J.foot_f && !R.j.seated ? rigFootY(R, pose.hipF, pose.kneeF, 'f') - J.foot_f[1] : 0;
