@@ -249,7 +249,7 @@ function mipOf(img, f) {
     for (const k of [1, 0.5, 0.25, 0.125]) if (m[k]) return m[k];
     return MIP_BLANK || (MIP_BLANK = document.createElement('canvas'), MIP_BLANK.width = MIP_BLANK.height = 1, MIP_BLANK);
   }
-  if (!img.__bb && base.width > 16) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(base.width / 8)); c.height = Math.max(1, Math.round(base.height / 8)); const x = c.getContext('2d'); x.drawImage(base, 0, 0, c.width, c.height); bbCalc(img, x, c.width, c.height); c.width = 0; c.height = 0; }
+  if (!img.__bb && f >= 1 && base.width > 16) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(base.width / 8)); c.height = Math.max(1, Math.round(base.height / 8)); const x = c.getContext('2d'); x.drawImage(base, 0, 0, c.width, c.height); bbCalc(img, x, c.width, c.height); c.width = 0; c.height = 0; }
   if (f >= 1) return base;   // 화면에 크게 나오는 것(원본 크기)은 원본을 그대로 쓴다
   let src = base, lv = 1; const drop = [];
   while (lv > 0.125) {   // 반씩 줄여 내려가며 계단 없이 부드럽게. 요청한 배율 아래 단계도 같이 만들어 둔다 (색 입힌 조각이 쓴다)
@@ -263,12 +263,14 @@ function mipOf(img, f) {
   return m[f];
 }
 /* 낮 시작 끊김 없애기: 내일 올 병종의 색 입힌 조각·테두리 그림을 밤 동안 한 프레임에 하나씩 미리 만든다 (그림은 화면 밖으로 잘라 내 보이지 않는다). 다시 불러오는 조각이 있을 수 있어 세 바퀴 돈다 */
-const PREW = { key: '', jobs: [], i: 0, h: {} };
+const PREW = { key: '', jobs: [], i: 0, h: {}, pre: [] };
 function rigPrewarm() {
   if (G.phase !== 'night' || G.screen !== 'play' || (G.nightT || 0) < 1.2 || typeof dayPlan !== 'function') return;
   const key = nightKey() + '|' + RES + '|' + (LITE ? 1 : 0) + '|' + (G.seed || 0);
   if (PREW.key !== key) { PREW.key = key; PREW.i = 0; PREW.jobs = []; let ts = []; try { ts = dayPlan(G.day, G.week).list.slice(); } catch (e) {} if (G.day >= DATA.days) ts.push('champion');
+    PREW.pre = []; for (const t of new Set(ts)) { const R = rigReady(t), d = DATA.heroes[t]; if (R && d) for (const n in R.parts) PREW.pre.push([R.parts[n], Math.min(d.boss ? 138 : 132, d.h * RIG_SCALE * (d.boss ? 1.06 : 1) * 1.12) / R.j.h]); }   /* FABLE r8 게임: 조각을 하나씩 먼저 줄여 둔다 (병종 하나를 한 프레임에 만들며 밤이 덜컥하던 것) */
     for (const t of [...new Set(ts)]) if (DATA.heroes[t]) for (const el of [0, 1]) { if (el && !(typeof ELITES !== 'undefined' && ELITES[t])) continue; for (const fl of [0, 1]) PREW.jobs.push([t, el, fl]); } }
+  if (PREW.pre.length) { const [im, s] = PREW.pre.pop(); if (im.complete) mipOf(im, mipF(s * RES)); return; }
   if (PREW.i >= PREW.jobs.length * 3) return;
   const [t, el, fl] = PREW.jobs[PREW.i++ % PREW.jobs.length], k = t + el, h = PREW.h[k] || (PREW.h[k] = { type: t, vs: el ? 1.12 : 1, bob: 0, walkS: 0, wb: 1, hurt: 0.12, elite: el ? ELITES[t] : null, floor: 0, dir: 1 });
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 0, 0); ctx.clip();
@@ -439,7 +441,7 @@ function drawCorpseRig(c, opts) {
   const lie = smooth(Math.max(0, Math.min(1, (t - 0.18) / 0.4)));   // 마지막엔 바닥에 눕는다
   const hh = Math.min(d.boss ? 138 : 132, d.h * RIG_SCALE * (d.boss ? 1.06 : 1) * (c.vs || 1));
   ctx.save(); ctx.beginPath(); ctx.rect(c.x - 200, c.y - 400, 400, 402 + lie * 3); ctx.clip();   // QA: 누운 몸이 바닥을 뚫지 않게
-  drawRig(R, c.x + (opts.dx || 0), c.y + lie * 3, hh, c.dir < 0, P, c.rg, Object.assign({ outline: 2.2, rot: f * 1.32 * lie, flash: t < 0.05 ? 0.5 : 0 }, opts));
+  drawRig(R, c.x + (opts.dx || 0), c.y + lie * 3, hh, c.dir < 0, P, c.rg, Object.assign({ outline: 2.2 * (c.vs || 1), rimCol: c.rim || CLASS_RIM[c.type] || (G.hm && G.hm.col), rimSide: !c.rim && CLASS_RIM[c.type] ? 0.45 : 0, rot: f * 1.32 * lie, flash: t < 0.05 ? 0.5 : 0 }, opts));   /* FABLE r8 게임: 시체도 산 용사와 같은 구운 테두리를 쓴다 (죽는 순간 새로 굽던 것·색 튐) */
   ctx.restore();
   return true;
 }

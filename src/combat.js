@@ -90,9 +90,9 @@ function touchUI() {   // final2 #4: 폰 채우기 모드면 누르는 판을 �
   Object.assign(UI.goreBtn, f ? { x: 878, y: 2, w: 120, h: 60 } : { x: 878, y: 8, w: 104, h: 26 });
   Object.assign(UI.stompBtn, f ? { x: 1094, y: 628, w: 90, h: 84 } : { x: 1108, y: 628, w: 84, h: 84 });
   Object.assign(UI.speedBtn, f ? { x: 1188, y: 628, w: 80, h: 84 } : { x: 1206, y: 628, w: 62, h: 84 });
-  if (typeof LANG_BTN !== 'undefined') Object.assign(LANG_BTN, f ? { x: 1016, y: 548, w: 200, h: 60 } : { x: 1080, y: 672, w: 184, h: 36 });   // final2 #15 · FABLE r3: 기록 버튼 위로
+  if (typeof LANG_BTN !== 'undefined') Object.assign(LANG_BTN, f ? { x: 1016, y: 544, w: 200, h: 60 } : { x: 1080, y: 672, w: 184, h: 36 });   // final2 #15 · FABLE r3: 기록 버튼 위로
   const tb = !f && typeof TOUCH !== 'undefined' && TOUCH.on;   /* FABLE r7 감독: 화면을 꽉 채우지 않는 태블릿은 타이틀 버튼 셋을 손가락 크기로 */
-  if (typeof LITE_BTN !== 'undefined') Object.assign(LITE_BTN, f ? { x: 1016, y: 490, w: 200, h: 52 } : tb ? { x: 632, y: 660, w: 200, h: 48 } : { x: 688, y: 672, w: 184, h: 36 });
+  if (typeof LITE_BTN !== 'undefined') Object.assign(LITE_BTN, f ? { x: 1016, y: 486, w: 200, h: 52 } : tb ? { x: 24, y: 660, w: 200, h: 48 } : { x: 688, y: 672, w: 184, h: 36 });
   if (tb) { if (typeof LANG_BTN !== 'undefined') Object.assign(LANG_BTN, { x: 1056, y: 660, w: 200, h: 48 }); if (typeof REC_BTN !== 'undefined') Object.assign(REC_BTN, { x: 844, y: 660, w: 200, h: 48 }); return; }
   if (typeof REC_BTN !== 'undefined') Object.assign(REC_BTN, f ? { x: 1016, y: 606, w: 200, h: 60 } : { x: 884, y: 672, w: 184, h: 36 });
 }   // fun-c1v #7: 해설 카드(x250~1030) 밑에 깔리지 않게 오른쪽으로
@@ -177,7 +177,7 @@ function damageHero(h, dmg, src, fx) {
       return;
     }
     const away = fx && fx.kx ? Math.sign(fx.kx) : -h.dir;
-    const corpse = { type: h.type, x: h.x, y: h.y, dir: h.dir, h: d.h, t: 0, floor: h.floor, vs: h.vs };
+    const corpse = { type: h.type, x: h.x, y: h.y, dir: h.dir, h: d.h, t: 0, floor: h.floor, vs: h.vs, rim: h.elite && h.elite.col };
     const byMon = !!(fx && fx.attacker), tier = h.elite ? 2 : byMon ? 1 : 0;   // FABLE r1 손맛: 처치 3단 (함정 / 몬스터 / 정예)
     if (src !== 'ghost' && src !== 'ally' && CUR_SLOT) slotKill(CUR_SLOT, h);
     fxHit(corpse, [6, 8, 12][tier], away * [16, 24, 36][tier], 0, 10); corpse.holdX = h.x; corpse.holdY = h.y;
@@ -221,7 +221,7 @@ function update(dt) {
   G.endT += dt;
   if (G.phase === 'night') { G.nightT += dt;
     if (G.nightOdd && G.screen !== 'play' && G.nightOdd.at < G.nightT + 3) G.nightOdd.at = G.nightT + 3 + Math.random() * 4;   /* FABLE r7 공포: 갈림길·카드 화면에 가려 그 밤의 횃불 삼킴이 사라지지 않게 */
-    if (G.nightOdd && !G.nightOdd.said && G.day >= 5 && G.screen === 'play' && G.nightT > G.nightOdd.at + 1.3) { G.nightOdd.said = true; if (!G.lordBubble) G.lordBubble = { text: ['…바람이겠지.', '…또 바람이군.', '…바람이 아니군.'][Math.min(G.day, 7) - 5], t: 2.5 }; }
+    if (G.nightOdd && !G.nightOdd.said && G.day >= 5 && G.screen === 'play' && G.nightT > G.nightOdd.at + 1.3 && (!G.lordBubble || G.nightT > G.nightOdd.at + 5)) { G.nightOdd.said = true; if (!G.lordBubble) G.lordBubble = { text: ['…바람이겠지.', '…또 바람이군.', '…바람이 아니군.'][Math.min(G.day, 7) - 5], t: 2.5 }; }
     if (G.nudge && G.nudge.t > 0) G.nudge.t -= dt;
     if (G.nudgeDay !== nightKey()) { G.nudgeDay = nightKey(); G.nudgeN = 0; G.nudgeAt = 8; }
     if (G.nightT > G.nudgeAt && G.nudgeN < 4 && G.screen === 'play' && !G.lordBubble) { G.nudgeAt = G.nightT + 4;   /* FABLE r6 감독: 조건이 풀릴 때까지 밤마다 최대 4번 */   /* FABLE r5 감독: 칸이 찼거나 금화가 남으면 가장 싼 강화로 이끈다 (밤마다 한 번) */

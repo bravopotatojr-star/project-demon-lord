@@ -727,11 +727,11 @@ function drawKillMarks() {   // FABLE r1 손맛: 처치한 칸 위에 해골 +1 
   const dt = G.realDt || 1 / 60;
   if (G.killMarks && G.killMarks.length) { G.killMarks = G.killMarks.filter(m => (m.t += dt) < (m.tier === 3 ? 1.4 : 0.9));   /* FABLE r5 게임: 정예 처치 표시는 1.4초 */
     for (const m of G.killMarks) { const f = m.t * 60, sc = f < 6 ? 1 + 0.25 * f / 6 : f < 10 ? 1.25 - 0.25 * (f - 6) / 4 : 1, L3 = m.tier === 3 ? 0.5 : 0, a = m.t < 0.6 + L3 ? 1 : 1 - (m.t - 0.6 - L3) / 0.3;
-      ctx.save(); ctx.globalAlpha = a; ctx.translate(m.x, m.y - 14 * m.t); ctx.scale(sc, sc); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const tr3 = m.tier || 1, km = tr3 === 3 ? '☠ +1 ★' : '☠ +1'; ctx.font = 'bold ' + [18, 22, 28][tr3 - 1] + 'px ' + FONT; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.strokeText(km, 0, 0); ctx.fillStyle = ['#fff2d0', '#ffc070', '#ff7a5a'][tr3 - 1]; ctx.fillText(km, 0, 0); ctx.restore(); } }
+      ctx.save(); ctx.globalAlpha = a; ctx.translate(m.x, m.y - 14 * m.t); ctx.scale(sc, sc); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const tr3 = m.tier || 1, km = tr3 === 3 ? '☠ +1 ★' : '☠ +1'; ctx.font = 'bold ' + [18, 22, 28][tr3 - 1] + 'px ' + FONT; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; { const fs = [18, 22, 28][tr3 - 1], ic = !!(IMG.hud_skull && IMG.hud_skull.ok), kt = ic ? km.slice(2) : km, kx = ic ? (fs + 4) / 2 : 0; if (ic) hudIcon('skull', -(ctx.measureText(kt).width + fs + 4) / 2, 0, fs); ctx.strokeText(kt, kx, 0); ctx.fillStyle = ['#fff2d0', '#ffc070', '#ff7a5a'][tr3 - 1]; ctx.fillText(kt, kx, 0); } ctx.restore(); } }
   if (G.phase === 'night' && G.screen === 'play' && G.day > 1) { const big = G.touch || VIEW.fill;
-    for (const s of G.slots) { const u = s.unit; if (!u || !u.dayKills) continue; const y = VIEW.fill && s.kind === 'wall' && s.floor === 0 ? s.y + 34 : Math.max(SKY_H + 26, s.y - (s.kind === 'wall' ? 32 : 76));   /* FABLE r5: 맨 위층 꼬리표가 위 막대에 잘리던 것 */
-      ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold ' + (big ? 17 : 13) + 'px ' + FONT; const tx = '어제 ☠ ' + u.dayKills, w = ctx.measureText(tx).width + 12;
-      ctx.fillStyle = 'rgba(10,6,16,0.75)'; roundRect(s.x - w / 2, y - 10 - (big ? 2 : 0), w, big ? 24 : 20, 6); ctx.fill(); ctx.fillStyle = '#ffe2a0'; ctx.fillText(tx, s.x, y); ctx.restore(); } }
+    for (const s of G.slots) { const u = s.unit; if (!u || !u.dayKills) continue; const y = s.kind === 'wall' ? s.y + (VIEW.fill && s.floor === 0 ? 34 : 44) : Math.max(SKY_H + 26, s.y - 76);   /* FABLE r5: 맨 위층 꼬리표가 위 막대에 잘리던 것 */
+      ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = 'bold ' + (big ? 15 : 13) + 'px ' + FONT; const isz = big ? 15 : 13, ic = !!(IMG.hud_skull && IMG.hud_skull.ok), tx = (ic ? '' : '☠ ') + u.dayKills, w = (ic ? isz + 3 : 0) + ctx.measureText(tx).width + 10;
+      ctx.fillStyle = 'rgba(10,6,16,0.75)'; roundRect(s.x - w / 2, y - 10 - (big ? 1 : 0), w, big ? 22 : 20, 6); ctx.fill(); if (ic) hudIcon('skull', s.x - w / 2 + 5, y, isz); ctx.fillStyle = '#ffe2a0'; ctx.fillText(tx, s.x - w / 2 + 5 + (ic ? isz + 3 : 0), y + 1); ctx.restore(); } }
 }
 function drawPossessFx() {   // UX: 빙의된 용사를 한눈에 — 유령 눈, 머리 위를 맴도는 혼, 남은 시간 고리, 동료를 치는 유령빛 궤적
   if (G.ashes && G.ashes.length) {   // FABLE r1 공포: 타 버린 혼 — 0.5초 동안 위로 타오르고, 검은 재 실루엣이 4초 남는다
@@ -754,7 +754,7 @@ function drawPossessFx() {   // UX: 빙의된 용사를 한눈에 — 유령 눈
     ctx.strokeStyle = left < 0.25 && Math.sin(t * 18) > 0 ? '#ffffff' : '#9fffd8'; ctx.beginPath(); ctx.arc(RX, ry, RR, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); ctx.stroke();
     { const q = RR / 11; ctx.fillStyle = '#d8fff0'; ctx.beginPath(); ctx.moveTo(RX, ry - 6 * q); ctx.quadraticCurveTo(RX + 6 * q, ry - 6 * q, RX + 5 * q, ry + 6 * q); ctx.lineTo(RX - 5 * q, ry + 6 * q); ctx.quadraticCurveTo(RX - 6 * q, ry - 6 * q, RX, ry - 6 * q); ctx.fill(); ctx.fillStyle = '#0a1612'; for (const e of [-1, 1]) { ctx.beginPath(); ctx.arc(RX + e * 2 * q, ry - 0.5 * q, 1.3 * q, 0, 7); ctx.fill(); } }   /* FABLE r1 미술: OS 이모지 대신 그린 두건 문양 */ ctx.restore();
     if (P.swing && P.swing.t > 0) { const k = P.swing.t / 0.2; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(160,255,215,' + 0.8 * k + ')'; ctx.lineWidth = 3 + 3 * k;   // 동료를 베는 유령빛 궤적
-      const ac = -Math.PI / 2 + (h.dir > 0 ? -1 : 1) * (Math.PI / 3) * (2 * (1 - k) - 1); ctx.beginPath(); ctx.arc(P.swing.x, P.swing.y - hh * 0.55, 22, ac - 0.45, ac + 0.45);   /* FABLE r2: 0.2초 동안 −60°→+60°로 쓸고 지나간다 */ ctx.stroke(); ctx.restore(); P.swing.t -= 1 / 60; }
+      const ac = -Math.PI / 2 + (h.dir > 0 ? -1 : 1) * (Math.PI / 3) * (2 * (1 - k) - 1); ctx.beginPath(); ctx.arc(P.swing.x, P.swing.y - hh * 0.55, 22, ac - 0.45, ac + 0.45);   /* FABLE r2: 0.2초 동안 −60°→+60°로 쓸고 지나간다 */ ctx.stroke(); ctx.restore(); P.swing.t -= G.realDt || 1 / 60; }
   }
 }
 function drawHeroes() {
@@ -817,7 +817,7 @@ function drawHeroes() {
     if (h.slowT > 0 && !d.noSlow) { ctx.fillStyle = 'rgba(190,90,255,0.5)'; ctx.beginPath(); ctx.arc(h.x, h.y - headH(h, d) - 6, 4, 0, 7); ctx.fill(); }
     if (h.hp < h.maxHp && (d.boss || h.elite || G.time - (h.hitAt || -9) < 2.5)) { ctx.globalAlpha = 0.75; bar(h.x, h.y - headH(h, d) - 10, d.boss ? 80 : 40, h.hp / h.maxHp, d.boss ? '#ffd36b' : '#ff6b6b'); ctx.globalAlpha = 1; }   // mise-c3 #8: 혼전 정리
     if (h.floor < 0) continue;   // mise-c2 #9: 입구에선 이름표·말풍선 끄기
-    if (h.elite && !h.bubble) { ctx.font = 'bold 12px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = h.elite.col; ctx.fillText('☠ ' + h.elite.name, h.x, h.y - d.h * 1.35 - 22 - (G.texts.some(t => t.bubble && Math.abs(t.x - h.x) < 60) || G.heroes.some(o => o.bubble && o.floor === h.floor && Math.abs(o.x - h.x) < 70) ? 18 : 0)); }   /* final2v #11 */
+    if (h.elite && !h.bubble) { ctx.font = 'bold 12px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = h.elite.col; { const ey = h.y - d.h * 1.35 - 22, up = G.texts.some(t => Math.abs(t.x - h.x) < 60 && (t.bubble || Math.abs(t.y - ey) < 26)) || G.heroes.some(o => o.bubble && o.floor === h.floor && Math.abs(o.x - h.x) < 70) ? 18 : 0, tw = ctx.measureText(typeof tr === 'function' ? tr(h.elite.name) : h.elite.name).width; if (hudIcon('skull', h.x - tw / 2 - 8, ey - up - 4, 13)) ctx.fillText(h.elite.name, h.x + 7, ey - up); else ctx.fillText('☠ ' + h.elite.name, h.x, ey - up); } }   /* final2v #11 */
     if (h.bubble) speech(h.x, h.y - headH(h, d) - 20, h.bubble.text);
   }
 }
@@ -868,7 +868,7 @@ function drawShots() {
 let HUD_PASS = 0;   // 폰 채우기 모드에선 drawHud를 두 번 부른다 — 시간 줄이기는 한 번만
 function drawHud() {
   drawCoachBanner();
-  if (G.legacyNote && G.legacyNote.t > 0 && G.screen === 'play' && G.phase === 'night') { if (!HUD_PASS) G.legacyNote.t -= 1 / 60; const a = Math.min(1, G.legacyNote.t);
+  if (G.legacyNote && G.legacyNote.t > 0 && G.screen === 'play' && G.phase === 'night') { if (!HUD_PASS) G.legacyNote.t -= G.realDt || 1 / 60; const a = Math.min(1, G.legacyNote.t);
     ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(10,6,16,0.78)'; roundRect(390, 156, 500, 54 + (G.touch ? 26 : 20) * G.legacyOn.length, 10); ctx.fill();
     ctx.font = 'bold 15px ' + FONT; ctx.fillStyle = '#c9a0ff'; ctx.fillText('마왕의 유산 — 이번 판에 적용됨', 640, 178);
     ctx.font = '14px ' + FONT; ctx.fillStyle = '#eee'; freeText(() => G.legacyOn.forEach((n, i) => ctx.fillText('· ' + n, 640, 200 + i * (G.touch ? 26 : 20), 480)));   /* i18n-c1 #10: 줄마다 크기 같게 */ ctx.restore(); }
@@ -894,11 +894,11 @@ function drawHud() {
   }
   if (G.phase === 'night' && typeof slotCap === 'function') { const u = slotsUsed(), c = slotCap(); ctx.font = 'bold 15px ' + FONT; ctx.fillStyle = u >= c ? '#ff9a7a' : '#cbb8e8'; ctx.textAlign = 'right'; const gw = (ctx.font = 'bold 18px ' + FONT, ctx.measureText('💰 ' + G.gold + ' G').width); ctx.font = 'bold 15px ' + FONT; ctx.fillText('설치 ' + u + ' / ' + c, 640 - gw / 2 - 18, 27); }
   ctx.textAlign = 'right'; ctx.fillStyle = '#ff8080'; if (!G.touch) ctx.fillText('마왕 HP', 1090, 27, 100);
-  const LM = G.up ? G.up.lordMax : DATA.lordHp; bar(1180, 17, 160, G.lordHp / LM, '#ff4848');
-  ctx.font = '14px ' + FONT; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(G.lordHp + ' / ' + LM, 1180, 36);
+  const LM = G.up ? G.up.lordMax : DATA.lordHp; ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(1099, 10, 162, 18); ctx.fillStyle = '#ff4848'; ctx.fillRect(1100, 11, 160 * Math.max(0, G.lordHp / LM), 16);
+  ctx.font = 'bold 13px ' + FONT; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(G.lordHp + ' / ' + LM, 1180, 24); ctx.font = '14px ' + FONT;
   if (G.phase === 'day') { ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(8,5,16,0.7)'; roundRect(332, 10, 210, 24, 8); ctx.fill(); ctx.fillStyle = '#f0e6d0'; ctx.fillText('×' + G.speed + (G.paused ? '  ⏸ 일시정지' : '') + '   남은 용사 ' + (G.spawnList.length + G.heroes.length), 340, 27, 196); }   /* i18n-c1 #11 */
 
-  { const B = UI.goreBtn, on = DATA.gore.on; if (!draw9('ui_button', B.x - 2, B.y - 3, B.w + 4, B.h + 6, on ? 1.1 : 0.75)) { ctx.fillStyle = on ? 'rgba(120,10,16,0.75)' : 'rgba(60,60,60,0.6)'; roundRect(B.x, B.y, B.w, B.h, 6); ctx.fill();
+  { const B0 = UI.goreBtn, B = B0.h > 34 ? { x: B0.x, y: 5, w: B0.w, h: 30 } : B0, on = DATA.gore.on; if (!draw9('ui_button', B.x - 2, B.y - 3, B.w + 4, B.h + 6, on ? 1.1 : 0.75)) { ctx.fillStyle = on ? 'rgba(120,10,16,0.75)' : 'rgba(60,60,60,0.6)'; roundRect(B.x, B.y, B.w, B.h, 6); ctx.fill();
     ctx.strokeStyle = on ? '#ff6a6a' : '#999'; ctx.lineWidth = 1; ctx.stroke(); } else if (on) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#d05050'; roundRect(B.x + 3, B.y + 2, B.w - 6, B.h - 4, 5); ctx.fill(); ctx.restore(); }
     ctx.font = 'bold 13px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = on ? '#ffd0d0' : '#ccc'; { const lb = (on ? '고어 켬' : '고어 끔') + (G.touch ? '' : ' [G]'), tw = Math.min(B.w - 26, ctx.measureText(tr(lb)).width), isz = 14; if (on && hudIcon('blood', B.x + B.w / 2 - (tw + isz + 4) / 2, B.y + B.h / 2, isz)) { ctx.textAlign = 'left'; ctx.fillText(lb, B.x + B.w / 2 - (tw + isz + 4) / 2 + isz + 4, B.y + B.h / 2 + 5, B.w - 26); } else ctx.fillText((on ? '🩸 ' : '') + lb, B.x + B.w / 2, B.y + B.h / 2 + 5, B.w - 6); } }   /* FABLE r4 미술: 그린 핏방울 */   /* final #6 */
   drawBossBar();
@@ -993,7 +993,7 @@ function drawHud() {
   }
 
   if (G.toast && G.screen !== 'boon' && !(typeof cardShown === 'function' && cardShown())) {   /* AAA-c2v: 갈림길 제목과 겹치지 않게 */   // AAA-c1 #6: 해설 카드가 떠 있으면 알림은 기다렸다가
-    ctx.globalAlpha = Math.min(1, G.toast.t * 2); ctx.font = 'bold 22px ' + FONT; let tmsg = typeof tr === 'function' ? tr(G.toast.msg) : G.toast.msg, tic = null; { const em = /^(👻|☠|🔔|⚔|☀)\uFE0F?\s*/u.exec(tmsg); if (em) { const nm = { '👻': 'ghost', '☠': 'skull', '🔔': 'bell', '⚔': 'swords', '☀': 'sun' }[em[1]]; if (IMG['hud_' + nm] && IMG['hud_' + nm].ok) { tic = nm; tmsg = '      ' + tmsg.slice(em[0].length); } } }   /* FABLE r5 미술: 알림의 OS 이모지 → 그린 아이콘 */
+    ctx.globalAlpha = Math.min(1, G.toast.t * 2); ctx.font = 'bold 22px ' + FONT; let tmsg = typeof tr === 'function' ? tr(G.toast.msg) : G.toast.msg, tic = null; { const em = /^(👻|☠|🔔|⚔|☀|⚠|🌙|⏩|🩸)\uFE0F?\s*/u.exec(tmsg); if (em) { const nm = { '👻': 'ghost', '☠': 'skull', '🔔': 'bell', '⚔': 'swords', '☀': 'sun', '⚠': 'bell', '🌙': 'moon', '⏩': 'hurry', '🩸': 'blood' }[em[1]]; if (IMG['hud_' + nm] && IMG['hud_' + nm].ok) { tic = nm; tmsg = '      ' + tmsg.slice(em[0].length); } } }   /* FABLE r5 미술: 알림의 OS 이모지 → 그린 아이콘 */
     let w = ctx.measureText(tmsg).width + 40; if (w > 1240) { ctx.font = 'bold ' + Math.floor(22 * 1200 / (w - 40)) + 'px ' + FONT; w = 1240; }   /* final #10 */
     const ty = VIEW.fill ? 100 : 148;   // 레이아웃: 폰은 예보판 바로 밑
     if (!draw9('ui_plaque', 640 - w / 2 - 6, ty - 4, w + 12, 48)) { ctx.fillStyle = 'rgba(10,6,18,0.85)'; roundRect(640 - w / 2, ty, w, 40, 10); ctx.fill(); }

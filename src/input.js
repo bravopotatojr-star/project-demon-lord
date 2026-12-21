@@ -69,6 +69,7 @@ addEventListener('keydown', e => {
     if (k === 'KeyR' || k === 'Escape' || k === 'Backspace' || k === 'Enter' || k === 'Space') toggleRecords(k === 'KeyR' ? undefined : false);
     else if (k === 'ArrowUp' || k === 'KeyW') recMove(-1); else if (k === 'ArrowDown' || k === 'KeyS') recMove(1); return; }
   if (G.screen === 'title' && k === 'KeyC' && (G.titleT || 0) >= 3 && ckptGet()) { ckptLoad(); return; }   // 이어하기 [C]
+  if (G.screen === 'title' && k === 'KeyV' && !G.recOpen) { setLite(!LITE, true); sfx('click'); return; }   /* FABLE r8 감독: 타이틀의 V 키가 아래 가지에 못 닿던 것 */
   if (G.screen === 'title' && k === 'KeyL' && typeof cycleLang === 'function') { cycleLang(e.shiftKey ? -1 : 1); return; }   // D-54: 타이틀에서 L = 언어
   if (G.screen === 'boon') {
     if (k === 'ArrowLeft' || k === 'KeyA') moveCursor(-1, 0); else if (k === 'ArrowRight' || k === 'KeyD') moveCursor(1, 0);

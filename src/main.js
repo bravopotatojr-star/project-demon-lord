@@ -11,7 +11,7 @@ function frame(now) {
     let frozen = false;
     if (G.gFreeze > 0) { G.gFreeze = Math.max(0, G.gFreeze - G.fxTk); acc = 0; frozen = true; }
     else if (G.slowF > 0) { G.slowF = Math.max(0, G.slowF - G.fxTk); real *= 0.5; }
-    G.slowK = G.stompArmed && G.phase === 'day' && G.screen === 'play' ? 0.25 : Math.min(1, (G.slowK || 1) + 0.1);   // 풀릴 땐 8프레임에 걸쳐 원래 속도로
+    G.slowK = G.stompArmed && G.phase === 'day' && G.screen === 'play' ? 0.25 : Math.min(1, (G.slowK || 1) + 0.1 * (G.fxTk == null ? 1 : G.fxTk));   // 풀릴 땐 8프레임에 걸쳐 원래 속도로
     real *= G.slowK;   // QA2: 발구르기 층을 고르는 동안 시간이 느려진다 (용사가 내려가 버려 헛방 방지)
     if (!frozen) acc += real;
     let guard = 0;

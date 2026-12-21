@@ -65,11 +65,11 @@ function playVoice(key, opt = {}) {
   const pri = v[2];
   const busy = VO.cur && !VO.cur.ended && !VO.cur.paused && performance.now() < (VO.until || 0);
   if (busy && pri <= VO.pri && !opt.force) return false;   // 더 중요한 말이 나오는 중이면 건너뜀
-  if (busy) try { VO.cur.pause(); } catch (e) {}
+  if (VO.cur && !VO.cur.paused && !VO.cur.ended) try { VO.cur.pause(); } catch (e) {}   /* FABLE r8 소리: 새 대사가 받아들여지면 앞 목소리는 늘 멈춘다 (기한이 짧게 어림돼 두 목소리가 겹치던 것) */
   const a = voiceAudio(key);
   const dur = (a && a.duration && isFinite(a.duration)) ? a.duration : Math.max(1.6, v[0].length * 0.11);
   if (a && !a.bad && !muted) { try { a.currentTime = 0; voiceWire(a, key); a.volume = a.__wired ? 1 : 0.7; a.play().catch(() => {}); } catch (e) {} VO.cur = a; } else VO.cur = null;
-  VO.key = key; VO.pri = pri; VO.until = performance.now() + (dur + 3) * 1000;
+  VO.key = key; VO.pri = pri; VO.until = performance.now() + (dur + 3) * 1000; VO.t0 = performance.now(); VO.durOk = false;
   if (key.startsWith('nar')) VO.card = { ko: v[0], en: v[1], t: 0, dur: dur + 0.6, a: VO.cur };
   else if (v[0] && !/^(hero|die|champ|lord)_/.test(key)) VO.sub = { ko: v[0], en: v[1], t: 0, dur: dur + 0.4, who: key.split('_')[0], a: VO.cur };   // QA3: 용사 대사는 말풍선만 (자막이 3층 골렘을 가렸다)
   if (key.startsWith('lord') && G.time - (VO.orgT || -99) > 25) { VO.orgT = G.time; }   /* 사용자: 오르간은 시작할 때만 */   // QA: 마왕 말마다 오르간은 싸다 → 25초에 한 번
@@ -81,6 +81,7 @@ function updateVoice(dt) {
   if (G.lordBubble && G.lordBubble !== VO.lastLord) { VO.lastLord = G.lordBubble; voiceForLine(G.lordBubble.text); }
   for (const h of G.heroes) if (h.bubble && h.bubble !== h.voiced) { h.voiced = h.bubble; if (Math.random() < 0.6 || DATA.heroes[h.type].boss) voiceForLine(h.bubble.text); }
   for (const o of [VO.sub, VO.card]) if (o && o.a && isFinite(o.a.duration) && !o.fixed) { o.fixed = true; o.dur = o.a.duration + (o === VO.card ? 0.6 : 0.4); }
+  if (VO.cur && !VO.durOk && isFinite(VO.cur.duration)) { VO.durOk = true; VO.until = Math.max(VO.until || 0, VO.t0 + (VO.cur.duration + 3) * 1000); }   // 길이를 알게 되는 순간 기한을 실제 길이로
   if (VO.sub) { VO.sub.t += dt; if (VO.sub.t > VO.sub.dur) VO.sub = null; }
   if (VO.card) { VO.card.t += dt; if (VO.card.t > VO.card.dur) VO.card = null; }
 }
@@ -117,7 +118,7 @@ function drawCard() {
   const full = typeof tr === 'function' ? tr(c.ko) : c.ko, chars = Array.from(full);   // i18n-c1 #1: 번역을 먼저 하고 자른다
   const n = Math.floor(chars.length * Math.min(1, c.t / Math.max(0.5, c.dur - 1.2)));
   ctx.textAlign = 'center'; ctx.fillStyle = '#efeadc'; ctx.font = 'bold 18px "Batang","Nanum Myeongjo",' + FONT;
-  if (FC) { ctx.font = 'bold 14px "Batang","Nanum Myeongjo",' + FONT; freeText(() => wrapText(chars.slice(0, n).join(''), 640, y + 25, w - 44, 17)); ctx.restore(); return; }
+  if (FC) { ctx.font = 'bold 14px "Batang","Nanum Myeongjo",' + FONT; { const one = FC && ctx.measureText(full).width <= w - 44; freeText(() => wrapText(chars.slice(0, n).join(''), 640, y + (one ? 34 : 25), w - 44, 17)); } ctx.restore(); return; }
   freeText(() => wrapText(chars.slice(0, n).join(''), 640, y + 42, w - 60, 22));
   if (!(typeof I18N !== 'undefined' && I18N.lang === 'en')) { ctx.font = 'italic 12px Georgia, serif'; ctx.fillStyle = 'rgba(220,215,200,0.7)'; ctx.fillText(c.en, 640, y + h - 16, w - 50); }
   ctx.restore();
@@ -146,7 +147,7 @@ function musLoad(name) {
   if (MUS.buf[name] || MUS.loading[name] || MUS.bad[name]) return; const RT = MUS.retry || (MUS.retry = {}), R = RT[name] || (RT[name] = { n: 0, at: 0 }); if (performance.now() < R.at) return; MUS.loading[name] = true;
   const fail = hard => { MUS.loading[name] = false; if (hard || ++R.n >= 3) MUS.bad[name] = true; else R.at = performance.now() + 5000; };   /* FABLE r7 소리: 한 번 받기 실패로 그 판 내내 곡이 없던 것 — 5초 뒤 다시, 세 번째에 포기 */
   fetch('assets/music/' + name + '.mp3').then(r => { if (!r.ok) { fail(true); return null; } return r.arrayBuffer(); }).then(a => a ? MUS.ac.decodeAudioData(a) : null)
-    .then(b => { if (!b) { if (MUS.loading[name]) fail(false); return; } MUS.loading[name] = false; if (MUS.want === name || MUS.need[name]) MUS.buf[name] = b; })
+    .then(b => { if (!b) { if (MUS.loading[name]) fail(false); return; } MUS.loading[name] = false; R.n = 0; if (MUS.want === name || MUS.need[name]) MUS.buf[name] = b; })
     .catch(() => { if (MUS.loading[name]) fail(false); });
 }
 // 로딩(아이폰 메모리): 곡 9개를 다 풀면 167MB → 지금 곡과 바로 다음 곡만 풀어 두고 나머지는 내린다 (약 55MB)
