@@ -52,14 +52,13 @@ function fit() {
   if (touchDev && crop > 0 && crop <= 150) {
     const B = Math.min(8, crop), T = crop - B;
     Object.assign(VIEW, { fill: true, s: sw, T, B, k: 0.8875 });
-    cv.style.width = innerWidth + 'px'; cv.style.height = (H * sw) + 'px'; cv.style.marginTop = (-T * sw) + 'px'; cv.style.marginBottom = (-B * sw) + 'px';
-    document.body.style.alignItems = 'flex-start';
+    cv.style.width = innerWidth + 'px'; cv.style.height = (H * sw) + 'px'; cv.style.position = 'fixed'; cv.style.left = '0px'; cv.style.top = (-T * sw) + 'px'; cv.style.margin = '0';
   } else {
     const s = Math.min(innerWidth / W, (innerHeight - sab) / H);
     Object.assign(VIEW, { fill: false, s, T: 0, B: 0, k: 1 });
-    cv.style.width = (W * s) + 'px'; cv.style.height = (H * s) + 'px'; cv.style.marginTop = cv.style.marginBottom = '0px';
-    document.body.style.alignItems = 'center';
+    cv.style.width = (W * s) + 'px'; cv.style.height = (H * s) + 'px'; cv.style.position = 'fixed'; cv.style.left = ((innerWidth - W * s) / 2) + 'px'; cv.style.top = Math.max(0, (innerHeight - sab - H * s) / 2) + 'px'; cv.style.margin = '0';   /* 사용자(킨들): 누르면 아래 상점이 화면 밖으로 밀려 사라졌다 — 몸통 가운데 정렬(100vh)에 기대지 않고 지금 보이는 높이(innerHeight)로 자리를 직접 정한다 */
   }
+  FIT_WH = innerWidth + 'x' + innerHeight;
   try { fitRes(); } catch (e) {}
   try { if (typeof touchUI === 'function') touchUI(); } catch (e) {}   // 아직 안 불린 스크립트면 input.js 끝에서 다시 부른다
 }
@@ -74,6 +73,8 @@ function uiXY(x, y) {   // 화면 좌표 → HUD 배치 좌표 (누르기 판정
   if (y <= VIEW.T + 300 * k) return { x: lx, y: (y - VIEW.T) / k };
   return { x, y };
 }
+let FIT_WH = '', FIT_N = 0; function fitWatch() { if (++FIT_N % 30 === 0 && FIT_WH !== innerWidth + 'x' + innerHeight) fit(); }   /* 전체 화면·주소 막대가 바뀌었는데 resize 가 안 오거나 먼저 오는 브라우저 대비: 반 초마다 보이는 크기를 다시 본다 */
+['fullscreenchange', 'webkitfullscreenchange'].forEach(n => document.addEventListener(n, () => { fit(); setTimeout(fit, 200); setTimeout(fit, 700); }));
 addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 120)); if (window.visualViewport) visualViewport.addEventListener('resize', fit); fit();
 
 // ---------- 에셋 ----------

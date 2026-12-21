@@ -7,7 +7,7 @@ const PERF = /perf/.test(location.hash) ? { u: 0, r: 0, mx: 0, l: 0 } : null;
 const I18N_RAW = (s, x, y) => CanvasRenderingContext2D.prototype.fillText.call(ctx, s, x, y);
 function frame(now) {
   try {
-    dynRes(now - last); let real = Math.max(0, Math.min(0.1, (now - last) / 1000)); if (typeof audWatch === 'function') audWatch(); last = now; G.realDt = real; G.ambT = (G.ambT || 0) + real;   // 사용자: 배속과 상관없이 1배속으로 가는 시계 (횃불·배경 기물·달빛)
+    fitWatch(); dynRes(now - last); let real = Math.max(0, Math.min(0.1, (now - last) / 1000)); if (typeof audWatch === 'function') audWatch(); last = now; G.realDt = real; G.ambT = (G.ambT || 0) + real;   // 사용자: 배속과 상관없이 1배속으로 가는 시계 (횃불·배경 기물·달빛)
     pollPad(real);
     fxTick(real);
     let frozen = false;
