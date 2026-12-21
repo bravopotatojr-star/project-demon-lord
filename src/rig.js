@@ -172,15 +172,16 @@ function drawRig(R, x, footY, hWorld, flip, pose, st, opts = {}) {
   ctx.scale(sc * (opts.sx || 1), sc * (opts.squash || 1) * pose.squash);
   ctx.translate(-J.pelvis[0], -R.groundY - lift);
   const MF = mipF(sc * RES);   // D-47 성능: 조각을 화면 크기에 맞춰 미리 줄인 그림으로 (모양 그대로)
-  const DI = (img, dx, dy) => { const m = mipOf(img, MF); ctx.drawImage(m, dx, dy, img.width, img.height); };
+  /* 성능(모든 모드): 조각 캔버스는 캐릭터 전체 크기인데 실제 그림은 6~22%뿐이다 → 그림이 있는 칸(__bb)만 잘라 그린다. 배율·정렬이 같아 화면 픽셀은 그대로고 덧칠 넓이만 준다 */
+  const DI = (img, dx, dy) => { const m = mipOf(img, MF), b = img.__bb; if (b && m.width > 1) { const k = m.width / img.width, k2 = m.height / img.height; ctx.drawImage(m, b.x * k, b.y * k2, b.w * k, b.h * k2, dx + b.x, dy + b.y, b.w, b.h); } else ctx.drawImage(m, dx, dy, img.width, img.height); };
   const TF = mipF(sc * RES / (LITE && MIPK0 < 2 ? 1.25 : MIPK0));   // 색 입힌 조각(번쩍임·가장자리 빛)은 화면 픽셀 크기면 충분하다
-  const DT = (t, dx, dy) => ctx.drawImage(t, dx, dy, t.fullW, t.fullH);   // 메모리: 색 입힌 조각은 화면에 쓰는 크기로만 만든다 (전엔 원본 크기로 병종×조각×색마다 → 7일째 700MB, 아이폰이 죽던 원인)
+  const DT = (t, dx, dy) => { const b = t.bb; if (b) { const k = t.width / t.fullW, k2 = t.height / t.fullH; ctx.drawImage(t, b.x * k, b.y * k2, b.w * k, b.h * k2, dx + b.x, dy + b.y, b.w, b.h); } else ctx.drawImage(t, dx, dy, t.fullW, t.fullH); };   // 메모리: 색 입힌 조각은 화면에 쓰는 크기로만 만든다 (전엔 원본 크기로 병종×조각×색마다 → 7일째 700MB, 아이폰이 죽던 원인)
   const L = opts.light, flash = opts.flash || 0; let PASS = 0;   // QA3: 두 번에 나눠 그린다 — 0: 모든 조각의 테두리 빛, 1: 몸통 (관절마다 테두리가 끼어 생기던 이음새 없애기)
   const part = (name) => {
     const im = R.parts[name]; if (!im || !im.complete) return; mipOf(im, MF);   /* 큰 단계부터 만들어 원본을 두 번 불러오지 않게 */
     const key = 'rig:' + R.name + ':' + name;
     if (PASS === 0) { if (opts.outline) { const ga = ctx.globalAlpha, o = opts.outline / sc;
-      { const B = rimBake(key, im, o, opts, flip, TF); ctx.drawImage(B.c, -B.m, -B.m, B.w, B.h); }   // D-47: 테두리·가장자리 빛을 한 장으로 구워 한 번에
+      { const B = rimBake(key, im, o, opts, flip, TF), b = B.bb; if (b) { const k = B.f, k2 = B.f; ctx.drawImage(B.c, b.x * k, b.y * k2, (b.w + 2 * B.m) * k, (b.h + 2 * B.m) * k2, b.x - B.m, b.y - B.m, b.w + 2 * B.m, b.h + 2 * B.m); } else ctx.drawImage(B.c, -B.m, -B.m, B.w, B.h); }   // D-47: 테두리·가장자리 빛을 한 장으로 구워 한 번에
       if (L && L.k > 0.1) { ctx.globalAlpha = ga * Math.min(0.7, L.k * 0.9); DT(rigTint(key, im, '#ffd08a', TF), o * 1.6 * L.side * (flip ? -1 : 1), -o * 0.4); }
       ctx.globalAlpha = ga; } return; }
     if (false) { if (opts.outline) { const ga = ctx.globalAlpha, o = opts.outline / sc, pl = paleOf(key, im); ctx.globalAlpha = ga * 0.12; ctx.drawImage(pl, -o * 0.7, 0); ctx.drawImage(pl, o * 0.7, 0);   // V2R1 미술: 순수 실루엣 — 사방 선은 아주 옅게만
@@ -226,6 +227,14 @@ function drawRig(R, x, footY, hWorld, flip, pose, st, opts = {}) {
 const MIPK0 = (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) || (typeof window !== 'undefined' && 'ontouchstart' in window) ? 1.5 : 2.5;   // 메모리: 폰은 화면 픽셀의 1.5배까지만 (여전히 화면보다 촘촘하다), PC는 2.5배 그대로
 function rigPurge() { for (const k in RTINT) { RTINT[k].width = 0; RTINT[k].height = 0; delete RTINT[k]; } for (const k in RIMB) { const c = RIMB[k].c; try { if (c.close) c.close(); else { c.width = 0; c.height = 0; } } catch (e) {} delete RIMB[k]; } }   // 해상도가 바뀌면 예전 배율로 만든 조각을 버린다
 function mipF(sc) { const MIPK = LITE && MIPK0 < 2 ? 1.25 : MIPK0, need = sc * MIPK, f = need >= 0.5 ? (need >= 1 ? 1 : 0.5) : need >= 0.25 ? 0.25 : 0.125; return LITE && f < 1 && f < sc ? f * 2 : f; }   /* FABLE r7: PC는 가벼운 모드여도 조각 배율을 지키고, 조각이 화면 픽셀보다 작아지면 한 단계 올린다 (태블릿 마왕이 0.64배로 뭉개지던 것) */
+function bbCalc(img, x, w, h) {   // 1/8 크기 그림에서 불투명한 칸의 테두리를 찾아 원본 좌표(16의 배수, 여유 16px)로 적어 둔다
+  try { const d = x.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) if (d[(yy * w + xx) * 4 + 3] > 0) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+    if (x1 < 0) { img.__bb = { x: 0, y: 0, w: 16, h: 16 }; return; }
+    const X0 = Math.max(0, Math.floor((x0 * 8 - 16) / 16) * 16), Y0 = Math.max(0, Math.floor((y0 * 8 - 16) / 16) * 16), X1 = Math.min(img.width, Math.ceil(((x1 + 1) * 8 + 16) / 16) * 16), Y1 = Math.min(img.height, Math.ceil(((y1 + 1) * 8 + 16) / 16) * 16);
+    img.__bb = { x: X0, y: Y0, w: X1 - X0, h: Y1 - Y0 };
+  } catch (e) {}
+}
 const MIP = new WeakMap();
 let MIP_BLANK = null;
 function mipOf(img, f) {
@@ -240,12 +249,14 @@ function mipOf(img, f) {
     for (const k of [1, 0.5, 0.25, 0.125]) if (m[k]) return m[k];
     return MIP_BLANK || (MIP_BLANK = document.createElement('canvas'), MIP_BLANK.width = MIP_BLANK.height = 1, MIP_BLANK);
   }
+  if (!img.__bb && base.width > 16) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(base.width / 8)); c.height = Math.max(1, Math.round(base.height / 8)); const x = c.getContext('2d'); x.drawImage(base, 0, 0, c.width, c.height); bbCalc(img, x, c.width, c.height); c.width = 0; c.height = 0; }
   if (f >= 1) return base;   // 화면에 크게 나오는 것(원본 크기)은 원본을 그대로 쓴다
   let src = base, lv = 1; const drop = [];
   while (lv > 0.125) {   // 반씩 줄여 내려가며 계단 없이 부드럽게. 요청한 배율 아래 단계도 같이 만들어 둔다 (색 입힌 조각이 쓴다)
     const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(src.width * 0.5)); c.height = Math.max(1, Math.round(src.height * 0.5));
     const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height);
-    src = c; lv /= 2; if (lv <= f && !m[lv]) { const L = lv; toBmp(v => m[L] = v, c); } else drop.push(c);
+    src = c; lv /= 2; if (lv === 0.125 && !img.__bb) bbCalc(img, x, c.width, c.height);
+    if (lv <= f && !m[lv]) { const L = lv; toBmp(v => m[L] = v, c); } else drop.push(c);
   }
   for (const c of drop) { c.width = 0; c.height = 0; }
   if (stub) img.__img = null;
@@ -269,7 +280,7 @@ function rigTint(key, im, col, f) {   // 조각에 한 색을 입힌 그림 — 
   const kk = key + '|' + col + '|' + f; if (RTINT[kk]) return RTINT[kk];
   const src = mipOf(im, f), c = document.createElement('canvas'); c.width = Math.max(1, src.width); c.height = Math.max(1, src.height);
   const x = c.getContext('2d'); x.drawImage(src, 0, 0, c.width, c.height); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height);
-  c.fullW = im.width; c.fullH = im.height; return im.__pend ? c : (RTINT[kk] = c);
+  c.fullW = im.width; c.fullH = im.height; c.bb = im.__bb || null; return im.__pend ? c : (RTINT[kk] = c);
 }
 const RIMB = {};
 function rimBake(key, im, o, opts, flip, f) {
@@ -283,7 +294,7 @@ function rimBake(key, im, o, opts, flip, f) {
   D(rigTint(key, im, opts.rimCol || '#8fb2ff', f), 0, -oq * 1.5, opts.rimCol ? 0.55 : 0.35);
   if (rs) D(rigTint(key, im, opts.rimCol || '#e8dcc4', f), (flip ? 1 : -1) * oq * 1.3, -oq * 0.3, rs);
   if (ra) { const pr = rigTint(key, im, opts.rimCol || '#e8dcc4', f); D(pr, -oq * 1.2, 0, 0.8); D(pr, oq * 1.2, 0, 0.8); D(pr, 0, oq * 1.2, 0.8); }
-  const e = (RIMB[k] = { c, m: M, w: im.width + 2 * M, h: im.height + 2 * M }); toBmp(v => e.c = v, c); return e;
+  const e = (RIMB[k] = { c, m: M, w: im.width + 2 * M, h: im.height + 2 * M, bb: im.__bb || null, f }); toBmp(v => e.c = v, c); return e;
 }
 const PALE = {};
 function paleOf(key, im, col) {
