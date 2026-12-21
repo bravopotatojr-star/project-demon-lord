@@ -3,6 +3,18 @@
 // Project Demon Lord — 메인 게임
 const W = 1280, H = 720;
 const cv = document.getElementById('game');
+/* 사용자(킨들): 설치하려는 순간 상점이 검게 되고 마왕이 사라졌다 — 그래픽 메모리가 모자라 브라우저가 구워 둔 그림(캔버스)들을 비운 경우. 캔버스가 비워진 것을 알아채면(이벤트 + 3초마다 표본 확인) 구운 그림을 모두 버리고 다시 만들며, 해상도 상한을 낮춰 기기에 기억한다 */
+const CTXL = { lost: 0, seen: 0, at: 0, gen: 0, can: null, rd: null, t: 0, cap: 0 };
+try { CTXL.cap = +localStorage.getItem('pdl_memcap') || 0; } catch (e) {}
+(function () { try { const ce = document.createElement; document.createElement = function (t) { const el = ce.apply(document, arguments); if (typeof t === 'string' && t.toLowerCase() === 'canvas') el.addEventListener('contextlost', () => { CTXL.lost++; CTXL.at = performance.now(); }); return el; }; cv.addEventListener('contextlost', () => { CTXL.lost++; CTXL.at = performance.now(); }); cv.addEventListener('contextrestored', () => { CTXL.lost++; CTXL.at = performance.now() - 200; }); } catch (e) {} })();
+function ctxWatch(now) {
+  try { if (now - CTXL.t > 3000) { CTXL.t = now;   // 표본: 400px 캔버스를 한 번 칠해 두고, 그 한 점이 비었는지 본다 (이벤트를 안 주는 브라우저 대비)
+      if (!CTXL.can) { const c = CTXL.can = document.createElement('canvas'); c.width = c.height = 400; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 400, 400); const r = CTXL.rd = document.createElement('canvas'); r.width = r.height = 1; CTXL.rx = r.getContext('2d', { willReadFrequently: true }); }
+      else { CTXL.rx.clearRect(0, 0, 1, 1); CTXL.rx.drawImage(CTXL.can, 200, 200, 1, 1, 0, 0, 1, 1); if (CTXL.rx.getImageData(0, 0, 1, 1).data[3] < 200) { CTXL.lost++; CTXL.at = now - 300; } } }
+    if (CTXL.lost !== CTXL.seen && now - CTXL.at > 250) { CTXL.seen = CTXL.lost; CTXL.can = null; if (typeof purgeCaches === 'function') purgeCaches();
+      CTXL.cap = Math.max(0.75, Math.min(CTXL.cap || 9, RES * 0.8)); try { localStorage.setItem('pdl_memcap', CTXL.cap.toFixed(2)); } catch (e) {} if (!LITE) setLite(true, false); else fitRes();
+      if (typeof toast === 'function' && G.screen === 'play') toast('그래픽 메모리가 모자라 그림을 다시 만들었어요', 3); } } catch (e) {}
+}
 let ctx = cv.getContext('2d');   // 가벼운 모드가 배경을 따로 구울 때 잠깐 바꿔 끼운다
 const FONT = '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Hiragino Sans","Yu Gothic","Meiryo","Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif';   // D-54: 일본어·중국어 글꼴도
 window.__lastError = null;
@@ -17,7 +29,7 @@ let RES = 1, RES_CAP = 2560 / 1280;   // 성능: 동적 해상도 — 기본은 
 /* 가벼운 모드 (저사양 태블릿): 그림은 그대로 두고 덧칠 횟수만 줄인다 — 거의 안 움직이는 배경과 앞 틀을 따로 구워 초당 15번만 다시 그리고, 캔버스는 화면 실제 픽셀 수까지만 */
 let LITE = false, LITE_SET = false;
 try { const v = localStorage.getItem('pdl_lite'); if (v != null) { LITE = v === '1'; LITE_SET = true; } else LITE = /\bSilk\b|\bKF[A-Z]{2,}\b/.test(navigator.userAgent) || localStorage.getItem('pdl_lite_auto') === '1'; } catch (e) {}
-if (LITE) RES_CAP = 1.5;
+if (LITE) RES_CAP = LITE_SET ? 1.5 : 1.25;   /* 스스로 켜진 가벼운 모드(킨들)는 1.25배에서 시작 — 1080p 화면에서 구운 그림들이 그래픽 메모리를 넘기던 것 */
 function setLite(on, save) {
   LITE = !!on; try { if (save) { LITE_SET = true; localStorage.setItem('pdl_lite', on ? '1' : '0'); localStorage.removeItem('pdl_lite_auto'); } else if (on) localStorage.setItem('pdl_lite_auto', '1'); } catch (e) {}
   RES_CAP = on ? (save ? 1.5 : Math.min(1.5, Math.max(1, RES))) : 2560 / 1280;   /* FABLE r7: 직접 켠 가벼운 모드는 1.5배까지 (고해상도 PC·폰에서 화면이 번지던 것). 스스로 켜진 경우는 지금 해상도를 넘지 않는다 */ DYN.low = false; DYN.slow = 0; DYN.fast = 0; DYN.ema = 16.7; DYN.lite = 0; DYN.t0 = performance.now() - 2500;
@@ -26,7 +38,7 @@ function setLite(on, save) {
 }
 function fitRes() {
   const cssW = parseFloat(cv.style && cv.style.width), dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
-  let r = Math.min(2560 / W, RES_CAP, cssW * dpr / W); { const lo = LITE ? 0.75 : 1; if (!isFinite(r) || r < lo) r = lo; } r = Math.round(r * 100) / 100;   /* 가벼운 모드: 화면이 1280보다 좁으면 그 픽셀 수만큼만 그린다 */
+  let r = Math.min(2560 / W, RES_CAP, cssW * dpr / W, CTXL.cap || 9); { const lo = LITE ? 0.75 : 1; if (!isFinite(r) || r < lo) r = lo; } r = Math.round(r * 100) / 100;   /* 가벼운 모드: 화면이 1280보다 좁으면 그 픽셀 수만큼만 그린다 */
   const nw = Math.round(W * r), nh = Math.round(H * r);
   if (cv.width !== nw || cv.height !== nh) { cv.width = nw; cv.height = nh; }
   if (RES !== r && typeof rigPurge === 'function') try { rigPurge(); } catch (e) {}
