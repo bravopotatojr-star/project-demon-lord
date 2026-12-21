@@ -45,7 +45,7 @@ function touchInfo(x, y) {   // 길게 누르기 = 정보
   const WP = camXY(x, y), h = G.heroes.find(o => !o.dead && Math.abs(o.x - WP.x) < 34 && WP.y < o.y + 10 && WP.y > o.y - 120);
   if (h) { const d = DATA.heroes[h.type]; toast((h.elite ? '정예 「' + h.elite.name + '」 ' : '') + d.name + ' — ' + (d.trait || '') + '  HP ' + Math.ceil(h.hp) + '/' + Math.ceil(h.maxHp), 3); return; }
   const s = slotNear(x, y, 70);
-  if (s) { G.cursor = s.id; if (s.unit) { const it = shopItem(s.unit.type); toast(it.name + ' Lv ' + s.unit.lv + ' — ' + (it.desc || ''), 3); } }
+  if (s) { G.cursor = s.id; G.cardFocus = -1; if (s.unit) { const it = shopItem(s.unit.type); toast(it.name + ' Lv ' + s.unit.lv + ' — ' + (it.desc || ''), 3); } }
   if (navigator.vibrate) navigator.vibrate(12);
 }
 
@@ -83,7 +83,7 @@ function touchTap(x, y) {
   const s = slotNear(x, y, 70);
   TOUCH.sellArm = -1;
   if (!s) { TOUCH.pendSlot = -1; return; }
-  G.cursor = s.id;
+  G.cursor = s.id; G.cardFocus = -1;
   if (s.unit || G.phase !== 'night') { TOUCH.pendSlot = -1; return; }
   const it = DATA.shop[G.shopSel];
   if (it.slot !== s.kind) { TOUCH.pendSlot = -1; toast(s.kind === 'wall' ? '벽 칸엔 함정·터렛(벽용)만 놓을 수 있어요' : '바닥 칸엔 바닥 함정·몬스터만 놓을 수 있어요', 1.6); return; }

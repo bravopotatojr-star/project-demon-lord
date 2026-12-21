@@ -10,12 +10,12 @@ function moveCursor(dx, dy) {
   const cur = G.slots[G.cursor];
   if (dx) {
     const row = rowSlots(rowOf(cur)); const i = row.indexOf(cur);
-    G.cursor = row[Math.max(0, Math.min(row.length - 1, i + dx))].id;
+    G.cardFocus = -1; G.cursor = row[Math.max(0, Math.min(row.length - 1, i + dx))].id;
   }
   if (dy) {
     const r = Math.max(0, Math.min(5, rowOf(cur) + dy)); if (r === rowOf(cur)) return;
     let best = null; for (const s of rowSlots(r)) if (!best || Math.abs(s.x - cur.x) < Math.abs(best.x - cur.x)) best = s;
-    G.cursor = best.id;
+    G.cardFocus = -1; G.cursor = best.id;
   }
   sfx('click');
 }
@@ -146,7 +146,7 @@ cv.addEventListener('mousedown', e => {
   for (const b of infoBtns) if (inRect(U.x, U.y, b)) { b.fn(); return; }
   { const wy = camXY(x, y).y; if (G.stompArmed && wy > SKY_H && wy < 610) { const f = wy < FLOOR_Y[0] + 8 ? 0 : wy < FLOOR_Y[1] + 8 ? 1 : 2; stomp(f); return; } }
   const s = slotAt(x, y);
-  if (s) { G.cursor = s.id; if (!s.unit && G.phase === 'night') place(s, DATA.shop[G.shopSel]); }
+  if (s) { G.cursor = s.id; G.cardFocus = -1;   /* 카드를 고른 뒤 그때 커서가 있던 칸을 누르면 강화 버튼이 안 뜨던 것 */ if (!s.unit && G.phase === 'night') place(s, DATA.shop[G.shopSel]); }
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 

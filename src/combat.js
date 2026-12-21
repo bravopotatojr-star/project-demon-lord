@@ -252,8 +252,8 @@ function update(dt) {
     if (G.quietT > 10 && G.spawnList.length) G.spawnT = Math.min(G.spawnT, 0.5);
     if (G.quietT > 12 && !G.quietGhost) { G.quietGhost = true; const t = AMB(), byF = [0, 1, 2].map(f => G.heroes.filter(h => !h.dead && h.floor === f).length), bf = byF.indexOf(Math.max(...byF)); VEIL_ST.forEach((S, i) => { if (!S.on && MOON_VEILS[i][0] === bf) S.next = Math.min(S.next, t + 1); }); }
     const crowd = G.hurry ? 0 : G.heroes.filter(h => !h.dead && !h.gone && h.floor === 0).length;   // AAA-c1 #2·#3: 입구 층에 9명 넘으면 잠깐 기다린다 (한 덩어리 정체 줄이기)
-    if (G.spawnT <= 0 && crowd >= 9 && !G.bellRung && !DATA.heroes[G.spawnList[0]].boss) G.spawnT = 0.4; if (G.spawnT <= 0 && !G.bellRung && !DATA.heroes[G.spawnList[0]].boss && G.heroes.some(o => !o.dead && o.s < 26)) G.spawnT = 0.1;   /* FABLE r6 게임: 입구 문에 앞사람이 서 있으면 겹쳐 나오지 않는다 */   // 보스는 기다리지 않는다 (29초 묶였다가 종과 함께 달려 즉사하던 것)
-    if (G.spawnT <= 0) { spawnHero(G.spawnList.shift()); G.spawnT = G.hurry ? 0.45 : G.day <= 3 ? DATA.spawnGapEarly : DATA.spawnGap; }
+    if (G.spawnT <= 0 && crowd >= 9 && !G.bellRung && G.dayClock < bellAt() * 0.7 && !DATA.heroes[G.spawnList[0]].boss) G.spawnT = 0.4; if (G.spawnT <= 0 && !G.bellRung && !DATA.heroes[G.spawnList[0]].boss && G.heroes.some(o => !o.dead && o.s < 26)) G.spawnT = 0.1;   /* FABLE r6 게임: 입구 문에 앞사람이 서 있으면 겹쳐 나오지 않는다 */   // 보스는 기다리지 않는다 (29초 묶였다가 종과 함께 달려 즉사하던 것)
+    if (G.spawnT <= 0) { spawnHero(G.spawnList.shift()); G.spawnT = G.hurry ? 0.45 : Math.min(G.day <= 3 ? DATA.spawnGapEarly : DATA.spawnGap, Math.max(0.5, (bellAt() * 0.75 - G.dayClock) / Math.max(1, G.spawnList.length))); }   /* 사용자: 다 들어오기도 전에 새벽 종이 울리던 것 — 늦어지면 간격을 좁혀 종의 75% 시점까지는 모두 들어온다 (입구 정체 대기도 70% 뒤엔 없음) */
   }
 
   if (G.phase === 'day' && G.screen === 'play') { G.dayClock = (G.dayClock || 0) + dt;
