@@ -173,7 +173,7 @@ function drawRig(R, x, footY, hWorld, flip, pose, st, opts = {}) {
   ctx.translate(-J.pelvis[0], -R.groundY - lift);
   const MF = mipF(sc * RES);   // D-47 성능: 조각을 화면 크기에 맞춰 미리 줄인 그림으로 (모양 그대로)
   const DI = (img, dx, dy) => { const m = mipOf(img, MF); ctx.drawImage(m, dx, dy, img.width, img.height); };
-  const TF = mipF(sc * RES / (LITE ? 1.25 : MIPK0));   // 색 입힌 조각(번쩍임·가장자리 빛)은 화면 픽셀 크기면 충분하다
+  const TF = mipF(sc * RES / (LITE && MIPK0 < 2 ? 1.25 : MIPK0));   // 색 입힌 조각(번쩍임·가장자리 빛)은 화면 픽셀 크기면 충분하다
   const DT = (t, dx, dy) => ctx.drawImage(t, dx, dy, t.fullW, t.fullH);   // 메모리: 색 입힌 조각은 화면에 쓰는 크기로만 만든다 (전엔 원본 크기로 병종×조각×색마다 → 7일째 700MB, 아이폰이 죽던 원인)
   const L = opts.light, flash = opts.flash || 0; let PASS = 0;   // QA3: 두 번에 나눠 그린다 — 0: 모든 조각의 테두리 빛, 1: 몸통 (관절마다 테두리가 끼어 생기던 이음새 없애기)
   const part = (name) => {
@@ -225,7 +225,7 @@ function drawRig(R, x, footY, hWorld, flip, pose, st, opts = {}) {
 // D-47 성능: 미리 줄인 그림(밉)과 테두리 빛 굽기. 화면에 그려지는 크기의 2배 이상 해상도를 남겨 모양은 그대로
 const MIPK0 = (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) || (typeof window !== 'undefined' && 'ontouchstart' in window) ? 1.5 : 2.5;   // 메모리: 폰은 화면 픽셀의 1.5배까지만 (여전히 화면보다 촘촘하다), PC는 2.5배 그대로
 function rigPurge() { for (const k in RTINT) { RTINT[k].width = 0; RTINT[k].height = 0; delete RTINT[k]; } for (const k in RIMB) { const c = RIMB[k].c; try { if (c.close) c.close(); else { c.width = 0; c.height = 0; } } catch (e) {} delete RIMB[k]; } }   // 해상도가 바뀌면 예전 배율로 만든 조각을 버린다
-function mipF(sc) { const MIPK = LITE ? 1.25 : MIPK0, need = sc * MIPK; return need >= 0.5 ? (need >= 1 ? 1 : 0.5) : need >= 0.25 ? 0.25 : 0.125; }
+function mipF(sc) { const MIPK = LITE && MIPK0 < 2 ? 1.25 : MIPK0, need = sc * MIPK, f = need >= 0.5 ? (need >= 1 ? 1 : 0.5) : need >= 0.25 ? 0.25 : 0.125; return LITE && f < 1 && f < sc ? f * 2 : f; }   /* FABLE r7: PC는 가벼운 모드여도 조각 배율을 지키고, 조각이 화면 픽셀보다 작아지면 한 단계 올린다 (태블릿 마왕이 0.64배로 뭉개지던 것) */
 const MIP = new WeakMap();
 let MIP_BLANK = null;
 function mipOf(img, f) {
@@ -254,12 +254,12 @@ function mipOf(img, f) {
 /* 낮 시작 끊김 없애기: 내일 올 병종의 색 입힌 조각·테두리 그림을 밤 동안 한 프레임에 하나씩 미리 만든다 (그림은 화면 밖으로 잘라 내 보이지 않는다). 다시 불러오는 조각이 있을 수 있어 세 바퀴 돈다 */
 const PREW = { key: '', jobs: [], i: 0, h: {} };
 function rigPrewarm() {
-  if (G.phase !== 'night' || G.screen !== 'play' || (G.nightT || 0) < 2.5 || typeof dayPlan !== 'function') return;
+  if (G.phase !== 'night' || G.screen !== 'play' || (G.nightT || 0) < 1.2 || typeof dayPlan !== 'function') return;
   const key = nightKey() + '|' + RES + '|' + (LITE ? 1 : 0) + '|' + (G.seed || 0);
   if (PREW.key !== key) { PREW.key = key; PREW.i = 0; PREW.jobs = []; let ts = []; try { ts = dayPlan(G.day, G.week).list.slice(); } catch (e) {} if (G.day >= DATA.days) ts.push('champion');
-    for (const t of [...new Set(ts)]) if (DATA.heroes[t]) for (const el of [0, 1]) for (const fl of [0, 1]) PREW.jobs.push([t, el, fl]); }
+    for (const t of [...new Set(ts)]) if (DATA.heroes[t]) for (const el of [0, 1]) { if (el && !(typeof ELITES !== 'undefined' && ELITES[t])) continue; for (const fl of [0, 1]) PREW.jobs.push([t, el, fl]); } }
   if (PREW.i >= PREW.jobs.length * 3) return;
-  const [t, el, fl] = PREW.jobs[PREW.i++ % PREW.jobs.length], k = t + el, h = PREW.h[k] || (PREW.h[k] = { type: t, vs: 1, bob: 0, walkS: 0, wb: 1, hurt: 0.12, elite: !!el, floor: 0, dir: 1 });
+  const [t, el, fl] = PREW.jobs[PREW.i++ % PREW.jobs.length], k = t + el, h = PREW.h[k] || (PREW.h[k] = { type: t, vs: el ? 1.12 : 1, bob: 0, walkS: 0, wb: 1, hurt: 0.12, elite: el ? ELITES[t] : null, floor: 0, dir: 1 });
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 0, 0); ctx.clip();
   try { drawHeroRig(h, DATA.heroes[t], 600, 300, !!fl, true, { light: { k: 0.6, side: 1 }, flash: 0.7, alpha: 1, rot: 0, squash: 1, sx: 1 }); } catch (e) {}
   ctx.restore();
@@ -344,7 +344,7 @@ function drawHeroRig(h, d, bx, by, flip, walking, opts) {
     off = Math.max(-16, Math.min(16, st.lock.x - fx));
   } else st.lock = null;
   st.off = off;   // 지연 없이 바로 (지연이 미끄러짐을 만들었음: V2R1 게임감독 3.5~6px)
-  drawRig(R, bx + st.off, by, hh, flip, pose, st, Object.assign({ outline: 2.2, rimCol: (h.elite && h.elite.col) || CLASS_RIM[h.type] || (G.hm && G.hm.col), rimSide: !h.elite && CLASS_RIM[h.type] ? 0.45 : 0 }, opts));
+  drawRig(R, bx + st.off, by, hh, flip, pose, st, Object.assign({ outline: 2.2 * (h.vs || 1) /* 키가 달라도 구운 테두리 그림을 같이 쓴다 */, rimCol: (h.elite && h.elite.col) || CLASS_RIM[h.type] || (G.hm && G.hm.col), rimSide: !h.elite && CLASS_RIM[h.type] ? 0.45 : 0 }, opts));
   return true;
 }
 // 몬스터(해골병·골렘): 예비동작 u.wind → 타격 u.strike(0.28→0), 죽음 u.deadT, 부활 u.rise

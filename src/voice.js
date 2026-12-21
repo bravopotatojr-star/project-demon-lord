@@ -56,20 +56,20 @@ const LINE_VOICE = {};
 const VO = { cur: null, key: null, pri: -1, sub: null, card: null, buf: {} };
 function voiceAudio(key) {
   if (typeof Audio !== 'function') return null;
-  if (!VO.buf[key]) { const a = new Audio(); a.preload = 'auto'; a.src = 'assets/voice/' + key + '.mp3'; a.onerror = () => { a.bad = true; }; VO.buf[key] = a; }
+  if (!VO.buf[key]) { const a = new Audio(); a.preload = 'auto'; a.src = 'assets/voice/' + key + '.mp3'; a.onerror = () => { a.bad = true; try { a.pause(); } catch (e) {} };   /* FABLE r7 소리: 받다 실패한 줄이 「말하는 중」으로 남아 효과음·음악이 작아진 채 굳던 것 */ VO.buf[key] = a; }
   return VO.buf[key];
 }
-function dieKey() { let k; do k = 1 + Math.floor(Math.random() * 3); while (k === VO.lastDie); VO.lastDie = k; return 'die_' + k; }   // FABLE r6 소리: 같은 죽음 음성이 연달아 나오지 않게
+function dieKey() { let k = 1 + Math.floor(Math.random() * 3); if (k === VO.lastDie) k = k % 3 + 1; VO.lastDie = k; return 'die_' + k; }   // FABLE r6 소리: 같은 죽음 음성이 연달아 나오지 않게
 function playVoice(key, opt = {}) {
   const v = VOICE[key]; if (!v) return false;
   const pri = v[2];
-  const busy = VO.cur && !VO.cur.ended && !VO.cur.paused;
+  const busy = VO.cur && !VO.cur.ended && !VO.cur.paused && performance.now() < (VO.until || 0);
   if (busy && pri <= VO.pri && !opt.force) return false;   // 더 중요한 말이 나오는 중이면 건너뜀
   if (busy) try { VO.cur.pause(); } catch (e) {}
   const a = voiceAudio(key);
   const dur = (a && a.duration && isFinite(a.duration)) ? a.duration : Math.max(1.6, v[0].length * 0.11);
   if (a && !a.bad && !muted) { try { a.currentTime = 0; voiceWire(a, key); a.volume = a.__wired ? 1 : 0.7; a.play().catch(() => {}); } catch (e) {} VO.cur = a; } else VO.cur = null;
-  VO.key = key; VO.pri = pri;
+  VO.key = key; VO.pri = pri; VO.until = performance.now() + (dur + 3) * 1000;
   if (key.startsWith('nar')) VO.card = { ko: v[0], en: v[1], t: 0, dur: dur + 0.6, a: VO.cur };
   else if (v[0] && !/^(hero|die|champ|lord)_/.test(key)) VO.sub = { ko: v[0], en: v[1], t: 0, dur: dur + 0.4, who: key.split('_')[0], a: VO.cur };   // QA3: 용사 대사는 말풍선만 (자막이 3층 골렘을 가렸다)
   if (key.startsWith('lord') && G.time - (VO.orgT || -99) > 25) { VO.orgT = G.time; }   /* 사용자: 오르간은 시작할 때만 */   // QA: 마왕 말마다 오르간은 싸다 → 25초에 한 번
@@ -143,10 +143,11 @@ function musInit() {
   return MUS.ac;
 }
 function musLoad(name) {
-  if (MUS.buf[name] || MUS.loading[name] || MUS.bad[name]) return; MUS.loading[name] = true;
-  fetch('assets/music/' + name + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(a => a ? MUS.ac.decodeAudioData(a) : null)
-    .then(b => { MUS.loading[name] = false; if (!b) { MUS.bad[name] = true; return; } if (MUS.want === name || MUS.need[name]) MUS.buf[name] = b; })
-    .catch(() => { MUS.loading[name] = false; MUS.bad[name] = true; });
+  if (MUS.buf[name] || MUS.loading[name] || MUS.bad[name]) return; const RT = MUS.retry || (MUS.retry = {}), R = RT[name] || (RT[name] = { n: 0, at: 0 }); if (performance.now() < R.at) return; MUS.loading[name] = true;
+  const fail = hard => { MUS.loading[name] = false; if (hard || ++R.n >= 3) MUS.bad[name] = true; else R.at = performance.now() + 5000; };   /* FABLE r7 소리: 한 번 받기 실패로 그 판 내내 곡이 없던 것 — 5초 뒤 다시, 세 번째에 포기 */
+  fetch('assets/music/' + name + '.mp3').then(r => { if (!r.ok) { fail(true); return null; } return r.arrayBuffer(); }).then(a => a ? MUS.ac.decodeAudioData(a) : null)
+    .then(b => { if (!b) { if (MUS.loading[name]) fail(false); return; } MUS.loading[name] = false; if (MUS.want === name || MUS.need[name]) MUS.buf[name] = b; })
+    .catch(() => { if (MUS.loading[name]) fail(false); });
 }
 // 로딩(아이폰 메모리): 곡 9개를 다 풀면 167MB → 지금 곡과 바로 다음 곡만 풀어 두고 나머지는 내린다 (약 55MB)
 const musNightVar = d => d >= 4 && !MUS.bad.night2 ? 'night2' : 'night';
@@ -189,11 +190,11 @@ function updateMusic(dt) {
     for (const [k, n] of Object.entries(MUS.nodes)) if (k !== want) { n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value, t); n.g.gain.linearRampToValueAtTime(0, t + 1.2); try { n.src.stop(t + 1.3); } catch (e) {} delete MUS.nodes[k]; }
   }
   if (!MUS.nodes[want] && MUS.stingDone !== want) { const n = musStart(want); if (n) { MUS.nodes[want] = n; if (!MUSIC_LOOP[want]) MUS.stingDone = want; } }
-  const narOn = VO.cur && !VO.cur.paused && !VO.cur.ended && VO.key && VO.key.startsWith('nar');
-  const talk = VO.cur && !VO.cur.paused && !VO.cur.ended && VO.key && /^(lord|doctor|champ)_/.test(VO.key);   // FABLE r2: 대사·빙의 동안 음악을 낮춘다
+  const voOn = VO.cur && !VO.cur.paused && !VO.cur.ended && performance.now() < (VO.until || 0), narOn = voOn && VO.key && VO.key.startsWith('nar');
+  const talk = voOn && VO.key && /^(lord|doctor|champ)_/.test(VO.key);   // FABLE r2: 대사·빙의 동안 음악을 낮춘다
   if (typeof AUD !== 'undefined' && AUD.amb) AUD.amb.gain.value = muted ? 0 : 0.8;
   const target = muted ? 0 : MUS.vol * (narOn ? 0.35 : talk || G.possBack ? 0.6 : 1) * (G.screen === 'title' ? 1.3 : 1);
-  try { if (typeof AUD !== 'undefined' && AUD.bus && AUD.ac) AUD.bus.gain.setTargetAtTime(narOn ? 0.75 : 1.2, AUD.ac.currentTime, 0.15); } catch (e) {}   /* FABLE r5 소리: 해설이 나올 때 효과음 −4 dB */
+  try { if (typeof AUD !== 'undefined' && AUD.bus && AUD.ac) { const bt = narOn ? 0.75 : 1.2; if (MUS.busT !== bt) { MUS.busT = bt; AUD.bus.gain.setTargetAtTime(bt, AUD.ac.currentTime, 0.15); } } } catch (e) {}   /* FABLE r5 소리: 해설이 나올 때 효과음 −4 dB */
   const n = MUS.nodes[want];
   if (n && Math.abs(n.g.gain.value - target) > 0.01 && !n.ramping) { n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value, t); n.g.gain.linearRampToValueAtTime(target, t + 0.8); n.ramping = true; setTimeout(() => { n.ramping = false; }, 820); }
 }

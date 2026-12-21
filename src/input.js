@@ -92,6 +92,7 @@ addEventListener('keydown', e => {
   else if (k === 'KeyU') upgrade(G.slots[G.cursor]);
   else if (k === 'KeyX' || k === 'Delete' || k === 'Backspace') sell(G.slots[G.cursor]);
   else if (k === 'KeyF') toggleSpeed();
+  else if (k === 'KeyV' && (G.screen === 'title' || (G.paused && G.phase === 'day'))) { setLite(!LITE, true); sfx('click'); }   /* 가벼운 모드 켬/끔 */
   else if (k === 'KeyP') { if (G.phase === 'day') G.paused = !G.paused; }
   else if (k === 'KeyT' || k === 'KeyB') armOrStomp();
   else if (k === 'KeyG') toggleGore();

@@ -16,11 +16,11 @@ const VIEW = { fill: false, s: 1, T: 0, B: 0, k: 1 };
 let RES = 1, RES_CAP = 2560 / 1280;   // 성능: 동적 해상도 — 기본은 최고 선명도, 실제로 끊기는 기기에서만 조금씩 낮춘다
 /* 가벼운 모드 (저사양 태블릿): 그림은 그대로 두고 덧칠 횟수만 줄인다 — 거의 안 움직이는 배경과 앞 틀을 따로 구워 초당 15번만 다시 그리고, 캔버스는 화면 실제 픽셀 수까지만 */
 let LITE = false, LITE_SET = false;
-try { const v = localStorage.getItem('pdl_lite'); if (v != null) { LITE = v === '1'; LITE_SET = true; } else LITE = /\bSilk\b|\bKF[A-Z]{2,}\b/.test(navigator.userAgent); } catch (e) {}
-if (LITE) RES_CAP = 1;
+try { const v = localStorage.getItem('pdl_lite'); if (v != null) { LITE = v === '1'; LITE_SET = true; } else LITE = /\bSilk\b|\bKF[A-Z]{2,}\b/.test(navigator.userAgent) || localStorage.getItem('pdl_lite_auto') === '1'; } catch (e) {}
+if (LITE) RES_CAP = 1.5;
 function setLite(on, save) {
-  LITE = !!on; if (save) { LITE_SET = true; try { localStorage.setItem('pdl_lite', on ? '1' : '0'); } catch (e) {} }
-  RES_CAP = on ? 1 : 2560 / 1280; DYN.low = false; DYN.slow = 0; DYN.fast = 0; DYN.ema = 16.7; DYN.lite = 0; DYN.t0 = performance.now() - 2500;
+  LITE = !!on; try { if (save) { LITE_SET = true; localStorage.setItem('pdl_lite', on ? '1' : '0'); localStorage.removeItem('pdl_lite_auto'); } else if (on) localStorage.setItem('pdl_lite_auto', '1'); } catch (e) {}
+  RES_CAP = on ? (save ? 1.5 : Math.min(1.5, Math.max(1, RES))) : 2560 / 1280;   /* FABLE r7: 직접 켠 가벼운 모드는 1.5배까지 (고해상도 PC·폰에서 화면이 번지던 것). 스스로 켜진 경우는 지금 해상도를 넘지 않는다 */ DYN.low = false; DYN.slow = 0; DYN.fast = 0; DYN.ema = 16.7; DYN.lite = 0; DYN.t0 = performance.now() - 2500;
   if (typeof rigPurge === 'function') try { rigPurge(); } catch (e) {}
   if (typeof liteDrop === 'function') liteDrop(); fitRes();
 }
@@ -37,9 +37,9 @@ function dynRes(ms) {   // 프레임 간격(ms)을 보고 1.5초 넘게 42fps �
   if (typeof document !== 'undefined' && document.hidden) return; if (ms > 100 || ms <= 0) return;
   if (!DYN.t0) DYN.t0 = performance.now(); if (performance.now() - DYN.t0 < 4000) return;   // 처음 4초(불러오기)는 안 본다
   DYN.ema += (ms - DYN.ema) * 0.05;
-  if (!LITE && !LITE_SET && RES <= 1.01 && DYN.ema > 30) { if ((DYN.lite = (DYN.lite || 0) + 1) > 240) { setLite(true, false); if (typeof toast === 'function' && G.screen === 'play') toast('가벼운 모드로 바꿨어요', 2.5); } } else DYN.lite = 0;   /* 가장 낮은 해상도에서도 4초 넘게 33fps 아래면 스스로 가벼운 모드로 (직접 고른 적이 있으면 그대로 둔다) */
+  if (!LITE && !LITE_SET && RES <= 1.01 && DYN.ema > 30) { if ((DYN.lite = (DYN.lite || 0) + 1) > 240) { setLite(true, false); if (typeof toast === 'function' && G.screen === 'play') toast('가벼운 모드로 바꿨어요 — 멈춤 화면에서 끌 수 있어요', 3.5); } } else DYN.lite = 0;   /* 가장 낮은 해상도에서도 4초 넘게 33fps 아래면 스스로 가벼운 모드로 (직접 고른 적이 있으면 그대로 둔다) */
   if (DYN.ema > 24 && RES > (LITE ? 0.76 : 1.01)) { if (++DYN.slow > 90) { if (performance.now() - DYN.upAt < 10000) DYN.need = Math.min(14400, DYN.need * 2); RES_CAP = Math.max(LITE ? 0.75 : 1, RES * 0.85); DYN.low = true; DYN.slow = 0; DYN.fast = 0; DYN.ema = 16.7; fitRes(); } } else DYN.slow = 0;
-  if (DYN.low && DYN.ema < 18.5 && !(typeof G !== 'undefined' && G && G.screen === 'play' && G.phase === 'day')) {   /* 낮 전투 중에는 해상도를 다시 올리지 않는다 (올렸다 내렸다 하며 화면이 출렁이던 것) */ if (++DYN.fast > DYN.need) { DYN.upAt = performance.now(); RES_CAP = Math.min(LITE ? 1 : 2560 / 1280, RES_CAP * 1.1); if (RES_CAP >= (LITE ? 1 : 2560 / 1280)) DYN.low = false; DYN.fast = 0; fitRes(); } } else DYN.fast = 0;
+  if (DYN.low && DYN.ema < 18.5 && !(typeof G !== 'undefined' && G && G.screen === 'play' && G.phase === 'day')) {   /* 낮 전투 중에는 해상도를 다시 올리지 않는다 (올렸다 내렸다 하며 화면이 출렁이던 것) */ if (++DYN.fast > DYN.need) { DYN.upAt = performance.now(); RES_CAP = Math.min(LITE ? 1.5 : 2560 / 1280, RES_CAP * 1.1); if (RES_CAP >= (LITE ? 1.5 : 2560 / 1280)) DYN.low = false; DYN.fast = 0; fitRes(); } } else DYN.fast = 0;
 }
 function fit() {
   const sab = (document.getElementById('sab') || {}).offsetHeight || 0;   // 아이폰 홈 막대 여백
@@ -100,11 +100,11 @@ loadImg('fx_moon_veil_b', 'assets/fx/ghost_wraith_b.png'); loadImg('fx_moon_veil
 // 스프라이트가 바라보는 방향(1 = 오른쪽). 다르면 여기서 고친다.
 const FACE = { skeleton: 1, golem: 1 };
 
-const SFX_NAMES = ['kill_trap', 'kill_mon', 'kill_elite', 'arrow_hit', 'tentacle_slither', 'flesh_rip', 'blood_splat', 'organ_sting', 'reel_flicker', 'hit_heavy', 'hit_bone', 'impact_low', 'kill_sting', 'place', 'coin', 'upgrade', 'click', 'sell', 'spike', 'fire', 'arrow', 'zap', 'hit',
+const SFX_NAMES = ['kill_trap', 'kill_mon', 'kill_elite', 'arrow_hit', 'tentacle_slither', 'flesh_rip', 'blood_splat', 'organ_sting', 'reel_flicker', 'hit_heavy', 'hit_bone', 'impact_low', 'kill_sting', 'place', 'coin', 'upgrade', 'click', 'sell', 'spike', 'fire', 'arrow', 'zap',
   'hero_die', 'mon_die', 'lord_hurt', 'hit_metal', 'hit_stone', 'kill_crack', 'stomp_boom', 'boss_enter', 'boss_fall', 'cage_slam', 'day_start', 'night_start', 'victory', 'defeat', 'opening_organ', 'lord_laugh', 'bell_warn', 'bell_toll', 'fog_hiss', 'possess_enter', 'possess_mad_1', 'possess_mad_2', 'possess_mad_3', 'possess_end'];
 const SFX_VAR = ['hit_bone', 'hit_metal', 'hit_stone', 'arrow_hit', 'arrow', 'fire', 'zap'];   // QA: 변주 파일이 있는 것만 (404 78번 없애기)
 const SFX = {}; const lastPlay = {}; const live = {};
-const SHORT = { spike: 500, hit: 500, arrow: 500 };
+const SHORT = { spike: 500 };
 function sfxEl(n) { if (SFX[n] || typeof Audio === 'undefined') return SFX[n]; const a = new Audio(); a.preload = 'auto'; a.src = 'assets/sfx/' + n + '.mp3'; a.onerror = () => { a.bad = true; }; return (SFX[n] = a); }   // 로딩: <audio> 53개를 미리 만들지 않는다 (WebAudio가 없을 때만)
 // R2 사운드 보고: fire는 평균 -18dB로 재처리됨, click 새로 만듦. night_start는 여전히 큼
 const VOL = { impact_low: 1.5, lord_hurt: 0.8, bell_toll: 0.8, stomp_boom: 1.2, opening_organ: 0.5, lord_laugh: 0.8, possess_enter: 0.63, possess_end: 0.63, possess_mad_1: 0.45, possess_mad_2: 0.45, possess_mad_3: 0.45 };   // FABLE r1 소리: 음량을 파일에 구웠다 (층별 LUFS) — 남은 건 따로 안 구운 파일뿐
@@ -178,7 +178,7 @@ function sfx(n, o) {
       live[n] = (live[n] || []).filter(e => e.end > now); if (live[n].length >= 3) return; lastPlay[n] = now;
       const src = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime;
       src.buffer = bf; src.playbackRate.value = 1 + (Math.random() * 2 - 1) * 0.06;
-      const P = o && o.x != null ? o : SFX_POS, v = (VOL[n] ?? 1) * (P && P.x != null ? 1.3 : 1), len = SHORT[n] ? SHORT[n] / 1000 : bf.duration;   // FABLE r3 소리: 자리 있는 소리가 패너 탓에 3dB 작던 것
+      const P = o && o.x != null ? o : SFX_POS, v = (VOL[n] ?? 1) * (P && P.x != null ? (LITE ? 0.92 * (P.f != null && P.f >= 0 && !SFX_HI[n] && FLOOR_ACOUSTIC[P.f] ? FLOOR_ACOUSTIC[P.f].g : 1) : 1.3) : 1),   /* FABLE r7 소리: 가벼운 모드가 일반보다 3 dB 크던 것, 층별 크기 차이 복구 */ len = SHORT[n] ? SHORT[n] / 1000 : bf.duration;   // FABLE r3 소리: 자리 있는 소리가 패너 탓에 3dB 작던 것
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.015);
       if (SHORT[n]) { g.gain.setValueAtTime(v, t + len - 0.03); g.gain.linearRampToValueAtTime(0, t + len); }
       let node = src; src.connect(g); node = g;

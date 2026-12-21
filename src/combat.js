@@ -45,7 +45,7 @@ function startNight() {
   G.gold += inc + interest;   /* AAA-c2 #3: 이자·완벽·수입은 토스트 한 줄 */
   G.startLock = 1.0;   /* fun-c2 #2: 낮 끝에 누른 발구르기가 「해 뜨게 하기」를 눌러 밤이 사라지던 것 */
   G.nightAmb0 = typeof AMB === 'function' ? AMB() : 0; G.moonShadow = G.day >= 2 && Math.random() < 0.35 ? { wait: 12 + Math.random() * 30, at: null } : null;   // 공포 연출: 그림자가 달을 가로지른다 (밤당 최대 1번)
-  G.nightT = 0; G.nightOdd = { at: 10 + Math.random() * 15, i: (G.day - 1) % 7 };   /* FABLE r6 공포: 밤마다 횃불 하나가 0.9초 숨을 삼킨다 (날마다 왕좌 쪽으로 한 칸) */ G.eyesNightAt = G.day >= 4 ? 8 + Math.random() * 6 : null;
+  G.nightT = 0; G.nightOdd = { at: 10 + Math.random() * 15, i: [0, 1, 2, 3, 4, 6, 5][(G.day - 1) % 7] };   /* FABLE r6 공포: 밤마다 횃불 하나가 0.9초 숨을 삼킨다 (날마다 왕좌 쪽으로 한 칸) */ G.eyesNightAt = G.day >= 4 ? 8 + Math.random() * 6 : null;
   buildCreep();
   if (DATA.horror.on && [3, 5, 7].includes(G.day)) G.glimpseT = -4.5;   /* QA4: 흑백·토스트와 겹치지 않게 늦게 */
   G.slots.forEach(s => { const u = s.unit; if (u && u.maxHp) { u.hp = u.maxHp; u.dead = false; u.revived = false; } });
@@ -91,7 +91,9 @@ function touchUI() {   // final2 #4: 폰 채우기 모드면 누르는 판을 �
   Object.assign(UI.stompBtn, f ? { x: 1094, y: 628, w: 90, h: 84 } : { x: 1108, y: 628, w: 84, h: 84 });
   Object.assign(UI.speedBtn, f ? { x: 1188, y: 628, w: 80, h: 84 } : { x: 1206, y: 628, w: 62, h: 84 });
   if (typeof LANG_BTN !== 'undefined') Object.assign(LANG_BTN, f ? { x: 1016, y: 548, w: 200, h: 60 } : { x: 1080, y: 672, w: 184, h: 36 });   // final2 #15 · FABLE r3: 기록 버튼 위로
-  if (typeof LITE_BTN !== 'undefined') Object.assign(LITE_BTN, f ? { x: 808, y: 606, w: 200, h: 60 } : { x: 688, y: 672, w: 184, h: 36 });
+  const tb = !f && typeof TOUCH !== 'undefined' && TOUCH.on;   /* FABLE r7 감독: 화면을 꽉 채우지 않는 태블릿은 타이틀 버튼 셋을 손가락 크기로 */
+  if (typeof LITE_BTN !== 'undefined') Object.assign(LITE_BTN, f ? { x: 1016, y: 490, w: 200, h: 52 } : tb ? { x: 632, y: 660, w: 200, h: 48 } : { x: 688, y: 672, w: 184, h: 36 });
+  if (tb) { if (typeof LANG_BTN !== 'undefined') Object.assign(LANG_BTN, { x: 1056, y: 660, w: 200, h: 48 }); if (typeof REC_BTN !== 'undefined') Object.assign(REC_BTN, { x: 844, y: 660, w: 200, h: 48 }); return; }
   if (typeof REC_BTN !== 'undefined') Object.assign(REC_BTN, f ? { x: 1016, y: 606, w: 200, h: 60 } : { x: 884, y: 672, w: 184, h: 36 });
 }   // fun-c1v #7: 해설 카드(x250~1030) 밑에 깔리지 않게 오른쪽으로
 function canHurry() { return G.screen === 'play' && G.phase === 'day' && !G.hurry && G.spawnList.length >= 1 && !G.bellWarn && G.time - (G.dayStartT || 0) > 2; }
@@ -130,11 +132,12 @@ function fxGlobal(frames) {
 }
 // 매 화면 프레임 한 번 (배속과 무관)
 function fxTick(real) {
-  const dec = o => { if (o.hs > 0) o.hs--; if (o.kbT > 0) o.kbT--; if (o.rise > 0) o.rise = Math.max(0, o.rise - real); };
+  G.fxAcc = (G.fxAcc == null ? 0.5 : G.fxAcc) + real * 60; const tk = G.fxTk = Math.floor(G.fxAcc); G.fxAcc -= tk;   /* FABLE r7 손맛: 멈춤·넉백을 그린 프레임 수가 아니라 1/60초 박자로 센다 (20fps 기기에서 보스 처치가 3초 굳던 것, 144Hz에서 너무 짧던 것) */
+  const dec = o => { if (o.hs > 0) o.hs = Math.max(0, o.hs - tk); if (o.kbT > 0) o.kbT = Math.max(0, o.kbT - tk); if (o.rise > 0) o.rise = Math.max(0, o.rise - real); };
   G.heroes.forEach(dec); G.corpses.forEach(dec); allSlots().forEach(sl => sl.unit && dec(sl.unit));
   G.trauma = Math.max(0, (G.trauma || 0) - 1.6 * real);
   if (G.zoomFx) { G.zoomFx.t += real; if (G.zoomFx.t >= G.zoomFx.dur) G.zoomFx = null; }   // FABLE r2 손맛: 줌은 화면 시계로 (멈춤·느림·배속과 무관하게 같은 박자)
-  if (G.whiteF > 0) G.whiteF--;
+  if (G.whiteF > 0) G.whiteF = Math.max(0, G.whiteF - tk);
   if (G.filmT > 0) G.filmT = Math.max(0, G.filmT - real);
   G.gfClock = (G.gfClock || 0) + real; if (G.gfClock >= 1) { G.gfClock = 0; G.gfUsed = 0; }
 }
@@ -217,6 +220,8 @@ function update(dt) {
   G.phaseT = Math.min(1, G.phaseT + dt / 0.8);
   G.endT += dt;
   if (G.phase === 'night') { G.nightT += dt;
+    if (G.nightOdd && G.screen !== 'play' && G.nightOdd.at < G.nightT + 3) G.nightOdd.at = G.nightT + 3 + Math.random() * 4;   /* FABLE r7 공포: 갈림길·카드 화면에 가려 그 밤의 횃불 삼킴이 사라지지 않게 */
+    if (G.nightOdd && !G.nightOdd.said && G.day >= 5 && G.screen === 'play' && G.nightT > G.nightOdd.at + 1.3) { G.nightOdd.said = true; if (!G.lordBubble) G.lordBubble = { text: ['…바람이겠지.', '…또 바람이군.', '…바람이 아니군.'][Math.min(G.day, 7) - 5], t: 2.5 }; }
     if (G.nudge && G.nudge.t > 0) G.nudge.t -= dt;
     if (G.nudgeDay !== nightKey()) { G.nudgeDay = nightKey(); G.nudgeN = 0; G.nudgeAt = 8; }
     if (G.nightT > G.nudgeAt && G.nudgeN < 4 && G.screen === 'play' && !G.lordBubble) { G.nudgeAt = G.nightT + 4;   /* FABLE r6 감독: 조건이 풀릴 때까지 밤마다 최대 4번 */   /* FABLE r5 감독: 칸이 찼거나 금화가 남으면 가장 싼 강화로 이끈다 (밤마다 한 번) */

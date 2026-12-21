@@ -151,7 +151,7 @@ function torchIn(x, f) { torchOut(x, f); const i = TORCH_ORDER.length - 1 - TORC
 // 성능(사용자: 아름다움은 그대로): 큰 배경 그림을 매 프레임 줄여 그리지 않고, 지금 화면 배율로 한 번 고품질로 줄여 둔다 (픽셀 1:1)
 const FIT_SEEN = [];
 function fitPrewarm() {   // 낮 배율(×1.08) 배경을 밤 동안 한 프레임에 한 장씩 미리 만든다 (첫 낮이 시작될 때 큰 그림 9장을 한꺼번에 만들던 끊김)
-  if (G.phase !== 'night' || G.screen !== 'play' || (G.nightT || 0) < 1.5 || VIEW.fill) return;
+  if (G.phase !== 'night' || G.screen !== 'play' || (G.nightT || 0) < 0.8 || VIEW.fill) return;
   for (const im of FIT_SEEN) { const F = im.__fit2; if (F && F[1] && F[1].res === RES) continue; ctx.save(); ctx.setTransform(RES * 1.08, 0, 0, RES * 1.08, 0, 0); const r = fitImg(im, im.__fitWH[0], im.__fitWH[1]); ctx.restore(); if (r !== im) return; }
 }
 /* 가벼운 모드: 배경 전체(하늘·층·빛)를 따로 구워 초당 15번만 다시 그리고, 그 사이 프레임은 한 장으로 붙인다. 전환·피격·엿보기처럼 매 프레임 바뀌는 순간에는 그대로 그린다 */
@@ -162,12 +162,12 @@ function liteLayer(k, S, every, clear, fn) {
   if (!L || L.c.width !== w || L.c.height !== h) { if (L) { L.c.width = 0; L.c.height = 0; } const c = document.createElement('canvas'); c.width = w; c.height = h; L = LB[k] = { c, x: c.getContext('2d'), t: -1e9, key: '' }; }
   const key = G.phase + '|' + G.day + '|' + G.screen;
   if (now - L.t >= every || L.key !== key) { L.t = now; L.key = key; const main = ctx; ctx = L.x; try { ctx.setTransform(S, 0, 0, S, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; if (clear) ctx.clearRect(0, 0, W, H); fn(); } finally { ctx = main; } }
-  ctx.drawImage(L.c, 0, 0, w / S, h / S);
+  { const T = ctx.getTransform(); if (Math.abs(T.a - S) < 0.002 && Math.abs(T.d - S) < 0.002 && !T.b && !T.c) { ctx.save(); ctx.setTransform(1, 0, 0, 1, Math.round(T.e), Math.round(T.f)); ctx.drawImage(L.c, 0, 0); ctx.restore(); } else ctx.drawImage(L.c, 0, 0, w / S, h / S); }   /* FABLE r7 미술: 정수 픽셀에 1:1로 붙인다 (낮에 0.2~0.4px 어긋나 한 번 더 뭉개지던 것) */
 }
 function liteBusy() {
-  return LB.moved || G.screen !== 'play' || G.phaseT < 1 || G.lordHit > 0 || G.glimpseT != null || G.gutter || G.hush != null || (G.phase === 'night' && (G.nightT || 0) < 1.6) || (G.nightOdd && G.phase === 'night' && Math.abs((G.nightT || 0) - G.nightOdd.at - 0.45) < 0.6) || (G.dawnAmb != null && AMB() - G.dawnAmb < 1.2);
+  return LB.moved || G.screen !== 'play' || G.phaseT < 1 || G.lordHit > 0 || (G.glimpseT != null && G.glimpseT > -0.2 && G.glimpseT < 0.5) || G.gutter || G.knock || G.stompFx || G.stompArmed || G.freeze > 0 || (G.moonShadow && G.moonShadow.at != null && AMB() - G.moonShadow.at < 2.5) || G.hush != null || (G.phase === 'night' && (G.nightT || 0) < 1.6) || (G.nightOdd && G.phase === 'night' && Math.abs((G.nightT || 0) - G.nightOdd.at - 0.45) < 0.6) || (G.dawnAmb != null && AMB() - G.dawnAmb < 1.2);
 }
-function drawWorldL() { { const k = camK(); LB.moved = LB.k !== k; LB.k = k; } if (!LITE || liteBusy()) return drawWorld(); liteLayer('w', RES * camK(), 66, false, drawWorld); }
+function drawWorldL() { { const k = camK(); LB.moved = LB.k !== k; LB.k = k; } if (!LITE || liteBusy()) return drawWorld(); liteLayer('w', RES * camK(), Math.max(50, Math.min(133, DYN.ema * 3)), false, drawWorld);   /* 60fps 기기는 초당 20번, 느린 기기는 세 프레임에 한 번 */ }
 function drawWorldFrontL() { if ((!LITE && G.touch) || G.screen !== 'play' || LB.moved) return drawWorldFront();   /* 틀·가장자리 어둠은 거의 안 변하니 PC 일반 모드에서도 한 장으로 (폰 일반 모드는 메모리를 아껴 그대로) */ liteLayer('f', RES * camK(), 400, true, drawWorldFront); }
 function fitImg(im, w, h) {   // 화면 확대(처치 줌·상점 내려가기) 중에는 새로 만들지 않는다: 밤 배율(RES)과 낮 배율(RES×1.08) 두 장만 두고, 그 사이는 있는 것을 쓴다 (전엔 줌 0.8초 동안 135번 다시 만들어 화면이 깨졌다)
   if (!im || !im.width || typeof document === 'undefined') return im;
@@ -276,7 +276,7 @@ function drawWorld() {
   ctx.fillStyle = 'rgba(255,230,190,0.25)'; ctx.font = 'bold 20px ' + FONT; ctx.textAlign = 'center';
   if (night) for (let f = 0; f < 3; f++) for (let x = 160; x < 1180; x += 250) if (f < 2 || x < 950) ctx.fillText(FLOOR_DIR[f] > 0 ? '›››' : '‹‹‹', x, FLOOR_Y[f] - 6);
   ctx.font = 'bold 13px ' + FONT; ctx.fillStyle = 'rgba(255,230,190,0.75)';
-  if (night || G.day <= 1) ctx.fillText('입구 ▼', 71, SKY_H + 18);   /* FABLE r6 미술: 낮에는 용사 밑에 깔린 얼룩이 된다 */   // 사용자: 마왕 뒤 「왕좌」 글씨는 지움
+  if (night || G.day <= 1) ctx.fillText('입구 ▼', 71, SKY_H + 18 + (VIEW.fill && night ? 44 : 0));   /* FABLE r6 미술: 낮에는 용사 밑에 깔린 얼룩이 된다 */   // 사용자: 마왕 뒤 「왕좌」 글씨는 지움
   // 낮/밤 전환: 색을 0.8초 동안 섞는다
   const k = 1 - G.phaseT;
   if (k > 0) { ctx.fillStyle = night ? 'rgba(255,200,120,' + (0.35 * k) + ')' : 'rgba(10,20,60,' + (0.5 * k) + ')'; ctx.fillRect(0, 0, W, H); }
@@ -739,7 +739,7 @@ function drawPossessFx() {   // UX: 빙의된 용사를 한눈에 — 유령 눈
     for (const a of G.ashes) { const hh = a.h * (typeof RIG_SCALE === 'number' ? RIG_SCALE : 1);
       const sq = a.t < 0.8 ? 1 : Math.max(0.15, 1 - (a.t - 0.8) / 0.4 * 0.85); ctx.save(); ctx.globalAlpha = a.t < 0.8 ? 0.9 : a.t < 1.2 ? 0.8 : 0.7 * Math.max(0, 1 - (a.t - 1.2) / 6); ctx.filter = 'brightness(0)'; ctx.translate(a.x, a.y); ctx.scale(1 + (1 - sq) * 0.6, sq); drawSprite(a.type, 0, 0, hh, a.dir < 0, { eye: '#000' }); ctx.restore();
       if (a.t < 0.5) { const u = a.t / 0.5; ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(0, a.y - hh - 18 * u, 0, a.y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.3, 'rgba(230,255,245,' + 0.8 * (1 - u) + ')'); g.addColorStop(1, 'rgba(120,255,200,' + 0.5 * (1 - u) + ')'); ctx.fillStyle = g; ctx.fillRect(a.x - 16, a.y - hh - 18 * u, 32, hh + 18 * u); ctx.restore(); } } }
-  if (G.possFlash > 0) { G.possFlash--; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(140,255,210,0.22)'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+  if (G.possFlash > 0) { G.possFlash -= (G.fxTk == null ? 1 : G.fxTk); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(140,255,210,0.22)'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   const small = parseFloat(cv.style.width) < 900, Z = small ? 1.7 : 1;   // FABLE r1: 폰에선 빙의 표시를 키운다
   for (const h of G.heroes) { const P = h.possessed; if (!P || h.dead) continue;
     const d = DATA.heroes[h.type], hh = d.h * (typeof RIG_SCALE === 'number' ? RIG_SCALE : 1), hx = h.x, hy = h.y - hh * 0.88, t = G.time;

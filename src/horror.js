@@ -124,7 +124,7 @@ function updateDread(dt) {
   const d = dreadLevel(); if (d <= 0 || G.paused) return;
   G.dreadT = (G.dreadT == null ? 6 : G.dreadT) - dt;
   if (G.dreadT > 0) return;
-  G.dreadT = d < 0.2 ? 22 + Math.random() * 5 : 15 - 8 * d + Math.random() * 5;
+  G.dreadT = d < 0.1 ? 30 + Math.random() * 6 : d < 0.2 ? 22 + Math.random() * 5 : 15 - 8 * d + Math.random() * 5;
   const f = Math.floor(Math.random() * 3), x = 160 + Math.random() * 900;
   if (d < 0.2 || Math.random() < 0.55) { SFX_POS = { x, f }; sfx('hit_stone'); setTimeout(() => { SFX_POS = { x: x + 40, f }; sfx('hit_stone'); SFX_POS = null; }, 260 + Math.random() * 200); SFX_POS = null; G.knock = { x, y: FLOOR_Y[f] - 90, t: 0.9 }; }
   else G.gutter = { f, t: 0.5 + 0.5 * d };

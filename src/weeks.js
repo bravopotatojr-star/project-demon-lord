@@ -86,7 +86,7 @@ function drawLiteBtn(B) {   // 사용자: 저사양 기기용 가벼운 모드 (
   ctx.save(); ctx.fillStyle = 'rgba(10,6,18,0.75)'; roundRect(B.x, B.y, B.w, B.h, 10); ctx.fill();
   ctx.strokeStyle = LITE ? 'rgba(170,255,175,0.75)' : 'rgba(255,210,140,0.6)'; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.fillStyle = LITE ? '#c8ffcc' : '#ffe2a0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 17px ' + FONT;
-  const lb = tr(LITE ? '가벼운 모드 켬' : '가벼운 모드 끔'), tw = ctx.measureText(lb).width, k = Math.min(1, (B.w - 16) / tw);
+  const lb = tr(LITE ? '가벼운 모드 켬' : '가벼운 모드 끔'), tw = ctx.measureText(lb).width, k = Math.min(1, (B.w - 28) / tw);
   ctx.translate(B.x + B.w / 2, B.y + B.h / 2 + 1); ctx.scale(k, 1); ctx.fillText(lb, 0, 0); ctx.restore();
 }
 function liteClick(x, y) {

@@ -3,7 +3,7 @@
 // 길게 누르기 = 정보 / 발구르기 버튼 → 층 탭. 마우스·키보드·패드는 그대로 둔다.
 const TOUCH = { on: false, down: null, lpT: null, lastT: 0, pendSlot: -1, sellArm: -1, drag: null, pickOpts: null, fsTried: false };
 function touchMode(on) {
-  if (TOUCH.on === on) return; TOUCH.on = on; G.touch = on;
+  if (TOUCH.on === on) return; TOUCH.on = on; G.touch = on; try { touchUI(); } catch (e) {}
   document.documentElement.classList.toggle('touch', on);
 }
 try { if (matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) touchMode(true); } catch (e) {}
@@ -128,7 +128,7 @@ cv.addEventListener('pointercancel', () => { clearTimeout(TOUCH.lpT); TOUCH.down
 
 // 앱을 내리면 멈춤 + 소리 쉼
 document.addEventListener('visibilitychange', () => {
-  try { const ac = AUD.ac; if (ac) { if (document.hidden) ac.suspend(); else audWake(false); } } catch (e) {}   // 음악도 같은 엔진이라 함께 쉬고 함께 깨어난다
+  try { const ac = AUD.ac; if (ac) { if (document.hidden) ac.suspend(); else { try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} audWake(false); } } } catch (e) {}   // 음악도 같은 엔진이라 함께 쉬고 함께 깨어난다
   if (document.hidden && G.screen === 'play' && G.phase === 'day') G.paused = true;
 });
 
