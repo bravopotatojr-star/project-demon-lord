@@ -316,7 +316,8 @@ function drawSlots() {
         if (u.type === 'skeleton' || u.type === 'golem') { const bx = s.x - 40 * FLOOR_DIR[s.floor]; ctx.strokeStyle = 'rgba(255,120,90,0.7)'; ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, FLOOR_Y[s.floor] - CEIL + 10); ctx.lineTo(bx, FLOOR_Y[s.floor]); ctx.stroke(); ctx.setLineDash([]); } }
     }
   }
-  for (const s of G.slots) if (s.unit) drawUnit(s, s.unit, 1);
+  for (const s of G.slots) if (s.unit && s.kind === 'wall') drawUnit(s, s.unit, 1);   /* 사용자: 벽 장치가 그 앞에 선 해골 얼굴을 가리던 것 (3층 205·335 벽 칸이 바닥 칸 바로 위) — 벽 장치를 먼저, 바닥 유닛을 그 앞에 */
+  for (const s of G.slots) if (s.unit && s.kind !== 'wall') drawUnit(s, s.unit, 1);
   if (G.risen) for (const s of G.risen) {   // 닥터가 일으킨 해골병: 초록 안개를 두르고 있음
     const a = 0.35 + 0.15 * Math.sin(G.time * 5), g = ctx.createRadialGradient(s.x, s.y - 30, 4, s.x, s.y - 30, 50);
     g.addColorStop(0, 'rgba(170,255,200,' + a + ')'); g.addColorStop(1, 'rgba(170,255,200,0)'); ctx.fillStyle = g; ctx.fillRect(s.x - 50, s.y - 80, 100, 90);
