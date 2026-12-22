@@ -254,7 +254,7 @@ function ckptGet() {
 }
 function ckptLoad() {
   const c = ckptGet(); if (!c) return false;
-  const touch = G.touch; newGame(); Object.assign(G, c.g);
+  const touch = G.touch; newGame(); const fresh = G.slots.map(s => [s.x, s.y]); Object.assign(G, c.g); G.slots.forEach((s, i) => { if (fresh[i]) { s.x = fresh[i][0]; s.y = fresh[i][1]; } });   /* 저장에는 칸 위치도 들어 있어서, 칸을 옮긴 뒤에도 이어하기는 옛 자리로 나왔다 */
   Object.assign(G, { touch, screen: 'play', phase: 'night', phaseT: 1, nightT: 6, irisT: 0, paused: false, later: [], texts: [], toast: null, heroes: [], corpses: [], shots: [], ckpt: c, titleT: 9, organDone: true, laughDone: true });
   try { buildCreep(); } catch (e) {}
   sfx('night_start'); toast('▶ ' + (G.week || 1) + '주차 · ' + G.day + '일째 밤부터', 2.4);
